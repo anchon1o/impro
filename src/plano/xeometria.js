@@ -14,17 +14,27 @@
 //
 // Normalizadas 0..1, NUNCA píxeles.
 //
-//   x = 0  bordo esquerdo do escenario      x = 1  bordo dereito
-//   y = 0  FONDO (foro)                     y = 1  bordo do PÚBLICO
+//   x = 0  bordo esquerdo da folla        x = 1  bordo dereito
+//   y = 0  PROSCENIO (o público)          y = 1  FORO (o fondo)
+//
+// ⚠️ O PÚBLICO VAI ARRIBA. A planta debúxase desde o escenario mirando
+// á sala, que é como se fala nun ensaio: «adiante» é cara ao público, e
+// adiante está arriba na folla. A numeración empeza polo 1 arriba á
+// esquerda.
+//
+// ⚠️ E POR ISO A VISTA DE PÚBLICO VAI ESPELLADA. Quen está na butaca ve
+// o escenario desde o outro lado: o que na planta está á dereita
+// aparécelle á esquerda. Se a fila de diante da planta é 1·2·3, desde a
+// butaca vese 3·2·1. Non é un adorno: é a diferenza entre que o plano
+// sirva para dicir «ponte no dous» ou non.
 //
 // ⚠️ Por que non píxeles: o escenario mide distinto en cada pantalla e
 // en cada orientación. Un plano feito nun iPad horizontal abriríase
 // descolocado no móbil. Os metros son só para pintar as cotas.
 //
-// ⚠️ `y` medra cara ao público, que coincide co eixo `y` do SVG cando o
-// público está abaixo. Non é casualidade: aforra unha inversión de
-// signo en cada conversión, e as inversións de signo esquecidas son o
-// bug clásico deste tipo de código.
+// ⚠️ `y` medra cara ao foro, que coincide co eixo `y` do SVG na planta.
+// Non é casualidade: aforra unha inversión de signo en cada conversión,
+// e as inversións esquecidas son o bug clásico deste código.
 // ═══════════════════════════════════════════════════════════════════
 
 // ⚠️ `Number(null)` e `Number('')` son 0, e AQUÍ O 0 É VÁLIDO: é o
@@ -114,26 +124,24 @@ export function metrosEntre(a, b, escenario) {
 // 3×3 por defecto. Pode ocultarse (`visible:false`) ou cambiarse de
 // tamaño. `cols` e `filas` son o número de CELAS, non de liñas.
 
-export const REIXA_DEFECTO = { cols: 3, filas: 3, visible: true, numeracion: 'romana', iman: false };
+export const REIXA_DEFECTO = { cols: 3, filas: 3, visible: true, numeracion: 'arabiga', iman: false };
 
 export function normalizarReixa(r) {
   const cols = Math.round(clamp(num(r && r.cols, 3), 1, 12));
   const filas = Math.round(clamp(num(r && r.filas, 3), 1, 12));
   const numeracion = ['arabiga', 'romana', 'letras', 'nengunha'].includes(r && r.numeracion)
-    ? r.numeracion : 'romana';
+    ? r.numeracion : 'arabiga';
   return { cols, filas, visible: (r && r.visible) !== false, numeracion, iman: !!(r && r.iman) };
 }
 
-// ⚠️ A NUMERACIÓN EMPEZA ABAIXO Á ESQUERDA, xunto ao público.
-// É a convención do bosquexo de referencia (fila de abaixo I·II·III,
-// a de arriba VII·VIII·IX) e coincide con como se fala nunha sala:
-// «ponte no un» é adiante á esquerda, non ao fondo.
+// ⚠️ A NUMERACIÓN EMPEZA ARRIBA Á ESQUERDA, é dicir no PROSCENIO.
+// Coincide con como se fala nunha sala: «ponte no un» é adiante á
+// esquerda, non ao fondo. E como o público xa está arriba, non hai que
+// inverter nada: fila 0 é a de diante.
 export function indiceCela(p, reixa) {
   const R = normalizarReixa(reixa);
   const c = clamp(Math.floor(clamp01(p && p.x) * R.cols), 0, R.cols - 1);
-  // y=1 é o público → fila 0. Por iso se inverte aquí e SÓ aquí.
-  const fDesdeFondo = clamp(Math.floor(clamp01(p && p.y) * R.filas), 0, R.filas - 1);
-  const f = R.filas - 1 - fDesdeFondo;
+  const f = clamp(Math.floor(clamp01(p && p.y) * R.filas), 0, R.filas - 1);
   return f * R.cols + c;              // 0-indexado
 }
 
@@ -157,12 +165,13 @@ export function aLetra(n) {
 }
 
 // Etiqueta dunha cela a partir do seu índice 0-indexado.
-export function etiquetaCela(indice, numeracion = 'romana') {
+export function etiquetaCela(indice, numeracion = 'arabiga') {
   const n = Math.round(num(indice, 0)) + 1;
   if (numeracion === 'nengunha') return '';
   if (numeracion === 'arabiga') return String(n);
   if (numeracion === 'letras') return aLetra(n);
-  return aRomano(n);
+  if (numeracion === 'romana') return aRomano(n);
+  return String(n);
 }
 
 // Centro dunha cela, en normalizadas. Serve para colocar a etiqueta e
@@ -172,8 +181,7 @@ export function centroCela(indice, reixa) {
   const i = clamp(Math.round(num(indice, 0)), 0, R.cols * R.filas - 1);
   const c = i % R.cols;
   const f = Math.floor(i / R.cols);
-  const fDesdeFondo = R.filas - 1 - f;
-  return punto((c + 0.5) / R.cols, (fDesdeFondo + 0.5) / R.filas);
+  return punto((c + 0.5) / R.cols, (f + 0.5) / R.filas);
 }
 
 // Imán ao centro da cela. Só se aplica se está activado; por defecto
@@ -206,10 +214,16 @@ export function liñasReixa(reixa) {
 // o mesmo momento que a planta e pásao por esta función. É a única
 // forma de garantir que as dúas vistas amosan o mesmo.
 //
-//   profundidade = 1 - y     (y=1 é o público → profundidade 0)
+//   profundidade = y         (y=0 é o proscenio → profundidade 0)
+//
+// ⚠️ E ESPÉLLASE O EIXO X. Quen mira desde a butaca está no lado
+// contrario ao de quen debuxa a planta: o que na planta vai á dereita
+// aparécelle á esquerda. Se a fila de diante é 1·2·3 na planta, na
+// butaca vese 3·2·1. Sen isto, as dúas vistas dirían cousas distintas
+// e a doble poríaas unha ao lado da outra para que se notase.
 //
 // `fuga` é canto se estreita o fondo: 0 = sen perspectiva (rectángulo),
-// 1 = o fondo é un punto. 0,38 é o do bosquexo.
+// 1 = o fondo é un punto.
 
 export const PERSPECTIVA = { fuga: 0.38, escalaFondo: 0.58, alzado: 0.62 };
 
@@ -217,12 +231,12 @@ export function proxectar25D(p, opcions = {}) {
   const o = { ...PERSPECTIVA, ...opcions };
   const x = clamp01(p && p.x);
   const y = clamp01(p && p.y);
-  const prof = 1 - y;                       // 0 = diante, 1 = ao fondo
+  const prof = y;                           // 0 = proscenio, 1 = foro
 
   // Estreitamento horizontal: canto máis ao fondo, máis se pecha cara
-  // ao eixo central.
+  // ao eixo central. E espellado, porque se mira desde a butaca.
   const factor = 1 - clamp01(o.fuga) * prof;
-  const px = 0.5 + (x - 0.5) * factor;
+  const px = 0.5 - (x - 0.5) * factor;
 
   // O chan ocupa a parte de abaixo do lenzo. `alzado` é canto sobe o
   // horizonte: 0,62 deixa o 38 % de arriba para o fondo escénico.
@@ -238,16 +252,17 @@ export function proxectar25D(p, opcions = {}) {
 
 // Os catro vértices do trapecio do chan, en normalizadas do lenzo.
 export function trapecioChan(opcions = {}) {
-  const e1 = proxectar25D({ x: 0, y: 0 }, opcions);   // fondo esquerda
-  const e2 = proxectar25D({ x: 1, y: 0 }, opcions);   // fondo dereita
-  const e3 = proxectar25D({ x: 1, y: 1 }, opcions);   // diante dereita
-  const e4 = proxectar25D({ x: 0, y: 1 }, opcions);   // diante esquerda
+  const e1 = proxectar25D({ x: 0, y: 1 }, opcions);   // foro
+  const e2 = proxectar25D({ x: 1, y: 1 }, opcions);   // foro
+  const e3 = proxectar25D({ x: 1, y: 0 }, opcions);   // proscenio
+  const e4 = proxectar25D({ x: 0, y: 0 }, opcions);   // proscenio
   return [e1, e2, e3, e4].map((p) => ({ x: p.x, y: p.y }));
 }
 
 // ⚠️ Orde de pintado na vista de público: primeiro o que está ao fondo.
 // Sen isto, un actor do foro píntase por riba dun da boca de escena.
-export const ordeProfundidade = (a, b) => num(a && a.y, 0) - num(b && b.y, 0);
+// O foro é y=1, así que se ordena DESCENDENTE.
+export const ordeProfundidade = (a, b) => num(b && b.y, 0) - num(a && a.y, 0);
 
 // ═══════════════════════════════════════════════════════════════════
 // TRAZOS E RECORRIDOS
@@ -372,11 +387,20 @@ export function anguloFinal(puntos) {
 // Por iso se interpolan por separado.
 //
 // Mesmo criterio que o resto do módulo: 0° cara á dereita, sentido do
-// reloxo. Mirar ao público é 90°.
+// reloxo (o do SVG, onde `y` medra cara abaixo).
+//
+// ⚠️ Co público ARRIBA, mirar ao público é 270°, non 90°. 90° é mirar
+// ao foro, é dicir de costas. Esta constante é a que evita que a
+// metade dos actores naza mirando á parede do fondo.
 
-export const MIRADA_PUBLICO = 90;
+export const MIRADA_PUBLICO = 270;
+export const MIRADA_FORO = 90;
 
 export const normalizarAngulo = (g) => { const v = num(g, 0) % 360; return v < 0 ? v + 360 : v; };
+
+// Ángulo tal e como o ve alguén desde a butaca: espellado, porque a
+// vista de público está espellada.
+export const miradaEspellada = (g) => normalizarAngulo(180 - num(g, 0));
 
 // ⚠️ Interpolar ángulos linealmente é o bug clásico: de 350° a 10° son
 // 20° pola dereita, pero unha interpolación crúa dá unha volta enteira

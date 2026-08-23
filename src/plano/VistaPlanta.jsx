@@ -26,6 +26,7 @@ import {
 import { cor, textoSobre } from './paleta.js';
 import { colocacionDe, elementosDaCapa } from './modelo.js';
 import { simbolo, FiguraPlanta } from './iconosPlano.jsx';
+import { SimboloPixel } from './EditorIcona.jsx';
 
 // ── Cotas ──────────────────────────────────────────────────────────
 function Cotas({ escenario, u, paleta }) {
@@ -35,10 +36,12 @@ function Cotas({ escenario, u, paleta }) {
   const linea = { stroke: paleta.cota, strokeWidth: Math.max(1, u.W * 0.0016), fill: 'none' };
   return (
     <g pointerEvents="none">
-      {/* Ancho, por riba */}
-      <path d={`M0 ${-g} h${u.W}`} {...linea} />
-      <path d={`M0 ${-g - 5} v10 M${u.W} ${-g - 5} v10`} {...linea} />
-      <text x={u.W / 2} y={-g - 8} fill={paleta.cota} fontSize={t} fontFamily={paleta.fonte} textAnchor="middle">{fmt(escenario.anchoM)}</text>
+      {/* ⚠️ A cota do ancho vai polo FORO, non polo proscenio. Arriba
+          está o público, e é a zona que máis se mira do plano: unha
+          liña de cota cruzándoa estorba xusto onde importa. */}
+      <path d={`M0 ${u.H + g} h${u.W}`} {...linea} />
+      <path d={`M0 ${u.H + g - 5} v10 M${u.W} ${u.H + g - 5} v10`} {...linea} />
+      <text x={u.W / 2} y={u.H + g + 8} fill={paleta.cota} fontSize={t} fontFamily={paleta.fonte} textAnchor="middle" dominantBaseline="hanging">{fmt(escenario.anchoM)}</text>
       {/* Fondo, á dereita */}
       <path d={`M${u.W + g} 0 v${u.H}`} {...linea} />
       <path d={`M${u.W + g - 5} 0 h10 M${u.W + g - 5} ${u.H} h10`} {...linea} />
@@ -84,7 +87,11 @@ function Reixa({ escenario, u, paleta }) {
 }
 
 // ── Un elemento ────────────────────────────────────────────────────
-function Elemento({ el, c, u, paleta, seleccionado, onPointerDown }) {
+function Elemento({ el, c, u, paleta, seleccionado, onPointerDown, refsAnim }) {
+  const rexistrar = (clave) => (refsAnim ? (n) => {
+    if (!refsAnim.current) return;
+    if (n) refsAnim.current.set(clave, n); else refsAnim.current.delete(clave);
+  } : undefined);
   const p = aUnidades(c, u);
   const corEl = cor(paleta, el.cor);
   const s = tamUnidades(el.ancho, u);
@@ -103,11 +110,11 @@ function Elemento({ el, c, u, paleta, seleccionado, onPointerDown }) {
     const r = s / 2;
     const num1 = el.numero;
     return (
-      <g transform={`translate(${p.x} ${p.y})`} {...manexo}>
+      <g transform={`translate(${p.x} ${p.y})`} opacity={c.opacidade === undefined ? 1 : c.opacidade} ref={rexistrar(el.id)} {...manexo}>
         {foco}
         {/* A proa da mirada. Vai FÓRA do grupo xirado do corpo porque a
             postura pode cambiar a silueta e a mirada non depende dela. */}
-        <g transform={`rotate(${c.mirada})`}>
+        <g transform={`rotate(${c.mirada})`} ref={rexistrar(`${el.id}:mirada`)}>
           <path
             d={`M${r * 0.9} 0 L${r * 2.05} ${-r * 0.42} L${r * 2.05} ${r * 0.42} Z`}
             fill={corEl} opacity="0.9"
@@ -138,12 +145,17 @@ function Elemento({ el, c, u, paleta, seleccionado, onPointerDown }) {
   }
 
   // Obxectos e técnicos: símbolo cenital escalado desde a caixa de 100.
+  // ⚠️ Se o elemento trae símbolo propio, é ese e non o do catálogo: o
+  // catálogo é o punto de partida, non a última palabra.
+  const propio = el.simboloPx && el.simboloPx.px;
   const sim = simbolo(el.simbolo);
   const k = s / 100;
   return (
-    <g transform={`translate(${p.x} ${p.y}) rotate(${c.rotacion})`} {...manexo}>
+    <g transform={`translate(${p.x} ${p.y}) rotate(${c.rotacion})`} opacity={c.opacidade === undefined ? 1 : c.opacidade} ref={rexistrar(el.id)} {...manexo}>
       {foco}
-      <g transform={`scale(${k}) translate(-50 -50)`} color={corEl}>{sim.d}</g>
+      {propio
+        ? <g transform={`translate(${-s / 2} ${-s / 2}) scale(${s / 32})`}><SimboloPixel px={el.simboloPx.px} size={32} cor={corEl} /></g>
+        : <g transform={`scale(${k}) translate(-50 -50)`} color={corEl}>{sim.d}</g>}
       {el.nome && (
         <text
           x={0} y={s * 0.62 + Math.max(10, u.W * 0.026)} fill={paleta.textoTenue}
@@ -232,6 +244,17 @@ export function VistaPlanta({
   // agochado de exportar. Sen iso, as frechas da imaxe saen coa cor do
   // tema, porque `url(#id)` resólvese en todo o documento.
   idp = 'v', refTrazo = null, onPointerDownRecorrido = null, seleccionRecorrido = null,
+  // ⚠️ Durante a reprodución as posicións non veñen do momento: veñen
+  // interpoladas do animador. `colocacions` sobreponse; `refsAnim`
+  // recolle os nodos para poder escribirlles o `transform` directo, sen
+  // pasar por React.
+  colocacions = null, refsAnim = null,
+  // ⚠️ Para poder incrustar esta vista dentro doutro SVG (a tarxeta de
+  // apuntes). Un `<svg>` anidado con `width="100%"` resólvese contra o
+  // lenzo de fóra, non contra o oco que se lle dá: sen isto, as catro
+  // miniaturas da tarxeta pintaríanse todas a tamaño completo, unha
+  // enriba doutra.
+  encaixe = null,
 }) {
   const u = unidades(plano.escenario, base);
   const cotas = plano.escenario.cotas && margeCotas;
@@ -248,11 +271,11 @@ export function VistaPlanta({
   const daOutra = verOutraCapa ? elementosDaCapa(plano, outra) : [];
 
   const pinta = (el, interactivo) => {
-    const c = colocacionDe(plano, momentoId, el.id);
+    const c = (colocacions && colocacions[el.id]) || colocacionDe(plano, momentoId, el.id);
     if (!c) return null;
     return (
       <Elemento
-        key={el.id} el={el} c={c} u={u} paleta={paleta}
+        key={el.id} el={el} c={c} u={u} paleta={paleta} refsAnim={refsAnim}
         seleccionado={interactivo && seleccion === el.id}
         onPointerDown={interactivo && !el.bloqueado ? onPointerDownElemento : null}
       />
@@ -261,10 +284,19 @@ export function VistaPlanta({
 
   return (
     <svg
-      viewBox={vb} width="100%" height="100%" preserveAspectRatio="xMidYMid meet"
+      viewBox={vb}
+      x={encaixe ? encaixe.x : undefined}
+      y={encaixe ? encaixe.y : undefined}
+      width={encaixe ? encaixe.ancho : '100%'}
+      height={encaixe ? encaixe.alto : '100%'}
+      preserveAspectRatio="xMidYMid meet"
       // ⚠️ `touch-action: none` ou Safari fai scroll e zoom da PÁXINA ao
       // arrastrar un actor, e o plano móvese enteiro debaixo do dedo.
       style={{ display: 'block', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
+      // Identifica de que debuxo se trata: o do editor, o agochado de
+      // exportar ou unha miniatura. Serve tamén para poder distinguilos
+      // nas probas sen depender do tamaño.
+      data-vista={idp}
       xmlns="http://www.w3.org/2000/svg"
     >
       {/* ⚠️ `fondo: null` na paleta transparente significa NON debuxar o

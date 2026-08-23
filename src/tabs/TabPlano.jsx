@@ -24,16 +24,19 @@ import { useState, useEffect, useCallback } from 'react';
 import { useTheme, useAuth, mkS } from '../core.jsx';
 import * as almacen from '../plano/almacen.js';
 import { resumo } from '../plano/modelo.js';
+import { IconaPlano } from '../plano/iconosUI.jsx';
 import { EditorPlano } from '../plano/EditorPlano.jsx';
 
+// ⚠️ Iconos propios, non emojis. 🎭 é o emoji da propia ImproApp:
+// dentro dunha pantalla que xa está na app non distingue nada.
 const MODOS = [
   {
-    id: 'escenico', emoji: '🎭', nome: 'Plano escénico',
+    id: 'escenico', icona: 'escenico', nome: 'Plano escénico',
     desc: 'Onde está cada quen, cara a onde mira e como se move.',
     cor: 'accent',
   },
   {
-    id: 'tecnico', emoji: '🔧', nome: 'Plano técnico',
+    id: 'tecnico', icona: 'tecnico', nome: 'Plano técnico',
     desc: 'Micros, monitores, luz e backline. Para pasarllo á sala.',
     cor: 'info',
   },
@@ -59,7 +62,7 @@ function SelectorModo({ T, S, onEscoller }) {
               display: 'flex', flexDirection: 'column', gap: '0.4rem',
             }}
           >
-            <span style={{ fontSize: '1.9rem', lineHeight: 1 }}>{m.emoji}</span>
+            <span style={{ color: T[m.cor] }}><IconaPlano nome={m.icona} size={30} /></span>
             <span style={{ color: T[m.cor], fontWeight: 800, fontSize: '1rem' }}>{m.nome}</span>
             <span style={{ color: T.text3, fontSize: '0.82rem', lineHeight: 1.45 }}>{m.desc}</span>
           </button>
@@ -215,7 +218,7 @@ export function TabPlano() {
         >
           ‹
         </button>
-        <span style={{ fontSize: '1.15rem' }}>{info.emoji}</span>
+        <span style={{ color: T[info.cor], display: 'flex' }}><IconaPlano nome={info.icona} size={20} /></span>
         <span style={{ color: T[info.cor], fontWeight: 800, fontSize: '1rem', flex: 1, minWidth: 0 }}>{info.nome}</span>
         <button
           onClick={crear}
@@ -245,7 +248,9 @@ export function TabPlano() {
 
       {motivo === 'baleiro' && (
         <div style={{ ...S.panel, textAlign: 'center', padding: '3rem 1rem' }}>
-          <p style={{ fontSize: '2.5rem', margin: '0 0 0.75rem' }}>{info.emoji}</p>
+          <div style={{ color: T[info.cor], display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
+            <IconaPlano nome={info.icona} size={44} />
+          </div>
           <p style={{ color: T.text2, fontWeight: 700, margin: '0 0 0.5rem', fontSize: '0.95rem' }}>
             Aínda non tes ningún plano
           </p>

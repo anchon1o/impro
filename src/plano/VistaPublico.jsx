@@ -23,11 +23,12 @@
 
 import {
   proxectar25D, trapecioChan, ordeProfundidade, normalizarReixa,
-  liñasReixa, num, camiño,
+  liñasReixa, num, camiño, miradaEspellada,
 } from './xeometria.js';
 import { cor, textoSobre, conAlfa } from './paleta.js';
 import { colocacionDe, elementosDaCapa } from './modelo.js';
-import { FiguraAlzado, VolumeAlzado } from './iconosPlano.jsx';
+import { VolumeAlzado } from './iconosPlano.jsx';
+import { FiguraModular } from './figura.jsx';
 
 // A vista de público é unha «foto», non un plano: a súa proporción non
 // é a do escenario, é a do encadre.
@@ -39,6 +40,7 @@ const px = (p) => ({ x: p.x * ANCHO, y: p.y * ALTO });
 export function VistaPublico({
   plano, momentoId, paleta, capa = 'escenico',
   seleccion = null, verOutraCapa = true, perspectiva = undefined,
+  colocacions = null,
 }) {
   const trap = trapecioChan(perspectiva).map(px);
   const dChan = `M${trap[0].x} ${trap[0].y} L${trap[1].x} ${trap[1].y} L${trap[2].x} ${trap[2].y} L${trap[3].x} ${trap[3].y} Z`;
@@ -56,8 +58,8 @@ export function VistaPublico({
   // de alguén da boca de escena e a escena lese ao revés. Ordénase por
   // `y` ascendente: y=0 é o fondo.
   const conColocacion = (lista, activa) => lista
-    .map((el) => ({ el, c: colocacionDe(plano, momentoId, el.id), activa }))
-    .filter((x) => x.c && x.c.visible);
+    .map((el) => ({ el, c: (colocacions && colocacions[el.id]) || colocacionDe(plano, momentoId, el.id), activa }))
+    .filter((x) => x.c && x.c.visible && x.c.opacidade !== 0);
 
   const todos = [...conColocacion(daOutra, false), ...conColocacion(daCapa, true)]
     .sort((a, b) => ordeProfundidade(a.c, b.c));
@@ -70,7 +72,7 @@ export function VistaPublico({
     // tamaño estándar mide arredor do 22 % do alto do encadre cando
     // está na boca de escena.
     const k = pr.escala * (ALTO * 0.0011) * (el.tipo === 'actor' ? 1 : 1);
-    const opac = activa ? 1 : 0.28;
+    const opac = (activa ? 1 : 0.28) * (c.opacidade === undefined ? 1 : c.opacidade);
 
     if (el.tipo === 'actor') {
       const alto = 200 * k;
@@ -89,11 +91,18 @@ export function VistaPublico({
           {/* ⚠️ A mirada proxéctase no CHAN, non na figura. Desde a
               butaca non se ve para onde mira alguén de costas; o que si
               se ve é a dirección, e no chan é inequívoca. */}
-          <g transform={`translate(${p.x} ${p.y}) rotate(${c.mirada}) scale(1 0.42)`}>
+          {/* ⚠️ A mirada tamén se espella: se non, alguén que na planta
+              mira á dereita aparécelle á butaca mirando á dereita
+              tamén, cando en realidade mira ao outro lado. */}
+          <g transform={`translate(${p.x} ${p.y}) rotate(${miradaEspellada(c.mirada)}) scale(1 0.42)`}>
             <path d={`M${alto * 0.13} 0 L${alto * 0.30} ${-alto * 0.075} L${alto * 0.30} ${alto * 0.075} Z`} fill={corEl} opacity="0.85" />
           </g>
           <g transform={`translate(${p.x - 50 * k} ${p.y - 200 * k}) scale(${k})`} color={corEl}>
-            <FiguraAlzado postura={c.postura} />
+            {/* ⚠️ O torso leva SEMPRE a cor do elemento. A cor nun plano
+                non é decoración, é a identidade: toda a lectura —«o dous
+                cruza por detrás do un»— depende de recoñecer a cada un
+                dun golpe, e a lenda da tarxeta asocia cor con nome. */}
+            <FiguraModular figura={el.figura} cor={corEl} postura={c.postura} />
           </g>
           {typeof el.numero === 'number' && (
             <>

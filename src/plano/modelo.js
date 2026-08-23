@@ -90,8 +90,12 @@ export const ESCENARIO_DEFECTO = {
   fondoM: 4.5,           // 4:3, decidido
   forma: 'rect',
   publico: 'abaixo',
-  cotas: true,
-  reixa: { cols: 3, filas: 3, visible: true, numeracion: 'romana', iman: false },
+  // ⚠️ APAGADAS POR DEFECTO. Un plano de impro dise en celas —«ponte no
+  // dous»—, non en metros. As cotas son para quen manda o plano a unha
+  // sala, que é a minoría dos casos; acesas de serie só quitan sitio ao
+  // escenario, que é o que ten que mandar na pantalla.
+  cotas: false,
+  reixa: { cols: 3, filas: 3, visible: true, numeracion: 'arabiga', iman: false },
 };
 
 let contador = 0;
@@ -236,6 +240,16 @@ export function normalizarElemento(e) {
   if (fixo) el.pos = normalizarColocacion(o.pos);
   if (tipo === 'zona') el.puntos = lista(o.puntos).map((p) => punto(p && p.x, p && p.y));
   if (tipo === 'actor' && o.figura && typeof o.figura === 'object') el.figura = { ...o.figura };
+  // ⚠️ O SÍMBOLO PROPIO VAI DENTRO DO ELEMENTO, non só na biblioteca
+  // persoal. Se gardase só un id, un plano aberto noutro aparello
+  // —ou desde a conta— amosaría un oco onde estaba a cafeteira. A
+  // biblioteca é para reutilizar; o plano ten que ser autosuficiente.
+  if (o.simboloPx && typeof o.simboloPx === 'object') {
+    el.simboloPx = {
+      nome: typeof o.simboloPx.nome === 'string' ? o.simboloPx.nome.slice(0, 24) : 'Símbolo',
+      px: typeof o.simboloPx.px === 'string' ? o.simboloPx.px : '',
+    };
+  }
   if (capa === 'tecnico') {
     el.subcapa = SUBCAPAS_TECNICAS.includes(o.subcapa) ? o.subcapa : 'audio';
     el.meta = o.meta && typeof o.meta === 'object' ? { ...o.meta } : {};
@@ -474,7 +488,7 @@ export function normalizarEscenario(e) {
     fondoM: clamp(num(o.fondoM, ESCENARIO_DEFECTO.fondoM), 1, 60),
     forma: texto(o.forma, 'rect'),
     publico: texto(o.publico, 'abaixo'),
-    cotas: o.cotas !== false,
+    cotas: o.cotas === true,
     reixa: normalizarReixa(o.reixa),
   };
 }
@@ -697,3 +711,79 @@ export const recorridoPorId = (plano, id) => lista(plano && plano.recorridos).fi
 // Os recorridos dun elemento, ou os que non teñen dono.
 export const recorridosDe = (plano, elementoId) => lista(plano && plano.recorridos)
   .filter((r) => r.elementoId === (elementoId || null));
+
+// ═══════════════════════════════════════════════════════════════════
+// REORDENAR MOMENTOS
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ ISTO NON É REORDENAR UN ARRAY.
+//
+// A secuencia non a define a orde do array: defínena as TRANSICIÓNS.
+// Mover `momentos[2]` a `momentos[1]` sen tocar nada máis deixa a lista
+// noutra orde e a reprodución exactamente igual que antes — o peor
+// resultado posible, porque parece que funcionou.
+//
+// Así que se reconstrúe a cadea enteira. E as propiedades das
+// transicións —tipo, duración, traxectorias— quédanse **no oco**, non
+// coa parella de momentos: se moves o 3 diante do 2, o primeiro salto
+// segue sendo o primeiro salto. É o que espera calquera que arrastre
+// un momento nunha liña de tempo.
+
+export function reordenarMomentos(plano, ordeIds) {
+  const P = validar(plano);
+  const ids = lista(ordeIds).filter((id) => momentoPorId(P, id));
+  // Os que non veñan na orde pedida van ao final, na orde que tiñan:
+  // perder un momento por non aparecer nunha lista sería catastrófico
+  // e silencioso.
+  const restantes = P.momentos.filter((m) => !ids.includes(m.id)).map((m) => m.id);
+  const finais = [...ids, ...restantes];
+  if (finais.length === 0) return P;
+
+  const momentos = finais.map((id) => momentoPorId(P, id));
+
+  // Os axustes de cada oco, na orde en que estaban.
+  const previas = [];
+  const porDe = new Map(P.transicions.map((t) => [t.de, t]));
+  let actual = P.momentos[0];
+  const vistos = new Set();
+  while (actual && !vistos.has(actual.id)) {
+    vistos.add(actual.id);
+    const t = porDe.get(actual.id);
+    if (!t) break;
+    previas.push(t);
+    actual = momentoPorId(P, t.a);
+  }
+
+  const transicions = [];
+  for (let i = 0; i < momentos.length - 1; i++) {
+    const vella = previas[i];
+    transicions.push(novaTransicion(momentos[i].id, momentos[i + 1].id, vella ? {
+      tipo: vella.tipo, duracion: vella.duracion, retraso: vella.retraso,
+      orde: vella.orde, traxectorias: { ...vella.traxectorias },
+    } : {}));
+  }
+
+  return validar({ ...P, momentos, transicions });
+}
+
+// Move un momento un posto adiante ou atrás. Devolve o plano tal cal se
+// xa está no extremo: non hai nada que desfacer nun cambio que non pasa.
+export function moverMomento(plano, id, delta) {
+  const P = validar(plano);
+  const orde = secuencia(P).map((m) => m.id);
+  const i = orde.indexOf(id);
+  const j = i + (delta < 0 ? -1 : 1);
+  if (i < 0 || j < 0 || j >= orde.length) return P;
+  const nova = orde.slice();
+  nova[i] = orde[j];
+  nova[j] = orde[i];
+  return reordenarMomentos(P, nova);
+}
+
+// Renomear e poñerlle duración a un momento.
+export function mudarMomento(plano, id, parcial) {
+  const P = validar(plano);
+  return validar({
+    ...P,
+    momentos: P.momentos.map((m) => (m.id === id ? normalizarMomento({ ...m, ...parcial }) : m)),
+  });
+}

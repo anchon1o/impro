@@ -1,101 +1,83 @@
-# ImproApp · `src/` completo — Plano PL1d · **Fase 1 rematada**
+# ImproApp · `src/` completo — Plano PL2f: figura modular
 
-Entrega completa. **Fusionar, nunca substituír.**
-Substitúe a todos os zips anteriores.
-
-⚠️ **Ao arrastrar a carpeta, FUSIONAR.** Substituíndo lévase por diante
-`src/supabase.js`, que non vai nas miñas entregas. (Se volve pasar: en
-GitHub Desktop, botón dereito no ficheiro vermello → *Discard changes*.)
-
-Non hai SQL novo nin nada que borrar.
+Entrega completa. **Fusionar, nunca substituír** (ou volve marchar
+`src/supabase.js`). Sen SQL novo e sen nada que borrar.
 
 ---
 
-## Recorridos debuxados a man
+## A figura de corpo enteiro
 
-Ferramenta ✎ na barra. Debuxas co dedo e queda unha liña punteada con
-frecha. No inspector: estilo de liña, curvatura, frecha si/non, e **de
-quen é** — asignalo a alguén non é decorativo, a liña colle a súa cor e
-na Fase 2 será a traxectoria que siga na transición.
-
-Os recorridos vense tamén na **vista de público**, proxectados punto a
-punto. ⚠️ Non se deforma o `path` xa feito: iso daría unha curva
-parecida que pasa *por riba* do trapecio en vez de pousar nel.
+Na vista de público, os actores deixan de ser unha silueta. No
+inspector, cada persoa ten agora: **pelo** (5), **roupa de arriba** (4),
+**roupa de abaixo** (3), **ton de pel** (5) e **cor de pelo** (7), cunha
+mostra en vivo ao lado.
 
 ---
 
-## O que fixen en vez de agardar por ti
+## A decisión que manda sobre todas as demais
 
-Dixera que agardaba a saber que tal ía o arrastre no iPad antes de facer
-os recorridos. En vez de bloquear, **unifiquei as dúas cousas nunha soa
-capa de punteiro**: `plano/usePunteiro.js`. Arrastrar e debuxar son o
-mesmo problema —un dedo que baixa, se move e sae, sobre unha caixa que
-hai que converter a coordenadas—, e telo por duplicado significaba
-arranxar cada rareza de iOS dúas veces e esquecer a segunda.
+⚠️ **O torso leva SEMPRE a cor do elemento. Non hai selector de cor de
+roupa, e non é por non ter rematado.**
 
-**Agora, se o arrastre vai mal no teu iPad, o arranxo vale para os dous.**
+A cor nun plano non é decoración, é a **identidade**. Toda a lectura
+—«o dous cruza por detrás do un»— depende de recoñecer a cada un dun
+golpe de vista, e a lenda da tarxeta impresa asocia cor con nome. Se a
+roupa fose libre, dous actores poderían acabar vestidos igual e o plano
+deixaría de dicir nada.
 
-O que resolve esa capa, e que non se ve ata que falla nunha tableta:
+Pelo e pel **si** son libres: axudan a distinguir sen competir coa cor.
 
-| | |
-|---|---|
-| **Captura do punteiro** | sen ela, mover rápido saca o dedo do elemento e o arrastre córtase a media viaxe |
-| **Só o primario** | apoiar a palma da man ou facer pinza manda dous fluxos ao mesmo xesto e o elemento salta entre os dous dedos |
-| **Pencil vs dedo** | `pointerType === 'pen'` debuxa **sempre**, aínda coa ferramenta de mover activa |
-| **`preventDefault`** | Safari interpreta o arrastre como scroll e o plano móvese enteiro debaixo do dedo |
-| **Un evento por fotograma** | un `pointermove` por píxel dispara máis eventos dos que hai fotogramas |
-| **O último tramo** | procésase o pendente ANTES de rematar, ou a liña acaba antes de onde levantaches o dedo |
-| **Desmontar a media** | cancélase o fotograma pendente, ou queda unha chamada sobre estado que xa non existe |
-
-### E o trazo en curso vai fóra de React
-
-Cada `pointermove` engadindo un punto ao estado repintaría o documento
-enteiro 60 veces por segundo. O `<path>` do trazo escríbese por `ref`
-con `setAttribute`, e **só ao soltar** se simplifica (Douglas-Peucker) e
-entra no plano: un trazo nun iPad deixa entre 300 e 900 puntos e quedan
-entre 15 e 40. Simplifícase ao soltar e non mentres, porque mentres
-debuxas queres ver o que fai o dedo.
+E a roupa de abaixo é a mesma cor **escurecida**, non unha allea: hai
+contraste entre arriba e abaixo sen romper a identidade. Segue sendo «o
+azul», pero non é unha mancha uniforme.
 
 ---
 
-## Dous erros que atoparon as probas
+## Dous límites postos a propósito
 
-1. **Os ids de `<marker>` colisionaban.** `url(#id)` resólvese en todo o
-   documento, non dentro do `<svg>`. Como a exportación renderiza un
-   segundo debuxo, as **frechas da imaxe saían coa cor do tema** en vez
-   de coa paleta escollida. Arranxado cun prefixo por debuxo.
-2. **Desfacer por riba dun recorrido deixaba a selección apuntando a un
-   fantasma**, e o inspector amosaba «Recorrido · 0 puntos». É o mesmo
-   fallo que xa cazara co momento activo e cos elementos; agora están
-   os tres cubertos.
+⚠️ **Só hai pezas para a figura de pé.** Sentado, agachado ou deitado
+seguen sendo silueta. Facer cada peza en cada postura son cinco veces o
+traballo de debuxo para que un plano de movemento escénico non gañe
+absolutamente nada: nesas posturas o que importa é a silueta, non se
+leva camisa ou camiseta. O inspector dío cando escolles unha delas.
+
+⚠️ **Co vestido desaparece a fila de «abaixo»**: pintar o pantalón
+faríao asomar por debaixo da saia como se fose un pantalón curto.
+
+E sen figura definida, ou en postura non estándar, **sempre hai
+silueta, nunca un oco**: un actor que non se ve é un actor que non se
+pode mover.
+
+---
+
+## Un fallo intermitente que cazaron as probas
+
+**Dous símbolos gardados no mesmo milisegundo compartían id**, así que
+borrar un borraba os dous. É exactamente o mesmo patrón que xa apareceu
+coa marca de tempo dos planos (B59), e aquí manifestábase de forma
+**intermitente**: segundo o que tardase a máquina, ás veces pasaba e ás
+veces non. Pasou nunha das corridas e non na anterior — que é a peor
+forma de ter un bug.
+
+Corrixido cun contador, e con proba explícita de unicidade.
 
 ---
 
 ## Verificación
 
 - `npx eslint src` → **0**
-- **1.195 casos** en 26 ficheiros (eran 734 antes de Plano)
-- 24 dos 26 en verde. Os dous de sempre (`test_sonido`, `test_usemotor`)
-  fallan idénticos antes e despois: é o meu remedo de `AudioContext`.
-- O arrastre segue pasando as probas que xa tiña **despois de refacelo
-  sobre a capa nova** — que era todo o sentido de escribilas.
+- **1.428 casos** en 28 ficheiros
+- 26 dos 28 en verde; os dous de audio de sempre, idénticos.
 
 ---
 
-## Fase 1 rematada
+## Fase 2 case rematada
 
-Plano estático completo: escenario a escala, reixa, cotas, persoas con
-mirada e postura, obxectos e equipos, foco, **recorridos a man**,
-selección e arrastre, desfacer/refacer, vista de planta, **vista de
-público 2,5D**, **vista doble**, **exportar PNG/SVG** con tres paletas,
-local e conta, catro layouts, catro temas.
+Queda só **arrastrar momentos** en vez dos botóns de frecha, que é
+polimento.
 
-**A Fase 2 é o movemento**: momentos, transicións, animación, liña de
-tempo, figura de corpo enteiro modular e editor de iconos 32×32. O
-modelo xa a soporta enteira desde a Fase 0 —`momentos`, `transicions`,
-`diferenzas()`, `paraReproducir()` están escritos e probados—, así que é
-case toda interface.
-
-Antes de empezala, **próbao no iPad**. Se o arrastre ou o debuxo van
-mal, quero arranxar a capa de punteiro antes de construírlle nada
-enriba.
+Se queres máis pezas de roupa ou de pelo, o sistema xa está: cada peza é
+unha función de cores en `plano/figura.jsx`, na caixa de 100×200 cos pés
+en (50,200). Podes xerar as que queiras por fóra e eu enchúfoas — só hai
+que respectar que **o torso pinta coa cor que se lle pasa**, non cunha
+propia.

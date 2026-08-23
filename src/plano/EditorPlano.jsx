@@ -22,13 +22,24 @@ import { paletaDesdeTema, cor as corTok, PALETAS, NOMES_PALETA } from './paleta.
 import * as exp from './exportar.js';
 import { VistaPlanta } from './VistaPlanta.jsx';
 import { VistaPublico } from './VistaPublico.jsx';
+import { Tarxeta } from './Tarxeta.jsx';
 import { nomesSimbolos, SIMBOLOS } from './iconosPlano.jsx';
+import { IconaPlano } from './iconosUI.jsx';
 import * as H from './historial.js';
+import * as anim from './animador.js';
+import { EditorIcona } from './EditorIcona.jsx';
+import {
+  FiguraModular, normalizarFigura, figuraBaleira,
+  CABELOS, ARRIBA, ABAIXO, PELES, PELOS,
+} from './figura.jsx';
+import { listarSimbolos, gardarSimbolo } from './almacen.js';
 import {
   validar, novoElemento, engadirElemento, borrarElemento, establecerColocacion,
   colocacionDe, elementoPorId, seguinteCorActor, seguinteNumeroActor,
   CORES_ACTOR, POSTURAS, elementosDaCapa,
   engadirRecorrido, borrarRecorrido, mudarRecorrido, recorridoPorId, ESTILOS_LINA,
+  novoMomento, borrarMomento, indiceMomento, TIPOS_TRANSICION, diferenzas,
+  moverMomento, mudarMomento, momentoPorId,
 } from './modelo.js';
 import {
   caixaEscenario, MIRADA_PUBLICO, normalizarAngulo,
@@ -45,22 +56,42 @@ const MIRADAS = [
   ['↓', 90], ['↙', 135], ['←', 180], ['↖', 225],
 ];
 
-function Boton({ T, activo, cor: c, children, ...rest }) {
+// ⚠️ Un só botón para todo o editor. Antes cada control levaba un
+// carácter solto (✥ ✎ ▦ ↔ ↶) e non pegaban entre eles: son de
+// familias tipográficas distintas, caen a tamaños ópticos diferentes e
+// algúns nin existen en iOS, onde saen como cadrado baleiro ou como
+// emoji a cor. Agora todos son SVG da mesma familia.
+function Boton({
+  T, activo, cor: c, icona, etiqueta, children, apagado, ...rest
+}) {
+  const tinta = apagado ? T.text4 : activo ? (c || T.accent) : T.text2;
+  const soIcona = !!icona && !etiqueta && !children;
   return (
     <button
       type="button"
+      disabled={apagado}
       style={{
-        background: activo ? `${c || T.accent}22` : T.bg3,
+        background: activo ? `${c || T.accent}1F` : T.bg3,
         borderStyle: 'solid', borderWidth: 1,
         borderColor: activo ? (c || T.accent) : T.border,
-        borderRadius: 9, minHeight: 38, minWidth: 38, padding: '0 0.5rem',
-        color: activo ? (c || T.accent) : T.text2,
-        fontSize: '0.82rem', fontFamily: 'inherit', fontWeight: activo ? 700 : 500,
-        cursor: 'pointer', display: 'inline-flex', alignItems: 'center',
-        justifyContent: 'center', gap: '0.3rem',
+        borderRadius: 10,
+        minHeight: 40, minWidth: 40,
+        // Cadrado cando só leva icono: unha barra de botóns de anchos
+        // distintos lese como desordenada aínda estando aliñada.
+        width: soIcona ? 40 : undefined,
+        padding: soIcona ? 0 : '0 0.6rem',
+        color: tinta,
+        fontSize: '0.8rem', fontFamily: 'inherit', fontWeight: activo ? 700 : 500,
+        cursor: apagado ? 'default' : 'pointer',
+        opacity: apagado ? 0.45 : 1,
+        display: 'inline-flex', alignItems: 'center',
+        justifyContent: 'center', gap: '0.35rem',
+        transition: 'background 0.12s, border-color 0.12s',
       }}
       {...rest}
     >
+      {icona && <IconaPlano nome={icona} size={19} />}
+      {etiqueta}
       {children}
     </button>
   );
@@ -82,6 +113,9 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   const [vista, setVista] = useState('planta');
   const [expAberto, setExpAberto] = useState(false);
   const [expPaleta, setExpPaleta] = useState('claro');
+  // ⚠️ Que se exporta é unha decisión á parte de con que cores. A
+  // tarxeta non é «a vista máis grande»: é outro documento.
+  const [expQue, setExpQue] = useState('vista');
   const [expEstado, setExpEstado] = useState(null);
   const refExp = useRef(null);
   const [sucio, setSucio] = useState(false);
@@ -91,6 +125,15 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   // ⚠️ `ferramenta` é da interface, non do documento.
   const [ferramenta, setFerramenta] = useState('mover');
   const [selRec, setSelRec] = useState(null);
+  const [editandoIcona, setEditandoIcona] = useState(false);
+  const [simbolos, setSimbolos] = useState(() => listarSimbolos());
+  // ⚠️ A reprodución é estado da INTERFACE: un plano non se garda «a
+  // medio reproducir». `colocacions` só existe mentres se toca.
+  const [tocando, setTocando] = useState(false);
+  const [colocacions, setColocacions] = useState(null);
+  const refsAnim = useRef(new Map());
+  const refPrep = useRef(null);
+  const refPegada = useRef('');
 
   const aplicar = useCallback((seguinte, etiqueta = null) => {
     setHist((h) => H.push(h, seguinte, { etiqueta }));
@@ -132,7 +175,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
     const el = novoElemento('actor', {
       nome: '', cor: seguinteCorActor(plano), numero: seguinteNumeroActor(plano),
     });
-    const seguinte = establecerColocacion(engadirElemento(plano, el, momentoId), momentoId, el.id, { x: 0.5, y: 0.62 });
+    const seguinte = establecerColocacion(engadirElemento(plano, el, momentoId), momentoId, el.id, { x: 0.5, y: 0.40 });
     aplicar(seguinte);
     setSel(el.id);
     if (v.esMovil) setPanel(true);
@@ -145,7 +188,31 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       ...(esTec ? { subcapa: SIMBOLOS[nome]?.subcapa || 'audio' } : {}),
     });
     let seguinte = engadirElemento(plano, el, momentoId);
-    seguinte = establecerColocacion(seguinte, momentoId, el.id, { x: 0.5, y: 0.42 });
+    seguinte = establecerColocacion(seguinte, momentoId, el.id, { x: 0.5, y: 0.58 });
+    aplicar(seguinte);
+    setSel(el.id);
+  };
+
+  const engadirSimboloPropio = (sim) => {
+    setSimbolos(gardarSimbolo(sim));
+    const esTec = capa === 'tecnico';
+    const el = novoElemento(esTec ? 'tecnico' : 'obxecto', {
+      simboloPx: sim, nome: sim.nome, cor: esTec ? 'info' : 'muted',
+    });
+    let seguinte = engadirElemento(plano, el, momentoId);
+    seguinte = establecerColocacion(seguinte, momentoId, el.id, { x: 0.5, y: 0.58 });
+    aplicar(seguinte);
+    setSel(el.id);
+    setEditandoIcona(false);
+  };
+
+  const usarSimboloGardado = (sim) => {
+    const esTec = capa === 'tecnico';
+    const el = novoElemento(esTec ? 'tecnico' : 'obxecto', {
+      simboloPx: { nome: sim.nome, px: sim.px }, nome: sim.nome, cor: esTec ? 'info' : 'muted',
+    });
+    let seguinte = engadirElemento(plano, el, momentoId);
+    seguinte = establecerColocacion(seguinte, momentoId, el.id, { x: 0.5, y: 0.58 });
     aplicar(seguinte);
     setSel(el.id);
   };
@@ -234,6 +301,10 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   const punteiro = usePunteiro({ refCaixa, onEmpezar: empezar, onMover: movendo, onRematar: rematar });
 
   const baixarElemento = (e, id) => {
+    // ⚠️ Mentres se reproduce non se edita: as posicións que se ven non
+    // son as do documento, son interpoladas. Arrastrar aí gardaría un
+    // fotograma no medio como se fose o momento.
+    if (tocando) { parar(); return; }
     const el = elementoPorId(plano, id);
     if (!el || el.bloqueado) return;
     // ⚠️ O Pencil debuxa aínda estando en modo mover. Nun iPad iso é a
@@ -244,6 +315,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   };
 
   const baixarFondo = (e) => {
+    if (tocando) { parar(); return; }
     const modo = (ferramenta === 'debuxar' || e.pointerType === 'pen') ? 'debuxar' : 'mover';
     if (modo === 'mover') { setSel(null); setSelRec(null); setPanel(false); return; }
     punteiro.baixar(e, { modo });
@@ -270,7 +342,10 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       const med = exp.medidasDe(exp.serializar(nodo), 2000);
       const cadea = exp.prepararSvg(exp.serializar(nodo), med);
       const blob = formato === 'svg' ? exp.svgABlob(cadea) : await exp.svgAPng(cadea, 2000);
-      const nome = exp.nomeFicheiro(plano.nome, formato, vista === 'publico' ? 'publico' : null);
+      const nome = exp.nomeFicheiro(
+        plano.nome, formato,
+        expQue === 'tarxeta' ? 'tarxeta' : (vista === 'publico' ? 'publico' : null),
+      );
       const r = await exp.compartirOuDescargar(blob, nome, plano.nome);
       setExpEstado(r.via === 'cancelado' ? null : (r.ok ? 'feito' : 'erro'));
     } catch (e) {
@@ -278,9 +353,32 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
     }
   };
 
-  const VistaExp = vista === 'publico' ? VistaPublico : VistaPlanta;
+  const VistaExp = expQue === 'tarxeta'
+    ? Tarxeta
+    : (vista === 'publico' ? VistaPublico : VistaPlanta);
   const panelExportar = expAberto && (
     <div style={{ ...S.panel, padding: '0.75rem', display: 'grid', gap: '0.6rem' }}>
+      <div>
+        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Que se exporta</p>
+        <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+          <Boton T={T} activo={expQue === 'vista'} onClick={() => setExpQue('vista')} etiqueta="Vista actual" />
+          <Boton T={T} activo={expQue === 'tarxeta'} onClick={() => setExpQue('tarxeta')} etiqueta="Tarxeta" />
+        </div>
+      </div>
+      {/* ⚠️ O campo aparece SÓ coa tarxeta escollida, e é onde se
+          descobre que fai falta: a tarxeta amosa «o que se busca» e se
+          está baleiro vese o oco. Nun panel de axustes xeral, ninguén
+          o encontraría ata despois de imprimir. */}
+      {expQue === 'tarxeta' && (
+        <div>
+          <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>O que se busca</p>
+          <input
+            value={plano.notas} placeholder="Obxectivo do exercicio"
+            onChange={(e) => aplicar({ ...plano, notas: e.target.value }, 'notas')}
+            style={{ ...S.input }}
+          />
+        </div>
+      )}
       <div>
         <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Cores da imaxe</p>
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
@@ -301,7 +399,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           display:none non ten caixa e hai navegadores que nin o
           serializan ben. `position:absolute` con `left:-99999px` si
           existe de verdade. */}
-      <div ref={refExp} aria-hidden="true" style={{ position: 'absolute', left: -99999, top: 0, width: 900, height: 700, pointerEvents: 'none' }}>
+      <div ref={refExp} aria-hidden="true" style={{ position: 'absolute', left: -99999, top: 0, width: 1400, height: 900, pointerEvents: 'none' }}>
         <VistaExp plano={plano} momentoId={momentoId} paleta={PALETAS[expPaleta]} capa={capa} seleccion={null} idp="x" />
       </div>
     </div>
@@ -315,26 +413,135 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
     <>
       {/* ⚠️ AS FERRAMENTAS DOS DOUS MODOS NON SE MESTURAN. No escénico
           non hai micrófonos; no técnico non se engaden actores. */}
-      {capa === 'escenico' && <Boton T={T} onClick={engadirActor} title="Engadir persoa" cor={T.accent}>＋👤</Boton>}
+      {capa === 'escenico' && <Boton T={T} onClick={engadirActor} title="Engadir persoa" cor={T.accent} icona="persoa" />}
       <select
         value=""
-        onChange={(e) => { if (e.target.value) engadirSimbolo(e.target.value); }}
-        style={{ ...S.input, minHeight: 38, fontSize: '16px', padding: '0 0.4rem', width: v.esMovil ? 92 : railAncho - 8 }}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (!v) return;
+          if (v === '__novo') { setEditandoIcona(true); return; }
+          if (v.startsWith('sm-')) {
+            const sim = simbolos.find((x) => x.id === v);
+            if (sim) usarSimboloGardado(sim);
+            return;
+          }
+          engadirSimbolo(v);
+        }}
+        style={{
+          ...S.input, minHeight: 40, fontSize: '16px', padding: '0 0.4rem',
+          borderRadius: 10, background: T.bg3, color: T.text2,
+          width: v.esMovil ? 108 : railAncho - 4,
+        }}
         title={capa === 'tecnico' ? 'Engadir equipo' : 'Engadir obxecto'}
       >
-        <option value="">＋{capa === 'tecnico' ? '🔧' : '🪑'}</option>
+        <option value="">{capa === 'tecnico' ? '＋ Equipo' : '＋ Obxecto'}</option>
         {nomesSimbolos(capa).map((n) => <option key={n} value={n}>{SIMBOLOS[n].nome}</option>)}
+        {/* ⚠️ Os propios van AO FINAL e nun grupo aparte: mesturados co
+            catálogo, un símbolo teu chamado «Mesa» aparecería ao lado
+            do de serie e non se sabería cal é cal. */}
+        {simbolos.length > 0 && (
+          <optgroup label="Os meus símbolos">
+            {simbolos.map((sm) => <option key={sm.id} value={sm.id}>{sm.nome}</option>)}
+          </optgroup>
+        )}
+        <option value="__novo">＋ Debuxar un símbolo…</option>
       </select>
-      <Boton T={T} onClick={() => setFerramenta('mover')} activo={ferramenta === 'mover'} title="Mover">✥</Boton>
-      <Boton T={T} onClick={() => setFerramenta('debuxar')} activo={ferramenta === 'debuxar'} cor={T.ok} title="Debuxar recorrido">✎</Boton>
-      <Boton T={T} onClick={alternarReixa} activo={plano.escenario.reixa.visible} title="Reixa">▦</Boton>
-      <Boton T={T} onClick={alternarCotas} activo={plano.escenario.cotas} title="Cotas">↔</Boton>
-      <Boton T={T} onClick={() => setHist(H.desfacer(hist))} disabled={!H.podeDesfacer(hist)} title="Desfacer">↶</Boton>
-      <Boton T={T} onClick={() => setHist(H.refacer(hist))} disabled={!H.podeRefacer(hist)} title="Refacer">↷</Boton>
+      <Boton T={T} onClick={() => setFerramenta('mover')} activo={ferramenta === 'mover'} title="Mover" icona="mover" />
+      <Boton T={T} onClick={() => setFerramenta('debuxar')} activo={ferramenta === 'debuxar'} cor={T.ok} title="Debuxar recorrido" icona="lapis" />
+      <Boton T={T} onClick={alternarReixa} activo={plano.escenario.reixa.visible} title="Reixa" icona="reixa" />
+      <Boton T={T} onClick={alternarCotas} activo={plano.escenario.cotas} title="Cotas" icona="cota" />
+      <Boton T={T} onClick={() => setHist(H.desfacer(hist))} apagado={!H.podeDesfacer(hist)} title="Desfacer" icona="desfacer" />
+      <Boton T={T} onClick={() => setHist(H.refacer(hist))} apagado={!H.podeRefacer(hist)} title="Refacer" icona="refacer" />
     </>
   );
 
   // ── Inspector ────────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════
+  // MOMENTOS E REPRODUCIÓN
+  // ═══════════════════════════════════════════════════════════════
+  const idxMomento = indiceMomento(plano, momentoId);
+  // ⚠️ A transición que se edita é a que TRAE AQUÍ, non a que sae.
+  //
+  // Parecía máis natural amarrala ao momento de saída —«de aquí ao
+  // seguinte»— e é o revés do que fai a cabeza: creas o momento 3,
+  // sáltase a el, e o que queres axustar é como se chega desde o 2.
+  // Coa regra de saída, o panel aparecía baleiro xusto no intre en que
+  // fai falta. No primeiro momento, que non ten entrada, amósase a de
+  // saída para que non quede baleiro.
+  const transDe = (id) => plano.transicions.find((t) => t.a === id)
+    || plano.transicions.find((t) => t.de === id) || null;
+
+  const engadirMomento = () => {
+    const seguinte = novoMomento(plano, momentoId);
+    aplicar(seguinte);
+    // ⚠️ Salta ao momento novo. Crealo e quedar no anterior fai que
+    // pareza que non pasou nada, e o seguinte cambio edita o de antes.
+    const i = indiceMomento(seguinte, momentoId);
+    const novo = seguinte.momentos[i + 1];
+    if (novo) setMomentoId(novo.id);
+  };
+
+  const quitarMomento = () => {
+    if (plano.momentos.length <= 1) return;
+    const i = idxMomento;
+    const seguinte = borrarMomento(plano, momentoId);
+    aplicar(seguinte);
+    setMomentoId((seguinte.momentos[Math.max(0, i - 1)] || seguinte.momentos[0]).id);
+  };
+
+  const mudarTransicion = (id, parcial) => aplicar({
+    ...plano,
+    transicions: plano.transicions.map((t) => (t.id === id ? { ...t, ...parcial } : t)),
+  });
+
+  // ⚠️ O reprodutor créase UNHA vez e le o plano por referencia. Se se
+  // recrease en cada render, cada cambio cortaría a reprodución.
+  refPrep.current = useMemo(() => anim.preparar(plano), [plano]);
+
+  const reprodutor = useMemo(() => anim.crearReprodutor({
+    obterPrep: () => refPrep.current,
+    aoCadro: (estado) => {
+      // ⚠️ AS POSICIÓNS ESCRÍBENSE DIRECTO NOS NODOS. Un `setState` por
+      // fotograma repintaría o documento sesenta veces por segundo.
+      anim.aplicarAosNodos(estado.colocacions, refsAnim, unidades(plano.escenario));
+      // ⚠️ E só se repinta de verdade cando cambia algo que NON é un
+      // atributo: a postura cambia a silueta, e iso é outro debuxo.
+      // Nunha transición son dous ou tres repintados, non sesenta.
+      const pegada = anim.pegadaDiscreta(estado.colocacions);
+      if (pegada !== refPegada.current) {
+        refPegada.current = pegada;
+        setColocacions(estado.colocacions);
+      }
+    },
+    aoRematar: () => setTocando(false),
+  }), []);   // ⚠️ Sen dependencias A PROPÓSITO: recrear o reprodutor en
+             // cada render cortaría a reprodución en canto se tocase
+             // calquera cousa. Le o plano por `refPrep`.
+
+  useEffect(() => () => reprodutor.parar(), [reprodutor]);
+
+  const tocar = () => {
+    if (tocando) { reprodutor.pausar(); setTocando(false); return; }
+    // Sempre desde o momento no que estás.
+    const p = refPrep.current;
+    const inicio = p.pasos.find((x) => x.tipo === 'momento' && x.momentoId === momentoId);
+    setSel(null); setSelRec(null);
+    refPegada.current = '';
+    if (reprodutor.tocar(inicio ? inicio.inicio : 0)) setTocando(true);
+  };
+
+  // ⚠️ Ao parar, DESCÁRTASE o estado interpolado. Se quedase, o
+  // escenario seguiría amosando medio movemento e o seguinte arrastre
+  // partiría dunha posición que non está no documento.
+  const parar = () => {
+    reprodutor.pausar();
+    setTocando(false);
+    setColocacions(null);
+    refPegada.current = '';
+  };
+
+  const totalAnim = refPrep.current.total;
+
   const recSel = selRec ? recorridoPorId(plano, selRec) : null;
 
   const inspectorRecorrido = recSel && (
@@ -375,18 +582,62 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         </select>
       </div>
       <div style={{ display: 'flex', gap: '0.3rem' }}>
-        <Boton T={T} activo={recSel.frechaFinal} onClick={() => aplicar(mudarRecorrido(plano, selRec, { frechaFinal: !recSel.frechaFinal }))}>→ Frecha</Boton>
-        <Boton T={T} cor={T.danger} onClick={() => { aplicar(borrarRecorrido(plano, selRec)); setSelRec(null); setPanel(false); }}>🗑</Boton>
+        <Boton T={T} activo={recSel.frechaFinal} onClick={() => aplicar(mudarRecorrido(plano, selRec, { frechaFinal: !recSel.frechaFinal }))} title="Frecha ao final" icona="frecha" etiqueta="Frecha" />
+        <Boton T={T} cor={T.danger} onClick={() => { aplicar(borrarRecorrido(plano, selRec)); setSelRec(null); setPanel(false); }} title="Borrar recorrido" icona="borrar" />
+      </div>
+    </div>
+  );
+
+  const mSel = momentoPorId(plano, momentoId);
+
+  // ⚠️ O momento edítase no INSPECTOR cando non hai nada escollido, en
+  // vez de nun panel propio. Un plano cun só momento non ten nada que
+  // nomear, e cando tes algo seleccionado o que queres editar é iso.
+  // Aproveita o oco en vez de engadir outra caixa á pantalla.
+  const inspectorMomento = plano.momentos.length > 1 && mSel && (
+    <div style={{ display: 'grid', gap: '0.6rem', marginBottom: '0.9rem' }}>
+      <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Momento {idxMomento + 1} de {plano.momentos.length}</p>
+      <input
+        value={mSel.nome} placeholder="Sen nome"
+        onChange={(e) => aplicar(mudarMomento(plano, momentoId, { nome: e.target.value }), `nome:${momentoId}`)}
+        style={{ ...S.input }}
+      />
+      {/* ⚠️ A duración é do MOMENTO, non da transición: un corte non
+          dura, así que para deterse aquí ponse o tempo aquí. */}
+      <label style={{ color: T.text3, fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+        <input
+          type="range" min="0" max="20" step="0.5"
+          value={mSel.duracion === null ? 0 : mSel.duracion}
+          onChange={(e) => {
+            const n = Number(e.target.value);
+            aplicar(mudarMomento(plano, momentoId, { duracion: n === 0 ? null : n }), `dur:${momentoId}`);
+          }}
+          style={{ flex: 1 }}
+        />
+        {mSel.duracion ? `${mSel.duracion.toFixed(1).replace('.', ',')} s` : 'sen pausa'}
+      </label>
+      <div style={{ display: 'flex', gap: '0.3rem' }}>
+        <Boton
+          T={T} icona="esquerda" title="Mover antes" apagado={idxMomento === 0}
+          onClick={() => { parar(); aplicar(moverMomento(plano, momentoId, -1)); }}
+        />
+        <Boton
+          T={T} icona="dereita" title="Mover despois" apagado={idxMomento === plano.momentos.length - 1}
+          onClick={() => { parar(); aplicar(moverMomento(plano, momentoId, 1)); }}
+        />
       </div>
     </div>
   );
 
   const inspector = recSel ? inspectorRecorrido : !elSel ? (
-    <p style={{ color: T.text4, fontSize: '0.8rem', textAlign: 'center', padding: '1.5rem 0.5rem', margin: 0 }}>
-      {ferramenta === 'debuxar'
-        ? 'Debuxa co dedo para trazar un recorrido.'
-        : 'Toca algo do escenario para editalo.'}
-    </p>
+    <div>
+      {inspectorMomento}
+      <p style={{ color: T.text4, fontSize: '0.8rem', textAlign: 'center', padding: '1rem 0.5rem', margin: 0 }}>
+        {ferramenta === 'debuxar'
+          ? 'Debuxa co dedo para trazar un recorrido.'
+          : 'Toca algo do escenario para editalo.'}
+      </p>
+    </div>
   ) : (
     <div style={{ display: 'grid', gap: '0.7rem' }}>
       <input
@@ -425,23 +676,94 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
             </Boton>
           ))}
         </div>
-        <Boton T={T} onClick={() => mudar({ mirada: MIRADA_PUBLICO })} style={{ marginTop: '0.3rem', width: '100%' }}>
-          Ao público
-        </Boton>
+        <Boton
+          T={T} onClick={() => mudar({ mirada: MIRADA_PUBLICO })}
+          activo={!!(cSel && normalizarAngulo(cSel.mirada) === MIRADA_PUBLICO)}
+          etiqueta="Ao público" style={{ marginTop: '0.3rem', width: '100%' }}
+        />
       </div>
 
-      {elSel.tipo === 'actor' && (
-        <div>
-          <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Postura</p>
+      {elSel.tipo === 'actor' && (() => {
+        const fi = normalizarFigura(elSel.figura || figuraBaleira());
+        const mudarFig = (parcial) => mudarElemento({ figura: { ...fi, ...parcial } });
+        const fila = (lista, clave, nomes) => (
           <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
-            {POSTURAS.map((p) => (
-              <Boton key={p} T={T} activo={cSel && cSel.postura === p} onClick={() => mudar({ postura: p })}>
-                {NOME_POSTURA[p]}
-              </Boton>
+            {lista.map((x, i) => (
+              <Boton key={x} T={T} activo={fi[clave] === x} onClick={() => mudarFig({ [clave]: x })}
+                etiqueta={nomes[i]}
+              />
             ))}
           </div>
-        </div>
-      )}
+        );
+        return (
+          <div style={{ display: 'grid', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+              {/* A mostra en vivo: sen ela hai que ir á vista de público
+                  para ver o efecto de cada cambio. */}
+              <svg viewBox="0 0 100 200" width="46" height="92" style={{ display: 'block', flexShrink: 0 }}>
+                <FiguraModular figura={fi} cor={corTok(paleta, elSel.cor)} />
+              </svg>
+              <div style={{ display: 'grid', gap: '0.35rem', flex: 1, minWidth: 0 }}>
+                <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Pel</p>
+                <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+                  {PELES.map((c, i) => (
+                    <button key={c} type="button" onClick={() => mudarFig({ pel: i })} title={`Pel ${i + 1}`}
+                      style={{
+                        width: 26, height: 26, borderRadius: '50%', background: c, cursor: 'pointer',
+                        borderStyle: 'solid', borderWidth: fi.pel === i ? 3 : 1,
+                        borderColor: fi.pel === i ? T.text : T.border,
+                      }}
+                    />
+                  ))}
+                </div>
+                <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Cor do pelo</p>
+                <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+                  {PELOS.map((c, i) => (
+                    <button key={c} type="button" onClick={() => mudarFig({ corPelo: i })} title={`Pelo ${i + 1}`}
+                      style={{
+                        width: 26, height: 26, borderRadius: '50%', background: c, cursor: 'pointer',
+                        borderStyle: 'solid', borderWidth: fi.corPelo === i ? 3 : 1,
+                        borderColor: fi.corPelo === i ? T.text : T.border,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+            <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Pelo</p>
+            {fila(CABELOS, 'cabelo', ['Curto', 'Longo', 'Recollido', 'Rapado', 'Gorro'])}
+            <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Arriba</p>
+            {fila(ARRIBA, 'arriba', ['Camiseta', 'Camisa', 'Chaqueta', 'Vestido'])}
+            {/* ⚠️ Co vestido non hai peza de abaixo: pintala asomaría por
+                debaixo da saia como se fose un pantalón curto. */}
+            {fi.arriba !== 'vestido' && <>
+              <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Abaixo</p>
+              {fila(ABAIXO, 'abaixo', ['Pantalón', 'Saia', 'Curto'])}
+            </>}
+            {/* ⚠️ Non hai selector de cor de roupa a propósito: o torso
+                leva sempre a cor do elemento. Se a roupa fose libre, dous
+                actores poderían acabar vestidos igual e o plano deixaría
+                de dicir quen é quen. */}
+            <p style={{ ...S.ptitle(T.text3), margin: '0.3rem 0 0' }}>Postura</p>
+            <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+              {POSTURAS.map((p) => (
+                <Boton key={p} T={T} activo={cSel && cSel.postura === p} onClick={() => mudar({ postura: p })}
+                  etiqueta={NOME_POSTURA[p]}
+                />
+              ))}
+            </div>
+            {/* ⚠️ Só hai pezas para a figura de pé. Facer cada peza en
+                cada postura son cinco veces o traballo de debuxo para
+                que o plano non gañe nada: nesas posturas o que importa
+                é a silueta. */}
+            {cSel && cSel.postura !== 'de-pe' && (
+              <p style={{ color: T.text4, fontSize: '0.72rem', margin: 0 }}>
+                Fóra de pé, na vista de público vese a silueta.
+              </p>
+            )}
+          </div>
+        );
+      })()}
 
       {elSel.tipo !== 'actor' && (
         <div>
@@ -466,14 +788,19 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       </div>
 
       <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-        <Boton T={T} activo={!!(cSel && cSel.foco)} cor={T.warn} onClick={() => mudar({ foco: !(cSel && cSel.foco) })}>◎ Foco</Boton>
-        <Boton T={T} activo={!!(cSel && !cSel.visible)} onClick={() => mudar({ visible: !(cSel && cSel.visible) })}>
-          {cSel && cSel.visible ? '👁 Visible' : '🚫 Fóra'}
-        </Boton>
-        <Boton T={T} activo={elSel.bloqueado} onClick={() => mudarElemento({ bloqueado: !elSel.bloqueado })}>
-          {elSel.bloqueado ? '🔒' : '🔓'}
-        </Boton>
-        <Boton T={T} cor={T.danger} onClick={borrar}>🗑</Boton>
+        <Boton T={T} activo={!!(cSel && cSel.foco)} cor={T.warn} onClick={() => mudar({ foco: !(cSel && cSel.foco) })} title="Foco" icona="foco" etiqueta="Foco" />
+        <Boton
+          T={T} activo={!!(cSel && !cSel.visible)} onClick={() => mudar({ visible: !(cSel && cSel.visible) })}
+          title={cSel && cSel.visible ? 'En escena' : 'Fóra de escena'}
+          icona={cSel && cSel.visible ? 'visible' : 'oculto'}
+          etiqueta={cSel && cSel.visible ? 'En escena' : 'Fóra'}
+        />
+        <Boton
+          T={T} activo={elSel.bloqueado} onClick={() => mudarElemento({ bloqueado: !elSel.bloqueado })}
+          title={elSel.bloqueado ? 'Desbloquear' : 'Bloquear'}
+          icona={elSel.bloqueado ? 'bloqueado' : 'aberto'}
+        />
+        <Boton T={T} cor={T.danger} onClick={borrar} title="Borrar" icona="borrar" />
       </div>
     </div>
   );
@@ -484,7 +811,10 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   // espello. Por iso non recibe manexadores.
   const publico = (ancho, alt) => (
     <div style={{ width: ancho, height: alt, margin: '0 auto' }}>
-      <VistaPublico plano={plano} momentoId={momentoId} paleta={paleta} capa={capa} seleccion={sel} />
+      <VistaPublico
+        plano={plano} momentoId={momentoId} paleta={paleta} capa={capa}
+        seleccion={tocando ? null : sel} colocacions={colocacions}
+      />
     </div>
   );
 
@@ -496,8 +826,9 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
     >
       <VistaPlanta
         plano={plano} momentoId={momentoId} paleta={paleta} capa={capa}
-        seleccion={sel} idp="v" refTrazo={refTrazo}
-        seleccionRecorrido={selRec}
+        seleccion={tocando ? null : sel} idp="v" refTrazo={refTrazo}
+        seleccionRecorrido={tocando ? null : selRec}
+        colocacions={colocacions} refsAnim={refsAnim}
         onPointerDownElemento={baixarElemento}
         onPointerDownFondo={baixarFondo}
         onPointerDownRecorrido={(e, id) => {
@@ -528,12 +859,158 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
     lenzo = planta(caixa.ancho, caixa.alto);
   }
 
+  // ⚠️ A miniatura é a MESMA `VistaPlanta`, con `margeCotas` apagado e
+  // sen manexadores. Non hai un segundo debuxo que manter: é
+  // exactamente o que permite ter as vistas puras. Un número solto non
+  // dá para recoñecer un momento entre catro; a silueta si.
+  const Miniatura = ({ m, activo }) => (
+    <div
+      style={{
+        width: 52, height: 39, borderRadius: 7, overflow: 'hidden',
+        borderStyle: 'solid', borderWidth: activo ? 2 : 1,
+        borderColor: activo ? T.accent : T.border,
+        background: T.bg2, pointerEvents: 'none',
+      }}
+    >
+      <VistaPlanta
+        plano={{ ...plano, escenario: { ...plano.escenario, cotas: false, reixa: { ...plano.escenario.reixa, visible: false } } }}
+        momentoId={m.id} paleta={paleta} capa={capa} base={400}
+        margeCotas={false} verOutraCapa={false} idp={`mn-${m.id}`}
+      />
+    </div>
+  );
+
+  // ── Liña de tempo ────────────────────────────────────────────────
+  // ⚠️ Cun só momento NON aparece. Un plano estático non debe pagar
+  // interface que non usa; en canto premes «+» xa é unha secuencia.
+  const trans = transDe(momentoId);
+  // Só quen cambia de sitio entre eses dous momentos.
+  const quenSeMove = trans
+    ? plano.elementos.filter((el) => {
+      const d = diferenzas(plano, trans.de, trans.a)[el.id];
+      return d && d.cambios && d.cambios.includes('move');
+    })
+    : [];
+  const linaDeTempo = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+      {plano.momentos.length > 1 && (
+        <Boton
+          T={T} cor={T.ok} activo={tocando} onClick={tocar} apagado={totalAnim <= 0}
+          title={tocando ? 'Pausar' : 'Reproducir'} icona={tocando ? 'pausa' : 'tocar'}
+        />
+      )}
+      {plano.momentos.map((m, i) => (
+        <button
+          key={m.id} type="button"
+          onClick={() => { parar(); setMomentoId(m.id); }}
+          title={m.nome || `Momento ${i + 1}`}
+          aria-current={momentoId === m.id ? 'true' : undefined}
+          style={{
+            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+            fontFamily: 'inherit',
+          }}
+        >
+          {/* ⚠️ En móbil non hai miniatura: 52 px nunha pantalla de 390
+              non se ven, só quitan sitio á liña de tempo. */}
+          {!v.esMovil && <Miniatura m={m} activo={momentoId === m.id} />}
+          <span style={{
+            color: momentoId === m.id ? T.accent : T.text3,
+            fontSize: '0.72rem', fontWeight: momentoId === m.id ? 700 : 500,
+            minHeight: v.esMovil ? 34 : undefined,
+            display: 'flex', alignItems: 'center',
+            padding: v.esMovil ? '0 0.6rem' : 0,
+            borderRadius: 8,
+            borderStyle: v.esMovil ? 'solid' : 'none',
+            borderWidth: v.esMovil ? 1 : 0,
+            borderColor: momentoId === m.id ? T.accent : T.border,
+          }}
+          >
+            {m.nome ? m.nome.slice(0, 10) : i + 1}
+          </span>
+        </button>
+      ))}
+      <Boton T={T} onClick={engadirMomento} title="Engadir momento" icona="momento" />
+      {plano.momentos.length > 1 && (
+        <Boton T={T} onClick={quitarMomento} title="Quitar este momento" icona="borrar" />
+      )}
+    </div>
+  );
+
+  // ⚠️ A transición edítase desde o momento de PARTIDA: é «de aquí ao
+  // seguinte». Poñela nun panel á parte obrigaría a escoller un obxecto
+  // que na cabeza de ninguén existe.
+  const panelTransicion = trans && !tocando && (
+    <div style={{ ...S.panel, padding: '0.6rem 0.75rem', display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+      <span style={{ color: T.text4, fontSize: '0.72rem' }}>
+        {indiceMomento(plano, trans.de) + 1} → {indiceMomento(plano, trans.a) + 1}
+      </span>
+      {TIPOS_TRANSICION.map((tp) => (
+        <Boton
+          key={tp} T={T} activo={trans.tipo === tp}
+          onClick={() => mudarTransicion(trans.id, { tipo: tp })}
+          etiqueta={tp === 'corte' ? 'Corte' : tp === 'movemento' ? 'Movemento' : 'Fundido'}
+        />
+      ))}
+      {trans.tipo !== 'corte' && (
+        <label style={{ color: T.text3, fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <input
+            type="range" min="0.2" max="8" step="0.2" value={trans.duracion}
+            onChange={(e) => mudarTransicion(trans.id, { duracion: Number(e.target.value) })}
+            style={{ width: 96 }}
+          />
+          {trans.duracion.toFixed(1).replace('.', ',')} s
+        </label>
+      )}
+      {/* ⚠️ A traxectoria só se ofrece para quen SE MOVE de verdade
+          nesta transición. Listar todo o reparto obrigaría a buscar
+          entre xente que nesta transición non vai a ningures, e
+          asignarlle un recorrido a alguén quieto non fai nada: é un
+          control que parece roto. */}
+      {/* ⚠️ Todos á vez ou un tras outro. Non se pode conseguir
+          partindo a transición en dúas: entón as duracións deixan de
+          ser relativas e cambiar unha descoloca a outra. */}
+      {trans.tipo !== 'corte' && quenSeMove.length > 1 && (
+        <Boton
+          T={T} activo={trans.orde === 'secuencial'}
+          icona={trans.orde === 'secuencial' ? 'secuencial' : 'simultaneo'}
+          title={trans.orde === 'secuencial' ? 'Un tras outro' : 'Todos á vez'}
+          onClick={() => mudarTransicion(trans.id, { orde: trans.orde === 'secuencial' ? 'simultaneo' : 'secuencial' })}
+        />
+      )}
+      {trans.tipo === 'movemento' && quenSeMove.map((el) => (
+        <label key={el.id} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem', color: T.text3 }}>
+          <span style={{
+            width: 10, height: 10, borderRadius: '50%',
+            background: corTok(paleta, el.cor), display: 'inline-block',
+          }}
+          />
+          <select
+            value={(trans.traxectorias && trans.traxectorias[el.id]) || 'recta'}
+            onChange={(e) => mudarTransicion(trans.id, {
+              traxectorias: { ...trans.traxectorias, [el.id]: e.target.value },
+            })}
+            style={{ ...S.input, minHeight: 32, fontSize: '16px', padding: '0 0.3rem', borderRadius: 8 }}
+          >
+            <option value="recta">Recta</option>
+            {plano.recorridos.map((r, i) => (
+              <option key={r.id} value={r.id}>
+                Recorrido {i + 1}{r.elementoId === el.id ? ' ✓' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </div>
+  );
+
   const barraVistas = (
     <div style={{ display: 'flex', gap: '0.3rem', justifyContent: 'center' }}>
-      {[['planta', '▤ Planta'], ['publico', '👥 Público'], ['doble', '◫ Doble']].map(([id, et]) => (
-        <Boton key={id} T={T} activo={vista === id} onClick={() => setVista(id)} title={et}>
-          {v.esMovil ? et.split(' ')[0] : et}
-        </Boton>
+      {[['planta', 'Planta', 'planta'], ['publico', 'Público', 'publico'], ['doble', 'Doble', 'doble']].map(([id, et, ic]) => (
+        <Boton
+          key={id} T={T} activo={vista === id} onClick={() => setVista(id)} title={et}
+          icona={ic} etiqueta={v.esMovil ? null : et}
+        />
       ))}
     </div>
   );
@@ -542,7 +1019,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       {/* Cabeceira */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <Boton T={T} onClick={onSaír} title="Volver á lista">‹</Boton>
+        <Boton T={T} onClick={onSaír} title="Volver á lista" icona="volver" />
         <span style={{
           color: T.text, fontWeight: 700, fontSize: '0.9rem', flex: 1, minWidth: 0,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -553,8 +1030,11 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         <span style={{ color: T.text4, fontSize: '0.72rem' }}>
           {elementosDaCapa(plano, capa).length} {capa === 'tecnico' ? 'equipos' : 'elementos'}
         </span>
-        <Boton T={T} onClick={() => { setExpAberto((x) => !x); setExpEstado(null); }} title="Exportar">⤓</Boton>
-        <Boton T={T} activo={sucio} cor={T.ok} onClick={gardar}>{sucio ? '● Gardar' : '✓ Gardado'}</Boton>
+        <Boton T={T} onClick={() => { setExpAberto((x) => !x); setExpEstado(null); }} title="Exportar" activo={expAberto} icona="exportar" />
+        <Boton
+          T={T} activo={sucio} cor={T.ok} onClick={gardar} title={sucio ? 'Gardar' : 'Gardado'}
+          icona={sucio ? 'gardar' : 'gardado'} etiqueta={sucio ? 'Gardar' : 'Gardado'}
+        />
       </div>
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
@@ -568,7 +1048,15 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           {lenzo}
           {barraVistas}
+          {plano.momentos.length > 1 && panelTransicion}
+          {linaDeTempo}
           {panelExportar}
+          {editandoIcona && (
+            <EditorIcona
+              onGardar={engadirSimboloPropio}
+              onCancelar={() => setEditandoIcona(false)}
+            />
+          )}
         </div>
 
         {/* Inspector fixo — só iPad H e escritorio */}
@@ -578,7 +1066,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       </div>
 
       {/* Inspector flotante — iPad vertical */}
-      {inspAncho === 0 && !v.esMovil && (elSel || recSel) && (
+      {inspAncho === 0 && !v.esMovil && (elSel || recSel || plano.momentos.length > 1) && (
         <div style={{ ...S.panel, padding: '0.75rem' }}>{inspector}</div>
       )}
 
@@ -586,7 +1074,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       {v.esMovil && (
         <>
           <div style={{ display: 'flex', gap: '0.3rem', overflowX: 'auto', paddingBottom: '0.2rem' }}>{ferramentas}</div>
-          {panel && (elSel || recSel) && (
+          {(panel || (!elSel && !recSel && plano.momentos.length > 1)) && (
             <div style={{
               ...S.panel, padding: '0.75rem',
               borderTopStyle: 'solid', borderTopWidth: 3, borderTopColor: T.accent,

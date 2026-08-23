@@ -227,3 +227,50 @@ export async function borrar(plano) {
 }
 
 export const novoPlano = (nome) => planoBaleiro(nome || 'Plano novo');
+
+// ═══════════════════════════════════════════════════════════════════
+// BIBLIOTECA DE SÍMBOLOS PROPIOS
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ ISTO É SÓ PARA REUTILIZAR. O símbolo que usa un plano vai gardado
+// DENTRO do plano (`elemento.simboloPx`), non aquí: se non, abrir o
+// plano noutro aparello amosaría un oco onde estaba a cafeteira.
+//
+// Por iso a biblioteca pode vivir tranquilamente en local, e perdela
+// non estraga ningún plano.
+
+const CLAVE_SIM = 'impro_simbolos_v1';
+
+export function listarSimbolos() {
+  try {
+    const v = localStorage.getItem(CLAVE_SIM);
+    const arr = v ? JSON.parse(v) : [];
+    return Array.isArray(arr) ? arr.filter((s) => s && typeof s.px === 'string') : [];
+  } catch { return []; }
+}
+
+// ⚠️ `Date.now()` repítese se se garda máis dun símbolo no mesmo
+// milisegundo, e dous símbolos co mesmo id fan que borrar un borre os
+// dous. É o mesmo fallo que xa apareceu coa marca de tempo dos planos
+// (B59), e aquí manifestábase de forma INTERMITENTE: segundo o que
+// tardase a máquina, ás veces pasaba e ás veces non.
+let contaSim = 0;
+const idSimbolo = () => {
+  contaSim += 1;
+  return `sm-${Date.now().toString(36)}-${contaSim.toString(36)}`;
+};
+
+export function gardarSimbolo(sim) {
+  if (!sim || typeof sim.px !== 'string') return listarSimbolos();
+  const arr = listarSimbolos();
+  // ⚠️ Sen tope, a biblioteca medra ata petar a cota de localStorage, e
+  // cando peta lévase por diante os planos locais, que si importan.
+  const out = [{ ...sim, id: idSimbolo() }, ...arr].slice(0, 60);
+  try { localStorage.setItem(CLAVE_SIM, JSON.stringify(out)); } catch { /* cota chea */ }
+  return out;
+}
+
+export function borrarSimbolo(id) {
+  const out = listarSimbolos().filter((s) => s.id !== id);
+  try { localStorage.setItem(CLAVE_SIM, JSON.stringify(out)); } catch { /* ignórase */ }
+  return out;
+}

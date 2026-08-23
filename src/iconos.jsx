@@ -414,9 +414,9 @@ const NOMES_ESTILO = {"geometrico": "Xeométrico", "linea": "Liña", "cubista": 
 // Por iso é unha opción, non un erro do pasado.
 const EMOJIS = {
   generar: '🎲',
-  plano: '🎭',
+  plano: '📐',
   reto: '⚡',
-  sonido: '🔊',
+  sonido: '🎛️',
   guia: '📖',
   sesiones: '📋',
   grupos: '👥',
