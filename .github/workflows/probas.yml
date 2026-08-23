@@ -1,0 +1,81 @@
+# ═══════════════════════════════════════════════════════════════════
+# PROBAS · verificación automática
+# ═══════════════════════════════════════════════════════════════════
+# ⚠️ ISTO É T15: «poder correr as probas sen terminal».
+#
+# Cada vez que fagas Push desde GitHub Desktop, GitHub corre isto só.
+# Ao lado do commit aparece unha marca: verde se todo pasa, vermella se
+# non. Non hai que instalar nada nin escribir un comando.
+#
+# É a rede que faltaba para o fallo que xa custou tres despregues (B55):
+# unha entrega que rompe algo detéctase ANTES de que Vercel despregue,
+# non despois.
+# ═══════════════════════════════════════════════════════════════════
+
+name: Probas
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:   # e tamén a man, desde a pestana Actions
+
+jobs:
+  probas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # ⚠️ `npm install` e non `npm ci`: `ci` esixe que o
+      # package-lock.json estea perfectamente ao día, e un lock
+      # desincronizado faría fallar a verificación por algo que non ten
+      # nada que ver co código.
+      - name: Dependencias do proxecto
+        run: npm install --no-audit --no-fund
+
+      # ⚠️ Estas NON van no package.json a propósito: son só para probar
+      # e non teñen por que entrar no que se despregue en Vercel.
+      # `--no-save` deixa o package.json tal cal.
+      - name: Dependencias das probas
+        run: npm install --no-save --no-audit --no-fund react-test-renderer@18 esbuild fake-indexeddb
+
+      # ⚠️ O `src/supabase.js` real le `import.meta.env`, que en Node non
+      # existe: petaría ao importalo. Aquí substitúese por un remedo
+      # SÓ DENTRO DESTA MÁQUINA, que se destrúe ao rematar. Non toca o
+      # repo nin as credenciais.
+      - name: Remedo de Supabase
+        run: |
+          cp src/supabase.js src/supabase.real.bak 2>/dev/null || true
+          cat > src/supabase.js <<'EOF'
+          import { supabase as base } from '../probas/supabase_stub_son.js';
+          export const supabase = {
+            ...base,
+            auth: {
+              getSession: async () => ({ data: { session: null } }),
+              onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+              signOut: async () => ({}),
+              getUser: async () => ({ data: { user: null } }),
+            },
+          };
+          export const supabaseConfigured = true;
+          EOF
+
+      - name: ESLint
+        run: npx eslint src
+
+      - name: Probas
+        run: node probas/correr.mjs
+
+      # ⚠️ `npm run build` NON abonda e non substitúe ao de arriba: non
+      # detecta identificadores non importados, uso antes de declarar,
+      # recursións nin código morto. Está aquí porque é o que fai
+      # Vercel, e se rompe aquí xa se sabe antes de despregar.
+      - name: Build
+        run: npm run build --if-present
+
+      - name: Devolver o supabase.js real
+        if: always()
+        run: mv src/supabase.real.bak src/supabase.js 2>/dev/null || true

@@ -24,7 +24,9 @@ export function contextoActual(onde) {
     return {
       onde: onde || '',
       navegador: navigator.userAgent.slice(0, 200),
-      pantalla: `${window.innerWidth}x${window.innerHeight}`,
+      // ⚠️ Con fallback: nalgunhas webviews son `undefined`, e un
+      // reporte que di «undefinedxundefined» é peor que un que di «?».
+      pantalla: `${window.innerWidth || '?'}x${window.innerHeight || '?'}`,
       tema: `${localStorage.getItem('impro_tema') || 'impro'}/${localStorage.getItem('impro_theme') || 'dark'}`,
       version: 'v8',
     };

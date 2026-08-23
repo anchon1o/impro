@@ -7,7 +7,7 @@ import {
   aMetros, metrosEntre, normalizarReixa, indiceCela, centroCela, etiquetaCela,
   aRomano, aLetra, iman, liñasReixa, proxectar25D, trapecioChan, ordeProfundidade,
   acumuladas, puntoEn, simplificar, camiño, anguloFinal,
-  normalizarAngulo, interpolarAngulo, interpolarPunto, suave, MIRADA_PUBLICO,
+  normalizarAngulo, interpolarAngulo, interpolarPunto, suave, MIRADA_PUBLICO, miradaEspellada,
 } from '/home/claude/impro/impro/src/plano/xeometria.js';
 
 let f = 0;
@@ -55,8 +55,8 @@ const volta = aNormalizado(ida, caixa);
 ok('⚠️ ida e volta non perde nada', cerca(volta.x, 0.25) && cerca(volta.y, 0.75), `${volta.x},${volta.y}`);
 const fora = aNormalizado({ x: -500, y: 5000 }, caixa);
 ok('un dedo fóra do escenario pégase ao bordo', fora.x === 0 && fora.y === 1);
-ok('y=0 é o FONDO, arriba do lenzo', cerca(aPixeles({ x: 0.5, y: 0 }, caixa).y, 20));
-ok('y=1 é o PÚBLICO, abaixo', cerca(aPixeles({ x: 0.5, y: 1 }, caixa).y, 470));
+ok('⚠️ y=0 é o PROSCENIO, arriba do lenzo', cerca(aPixeles({ x: 0.5, y: 0 }, caixa).y, 20));
+ok('⚠️ y=1 é o FORO, abaixo', cerca(aPixeles({ x: 0.5, y: 1 }, caixa).y, 470));
 
 // ── metros ────────────────────────────────────────────────────────
 const m = aMetros({ x: 0.5, y: 1 }, esc);
@@ -70,20 +70,22 @@ ok('e non coincide coa conta ingenua', !cerca(dm, distancia({ x: 0, y: 0 }, { x:
 // ── reixa ─────────────────────────────────────────────────────────
 const R = normalizarReixa();
 ok('a reixa por defecto é 3×3 visible', R.cols === 3 && R.filas === 3 && R.visible === true);
-ok('a numeración por defecto é romana', R.numeracion === 'romana');
+ok('a numeración por defecto é arábiga', R.numeracion === 'arabiga', R.numeracion);
 ok('o imán está apagado por defecto', R.iman === false);
 ok('unha reixa de 0 columnas sóbese a 1', normalizarReixa({ cols: 0, filas: 0 }).cols === 1);
 ok('unha reixa de 99 columnas tópase', normalizarReixa({ cols: 99 }).cols === 12);
-ok('unha numeración inventada cae a romana', normalizarReixa({ numeracion: 'xyz' }).numeracion === 'romana');
+ok('unha numeración inventada cae a arábiga', normalizarReixa({ numeracion: 'xyz' }).numeracion === 'arabiga');
 ok('visible:false respéctase', normalizarReixa({ visible: false }).visible === false);
 
-// ⚠️ A NUMERACIÓN EMPEZA ABAIXO Á ESQUERDA, xunto ao público.
-ok('⚠️ a cela I está diante á esquerda', indiceCela({ x: 0.1, y: 0.95 }, R) === 0, indiceCela({ x: 0.1, y: 0.95 }, R));
-ok('a III está diante á dereita', indiceCela({ x: 0.9, y: 0.95 }, R) === 2);
-ok('a V é o centro', indiceCela({ x: 0.5, y: 0.5 }, R) === 4);
-ok('a VII está ao fondo á esquerda', indiceCela({ x: 0.1, y: 0.05 }, R) === 6);
-ok('a IX está ao fondo á dereita', indiceCela({ x: 0.9, y: 0.05 }, R) === 8);
-ok('o bordo dereito exacto non se sae da reixa', indiceCela({ x: 1, y: 1 }, R) === 2, indiceCela({ x: 1, y: 1 }, R));
+// ⚠️ O PÚBLICO VAI ARRIBA e a numeración empeza ARRIBA Á ESQUERDA: a
+// planta debúxase desde o escenario mirando á sala. A fila 1·2·3 é a
+// de diante, xunto ao proscenio.
+ok('⚠️ a cela 1 está diante á esquerda, é dicir ARRIBA', indiceCela({ x: 0.1, y: 0.05 }, R) === 0, indiceCela({ x: 0.1, y: 0.05 }, R));
+ok('a 3 está diante á dereita', indiceCela({ x: 0.9, y: 0.05 }, R) === 2);
+ok('a 5 é o centro', indiceCela({ x: 0.5, y: 0.5 }, R) === 4);
+ok('a 7 está ao FORO á esquerda', indiceCela({ x: 0.1, y: 0.95 }, R) === 6);
+ok('a 9 está ao foro á dereita', indiceCela({ x: 0.9, y: 0.95 }, R) === 8);
+ok('o bordo do foro non se sae da reixa', indiceCela({ x: 1, y: 1 }, R) === 8, indiceCela({ x: 1, y: 1 }, R));
 ok('o centro dunha cela cae na propia cela',
   [0, 1, 2, 3, 4, 5, 6, 7, 8].every((i) => indiceCela(centroCela(i, R), R) === i));
 
@@ -94,7 +96,8 @@ ok('romano de 0 é baleiro', aRomano(0) === '');
 ok('letra 1 é A', aLetra(1) === 'A');
 ok('letra 26 é Z', aLetra(26) === 'Z');
 ok('letra 27 é AA', aLetra(27) === 'AA');
-ok('etiqueta romana da primeira cela', etiquetaCela(0, 'romana') === 'I');
+ok('etiqueta arábiga por defecto', etiquetaCela(0) === '1', etiquetaCela(0));
+ok('e romana se se pide', etiquetaCela(0, 'romana') === 'I');
 ok('etiqueta arábiga', etiquetaCela(8, 'arabiga') === '9');
 ok('etiqueta por letras', etiquetaCela(2, 'letras') === 'C');
 ok('sen numeración non hai etiqueta', etiquetaCela(4, 'nengunha') === '');
@@ -108,23 +111,37 @@ ok('e non inclúe os bordos', !L.verticais.includes(0) && !L.verticais.includes(
 
 // ── 2,5D ──────────────────────────────────────────────────────────
 // ⚠️ Unha soa fórmula: a vista de público NON ten estado propio.
-const diante = proxectar25D({ x: 0.5, y: 1 });
-const fondo = proxectar25D({ x: 0.5, y: 0 });
+const diante = proxectar25D({ x: 0.5, y: 0 });   // proscenio
+const fondo = proxectar25D({ x: 0.5, y: 1 });    // foro
 ok('o que está diante debúxase máis abaixo', diante.y > fondo.y, `${diante.y} vs ${fondo.y}`);
 ok('o que está diante é máis grande', diante.escala > fondo.escala);
 ok('diante non se encolle', cerca(diante.escala, 1));
 ok('o centro non se despraza en x', cerca(diante.x, 0.5) && cerca(fondo.x, 0.5));
-const esqDiante = proxectar25D({ x: 0, y: 1 });
-const esqFondo = proxectar25D({ x: 0, y: 0 });
-ok('⚠️ o fondo estréitase cara ao centro', esqFondo.x > esqDiante.x, `${esqFondo.x} vs ${esqDiante.x}`);
-ok('a profundidade é 1-y', cerca(fondo.profundidade, 1) && cerca(diante.profundidade, 0));
+const esqDiante = proxectar25D({ x: 0, y: 0 });
+const esqFondo = proxectar25D({ x: 0, y: 1 });
+ok('⚠️ o fondo estréitase cara ao centro', Math.abs(esqFondo.x - 0.5) < Math.abs(esqDiante.x - 0.5),
+  `${esqFondo.x} vs ${esqDiante.x}`);
+ok('a profundidade é y', cerca(fondo.profundidade, 1) && cerca(diante.profundidade, 0));
+
+// ⚠️ E ESPÉLLASE O EIXO X: quen mira desde a butaca está no lado
+// contrario a quen debuxa a planta. Se a fila de diante é 1·2·3 na
+// planta, na butaca vese 3·2·1.
+ok('⚠️ o que na planta vai á esquerda, na butaca vai á dereita',
+  proxectar25D({ x: 0, y: 0 }).x > 0.5, proxectar25D({ x: 0, y: 0 }).x);
+ok('e ao revés', proxectar25D({ x: 1, y: 0 }).x < 0.5);
+ok('o centro non se move ao espellar', cerca(proxectar25D({ x: 0.5, y: 0 }).x, 0.5));
 const trap = trapecioChan();
 ok('o trapecio ten catro vértices', trap.length === 4);
-ok('e o lado do fondo é máis curto có de diante',
-  (trap[1].x - trap[0].x) < (trap[2].x - trap[3].x));
+// Os vértices veñen na orde foro-esq · foro-der · proscenio-der ·
+// proscenio-esq. Co espellado, «esquerda» no debuxo xa é o lado
+// contrario ao da planta, así que compárase o ANCHO absoluto.
+ok('e o lado do foro é máis curto có do proscenio',
+  Math.abs(trap[1].x - trap[0].x) < Math.abs(trap[2].x - trap[3].x),
+  `${Math.abs(trap[1].x - trap[0].x)} vs ${Math.abs(trap[2].x - trap[3].x)}`);
+ok('⚠️ e o proscenio debúxase máis abaixo có foro', trap[3].y > trap[0].y);
 // ⚠️ Sen isto un actor do foro píntase por riba dun da boca de escena.
-const ord = [{ y: 1 }, { y: 0 }, { y: 0.5 }].sort(ordeProfundidade);
-ok('⚠️ píntase primeiro o do fondo', ord[0].y === 0 && ord[2].y === 1);
+const ord = [{ y: 0 }, { y: 1 }, { y: 0.5 }].sort(ordeProfundidade);
+ok('⚠️ píntase primeiro o do FORO (y=1)', ord[0].y === 1 && ord[2].y === 0, JSON.stringify(ord));
 
 // ── trazos ────────────────────────────────────────────────────────
 const recta = [{ x: 0, y: 0 }, { x: 0.5, y: 0 }, { x: 1, y: 0 }];
@@ -175,7 +192,10 @@ ok('frecha cara á dereita', cerca(anguloFinal([{ x: 0, y: 0.5 }, { x: 1, y: 0.5
 ok('un só punto non peta', anguloFinal([{ x: 0, y: 0 }]) === 0);
 
 // ── ángulos ───────────────────────────────────────────────────────
-ok('mirar ao público son 90°', MIRADA_PUBLICO === 90);
+// ⚠️ Co público arriba, mirar ao público é 270°. 90° é de costas.
+// Esta constante é a que evita que os actores nazan mirando á parede.
+ok('⚠️ mirar ao público son 270°, non 90°', MIRADA_PUBLICO === 270, MIRADA_PUBLICO);
+ok('e a mirada espellada dá o que ve a butaca', cerca(miradaEspellada(270), 270) && cerca(miradaEspellada(0), 180));
 ok('-90 normalízase a 270', normalizarAngulo(-90) === 270);
 ok('450 normalízase a 90', normalizarAngulo(450) === 90);
 // ⚠️ O bug clásico: interpolar linealmente dá unha volta enteira.

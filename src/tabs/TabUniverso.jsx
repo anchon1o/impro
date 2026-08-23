@@ -35,7 +35,7 @@ export function TabUniverso(){
 
   const lista=datos.filter(x=>(filtro==="todos"||x.tipo===filtro)&&(!search||x.nome.toLowerCase().includes(search.toLowerCase())||x.desc.toLowerCase().includes(search.toLowerCase())||(x.tags||[]).some(t=>t.toLowerCase().includes(search.toLowerCase()))));
 
-  const TIPO_COL={"compañía":"#e040fb",festival:T.warn,escola:T.info,persoa:T.ok,proxecto:T.danger};
+  const TIPO_COL={"compañía":T.accent,festival:T.warn,escola:T.info,persoa:T.ok,proxecto:T.danger};
 
   // M08: xa non se esixe conta. A política RLS acepta propostas anónimas
   // e forza estado='pendente' en todos os casos.

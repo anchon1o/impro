@@ -10,11 +10,21 @@ import { getPlantillas, savePlantilla, deletePlantilla } from '../auth.js';
 import { trackGenSupa } from '../db.js';
 // R10a · Reto xa non é unha área: é un modo máis desta pantalla.
 import { ModoReto } from './ModoReto.jsx';
+// R10b · A Wikipedia como categoría. Ver `src/wiki.js`: NON se pode
+// usar `Especial:Aleatoria` —é HTML e sen CORS— e non se pide na rede
+// ao premer, senón dunha reserva local, para que funcione nun local
+// con mal wifi.
+import * as wiki from '../wiki.js';
 
 export function TabGenerar({onStimulus}){
   const {T}=useTheme();const S=mkS(T);
   const {data:ESTIMULOS,cats:CATS_DB,cargando}=useEstimulos();
   const CATS=CATS_DB.length?CATS_DB.map(c=>c.id):Object.keys(ESTIMULOS);
+  // ⚠️ Vai ao final e distínguese: non é unha categoría do corpus, é
+  // unha fonte externa que pode estar baleira. Mesturala como unha máis
+  // faría que un fallo de rede parecese que se perderon estímulos.
+  const WIKI="WIKIPEDIA";
+  const CATS_TODAS=[...CATS,WIKI];
   const iconOf=id=>CATS_DB.find(c=>c.id===id)?.icona||CAT_ICONS[id]||"◆";
   const [nivel,setNivel]=useState("simple");
   const [sel,setSel]=useState(null);
@@ -32,13 +42,17 @@ export function TabGenerar({onStimulus}){
   // cando era área e segue sendo válida. Se non hai LangCtx (algunhas
   // probas montan a pestana soa), `t()` cae a castelán, non á clave crúa.
   const {lang}=useLang()||{};
+  const [wikiN,setWikiN]=useState(()=>wiki.cantos(lang));
+  // ⚠️ Repóñese ao abrir, non ao premer: cando alguén preme o botón
+  // está diante do público e non pode esperar a unha petición.
+  useEffect(()=>{let vivo=true;wiki.repoñer(lang).then(()=>{if(vivo)setWikiN(wiki.cantos(lang));});return()=>{vivo=false;};},[lang]);
 
   // As once categorías caben nunha pantalla sen desprazar, igual que a
   // botonera de inicio. `h||800` porque `innerHeight` pode ser undefined
   // nalgunhas webviews e daría NaN.
   const {w:anchoG,h:altoG,esMovil}=useViewport();
   const colsCat=anchoG<340?2:anchoG<560?3:anchoG<900?4:5;
-  const filasCat=Math.ceil((CATS.length||1)/colsCat);
+  const filasCat=Math.ceil((CATS_TODAS.length||1)/colsCat);
   const GAPC=esMovil?7:10;
   const RESERVAC=esMovil?210:250;      // cabeceira + controis de arriba
   const libreCat=Math.max(200,(altoG||800)-RESERVAC-GAPC*(filasCat-1));
@@ -75,8 +89,21 @@ export function TabGenerar({onStimulus}){
     const baseFiltered=base.filter((_,i)=>!deleted.includes(i)).map((t,i)=>edits[base.indexOf(t)]||t);
     return [...baseFiltered,...userAdds];
   };
-  const generate=cat=>{const list=getList(cat);const raw=pick(list);const isIdea=raw.endsWith("👥");const word=isIdea?raw.slice(0,-2):raw;const s={cat,word,isIdea};setSel(s);setSpotlight(s);onStimulus?.({word,category:cat});trackGen(cat);trackGenSupa(cat);};
-  const generateRandom=()=>generate(CATS[Math.floor(Math.random()*CATS.length)]);
+  const generate=cat=>{
+    if(cat===WIKI){
+      // ⚠️ Sácase da reserva, non da rede. Se está baleira dise, en vez
+      // de deixar o botón sen facer nada.
+      const w=wiki.tomar(lang);
+      setWikiN(wiki.cantos(lang));
+      if(!w){setSel({cat,word:null,isIdea:false,baleiro:true});setSpotlight(null);return;}
+      const s={cat,word:w,isIdea:false,wiki:true};
+      setSel(s);setSpotlight(s);onStimulus?.({word:w,category:cat});trackGen(cat);trackGenSupa(cat);
+      return;
+    }
+    const list=getList(cat);const raw=pick(list);const isIdea=raw.endsWith("👥");const word=isIdea?raw.slice(0,-2):raw;const s={cat,word,isIdea};setSel(s);setSpotlight(s);onStimulus?.({word,category:cat});trackGen(cat);trackGenSupa(cat);};
+  // ⚠️ «Ao chou» só conta coa Wikipedia se hai reserva: senón, unha de
+  // cada doce pulsacións non faría nada.
+  const generateRandom=()=>{const pool=wikiN>0?CATS_TODAS:CATS;return generate(pool[Math.floor(Math.random()*pool.length)]);};
   const generateScene=()=>{
     const newScene=sceneCats.map(cat=>{
       if(frozenCats.includes(cat)){const existing=scene?.find(s=>s.cat===cat);if(existing)return existing;}
@@ -234,17 +261,26 @@ export function TabGenerar({onStimulus}){
           recoñece de lonxe, e a reixa reparte o alto dispoñible en vez
           de deixar media pantalla baleira. */}
       <div style={{display:"grid",gridTemplateColumns:`repeat(${colsCat},minmax(0,1fr))`,gap:esMovil?"0.45rem":"0.6rem"}}>
-        {CATS.map(cat=>{return(
+        {CATS_TODAS.map(cat=>{return(
           <button key={cat} onClick={()=>generate(cat)} style={{background:sel?.cat===cat?T.accent+"18":T.bg2,borderStyle:"solid",borderWidth:1.5,borderColor:sel?.cat===cat?T.accent:T.border,borderRadius:14,padding:esMovil?"0.6rem 0.35rem":"0.85rem 0.5rem",color:T.text,cursor:"pointer",textAlign:"center",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:"0.4rem",height:altoCat,transition:"background 0.15s, border-color 0.15s"}}>
-            <span style={{fontSize:szCat,lineHeight:1}}>{iconOf(cat)}</span>
+            <span style={{fontSize:szCat,lineHeight:1}}>{cat===WIKI?"📚":iconOf(cat)}</span>
             <span style={{fontWeight:700,fontSize:altoCat>110?"0.82rem":"0.72rem",letterSpacing:"-0.01em",lineHeight:1.15}}>{cat}</span>
 
             {(ESTIMULOS[cat]?.plus.length||0)>(ESTIMULOS[cat]?.simple.length||0)&&nivel==="simple"&&<span style={{color:T.accent,fontSize:"0.6rem"}}>⭐</span>}
-            <span style={{color:T.text4,fontSize:"0.72rem"}}>{getList(cat).length}</span>
+            <span style={{color:cat===WIKI&&wikiN===0?T.danger:T.text4,fontSize:"0.72rem"}}>{cat===WIKI?wikiN:getList(cat).length}</span>
           </button>
         );})}
       </div>
-      {sel&&!spotlight&&(<div style={{marginTop:"1.25rem",...S.panel,border:`1.5px solid ${T.accent}22`,textAlign:"center"}}>
+      {/* ⚠️ Reserva baleira: dise o que pasa e ofrécese reintentar, en
+          vez de deixar un botón que non fai nada. É o único caso en que
+          unha categoría pode non ter contido. */}
+      {sel&&sel.baleiro&&(<div style={{marginTop:"1.25rem",...S.panel,borderStyle:"solid",borderWidth:1.5,borderColor:T.danger+"44",textAlign:"center"}}>
+        <p style={{color:T.text2,fontSize:"0.86rem",margin:"0 0 0.6rem",lineHeight:1.5}}>
+          Quedei sen artigos gardados e non hai conexión. Cando volva haber, énchese soa.
+        </p>
+        <button onClick={async()=>{await wiki.repoñer(lang,{forzar:true});setWikiN(wiki.cantos(lang));setSel(null);}} style={{...S.btn(T.accent),minHeight:38}}>↻ Reintentar</button>
+      </div>)}
+      {sel&&!sel.baleiro&&!spotlight&&(<div style={{marginTop:"1.25rem",...S.panel,borderStyle:"solid",borderWidth:1.5,borderColor:T.accent+"22",textAlign:"center"}}>
         <div style={{display:"flex",justifyContent:"center",gap:"0.5rem",marginBottom:"0.4rem",alignItems:"center"}}>
           <p style={{color:T.accent,fontSize:"0.7rem",letterSpacing:"0.25em",margin:0}}>{sel.cat}</p>
           {sel.isIdea&&<span style={S.tag(T.ok)}>👥 GRUPO</span>}

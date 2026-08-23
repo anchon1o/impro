@@ -226,5 +226,34 @@ ok('⚠️ os tres momentos sobreviven a gardar e ler', volto.momentos.length ==
 ok('e as transicións tamén', volto.transicions.length === 2, volto.transicions.length);
 localStorage.clear();
 
+// ── Biblioteca de símbolos ────────────────────────────────────────
+// ⚠️ É SÓ para reutilizar: o símbolo que usa un plano vai dentro do
+// plano. Perder a biblioteca non pode estragar ningún plano.
+localStorage.clear();
+ok('a biblioteca nace baleira', A.listarSimbolos().length === 0);
+A.gardarSimbolo({ nome: 'Cafeteira', px: '0.10,2.5,0.1009' });
+ok('gardar un símbolo', A.listarSimbolos().length === 1);
+ok('e ponlle un id', !!A.listarSimbolos()[0].id);
+ok('o máis recente vai primeiro',
+  A.gardarSimbolo({ nome: 'Coche', px: '0.20,3.4,0.1000' })[0].nome === 'Coche');
+// ⚠️ Sen tope, a biblioteca medra ata petar a cota de localStorage, e
+// ao petar lévase por diante os planos locais, que si importan.
+for (let i = 0; i < 80; i++) A.gardarSimbolo({ nome: `s${i}`, px: '1.1024' });
+ok('⚠️ hai tope: non pode comer a cota e levar os planos por diante',
+  A.listarSimbolos().length === 60, A.listarSimbolos().length);
+const idBorrar = A.listarSimbolos()[0].id;
+A.borrarSimbolo(idBorrar);
+ok('borrar quita un', A.listarSimbolos().length === 59, A.listarSimbolos().length);
+// ⚠️ Dous símbolos gardados no mesmo milisegundo non poden compartir id:
+// borrar un borraría os dous. Manifestábase de forma INTERMITENTE.
+const ids = A.listarSimbolos().map((x) => x.id);
+ok('⚠️ os ids son únicos aínda gardando moitos de golpe',
+  new Set(ids).size === ids.length, `${new Set(ids).size} de ${ids.length}`);
+ok('un símbolo sen px non se garda', A.gardarSimbolo({ nome: 'malo' }).length === 59);
+ok('gardar null non peta', A.gardarSimbolo(null).length === 59);
+localStorage.setItem('impro_simbolos_v1', '{{{ lixo');
+ok('⚠️ unha biblioteca estragada devolve lista baleira, non peta', A.listarSimbolos().length === 0);
+localStorage.clear();
+
 console.log(f ? `\n${f} FALLOS` : '\n✓ Todos os casos de paleta, historial e almacén pasan');
 process.exit(f ? 1 : 0);

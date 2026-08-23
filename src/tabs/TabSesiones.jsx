@@ -146,7 +146,7 @@ export function TabSesiones({onLaunchTimer,grupoActivo}){
               {tiposSes.map(t=><option key={t.id} value={t.id}>{t.emoji} {t.nome}</option>)}
             </select>
             <input type="number" value={b.duracion} onChange={e=>upd(b.id,"duracion",e.target.value)} style={{...S.input,width:55}}/>
-            <button onClick={()=>del(b.id)} style={{...S.btn("#1a0000"),color:T.danger,padding:"0.38rem 0.55rem"}}>✕</button>
+            <button onClick={()=>del(b.id)} style={{...S.btn(T.danger+"1F"),color:T.danger,padding:"0.38rem 0.55rem"}}>✕</button>
           </div>):(<div style={{display:"flex",alignItems:"center",gap:"0.6rem"}}>
             <button onClick={()=>toggle(b.id)} style={{background:b.completado?T.ok+"22":T.bg3,border:`1.5px solid ${b.completado?T.ok:T.border2}`,borderRadius:"50%",width:25,height:25,cursor:"pointer",color:b.completado?T.ok:T.text4,fontSize:"0.72rem",flexShrink:0}}>✓</button>
             <div style={{flex:1}}>

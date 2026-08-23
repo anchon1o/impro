@@ -98,7 +98,7 @@ export function AdminUsuarios({T,S}){
             ):(<>
               <div style={{display:"flex",gap:"0.4rem",alignItems:"center",flexWrap:"wrap"}}>
                 <span style={{color:T.text,fontWeight:700,fontSize:"0.88rem"}}>{u.nome||u.email.split("@")[0]}</span>
-                {u.rol==="admin"&&<span style={S.tag("#e040fb")}>admin</span>}
+                {u.rol==="admin"&&<span style={S.tag(T.accent)}>admin</span>}
                 {!u.aprobado&&<span style={S.tag(T.warn)}>pendente</span>}
                 <button onClick={()=>{setEditId(u.id);setEditNome(u.nome||"");}} style={{background:"none",border:"none",color:T.text4,cursor:"pointer",fontSize:"0.75rem"}}>✏️</button>
               </div>
@@ -107,7 +107,7 @@ export function AdminUsuarios({T,S}){
           </div>
           <div style={{display:"flex",gap:"0.35rem"}}>
             <button onClick={()=>toggleAprobado(u)} style={{...S.btn(u.aprobado?T.bg4:T.ok,u.aprobado?T.text3:"#000"),fontSize:"0.75rem",padding:"0.3rem 0.6rem"}}>{u.aprobado?"Desactivar":"✓ Aprobar"}</button>
-            <button onClick={()=>toggleRol(u)} style={{...S.btn(T.bg4,u.rol==="admin"?"#e040fb":T.text3),fontSize:"0.75rem",padding:"0.3rem 0.6rem"}}>{u.rol==="admin"?"↓ user":"↑ admin"}</button>
+            <button onClick={()=>toggleRol(u)} style={{...S.btn(T.bg4,u.rol==="admin"?T.accent:T.text3),fontSize:"0.75rem",padding:"0.3rem 0.6rem"}}>{u.rol==="admin"?"↓ user":"↑ admin"}</button>
           </div>
         </div>))}
         {lista.length===0&&<p style={{color:T.text4,fontSize:"0.83rem"}}>Sen usuarios neste filtro.</p>}

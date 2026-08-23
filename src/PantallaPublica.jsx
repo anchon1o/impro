@@ -33,7 +33,7 @@ export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onCl
   const activeAct=rundown?.find(a=>a.activa);
   useEffect(()=>{
     if(activeAct?.id!==prevActive){
-      if(activeAct)showNotif(`▶ ${activeAct.nombre}`,"#e040fb");
+      if(activeAct)showNotif(`▶ ${activeAct.nombre}`,T.accent);
       setPrevActive(activeAct?.id||null);
     }
   },[activeAct?.id]);
@@ -44,8 +44,11 @@ export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onCl
   };
 
   const urgent=td>0&&td<10,warning=td>0&&td<30;
-  const timerColor=urgent?T.danger:warning?T.warn:"#e040fb";
+  const timerColor=urgent?T.danger:warning?T.warn:T.accent;
 
+  // ⚠️ Os grises de aquí van a man A PROPÓSITO, e é a única pantalla
+  // onde iso é correcto: isto PROXÉCTASE nunha sala a escuras. Un tema
+  // claro convertiría a pantalla nunha lámpada apuntando ao público.
   return(<div style={{position:"fixed",inset:0,zIndex:2000,background:"#050505",display:"flex",flexDirection:"column",fontFamily:FONT_UI}}>
     <button onClick={onClose} style={{position:"absolute",top:12,right:16,background:"#1a1a1a",border:"1px solid #333",color:"#555",borderRadius:8,padding:"0.3rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",zIndex:10}}>✕ Pechar</button>
 
@@ -58,7 +61,7 @@ export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onCl
     <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"2rem",gap:"1.5rem"}}>
       {stimulus?(
         <>
-          <p style={{color:"#e040fb",fontFamily:FONT_MONO,fontVariantNumeric:"tabular-nums",fontSize:"clamp(0.8rem,2vw,1rem)",letterSpacing:"0.3em",margin:0,textTransform:"uppercase",opacity:0.8}}>{stimulus.category}</p>
+          <p style={{color:T.accent,fontFamily:FONT_MONO,fontVariantNumeric:"tabular-nums",fontSize:"clamp(0.8rem,2vw,1rem)",letterSpacing:"0.3em",margin:0,textTransform:"uppercase",opacity:0.8}}>{stimulus.category}</p>
           <h1 style={{fontSize:"clamp(3rem,10vw,8rem)",fontWeight:900,color:"#fff",textShadow:"0 0 80px rgba(224,64,251,0.5)",lineHeight:1.05,maxWidth:"85vw",textAlign:"center",margin:0,animation:"pubIn 0.4s cubic-bezier(0.34,1.56,0.64,1)"}}>{stimulus.word}</h1>
         </>
       ):(

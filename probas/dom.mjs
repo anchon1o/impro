@@ -61,10 +61,26 @@ globalThis.AudioContext = FakeCtx;
 globalThis.Audio = FakeAudio;
 window.Audio = FakeAudio;
 
-// fetch falso: devolve un buffer baleiro, abonda para as descargas de efectos.
-globalThis.fetch = globalThis.fetch && globalThis.__realFetch ? globalThis.fetch : (async () => ({
-  ok:true, status:200,
-  arrayBuffer: async () => new ArrayBuffer(64),
-  blob: async () => ({ size:64, type:'audio/wav' }),
-  json: async () => ({}), text: async () => '',
-}));
+// ⚠️ `fetch` falso CON CONTRATO. As probas de son non queren só que
+// devolva algo: queren saber QUE se pediu (`__fetchs`) e poder facer
+// fallar unha url concreta (`__fetchFallar`). Sen iso non se pode
+// comprobar que a precarga non descarga nada ata que llo pides, nin
+// que un fallo se reporta ben.
+//
+// E o fallo lánzase como `TypeError`, que é o que lanza un navegador
+// cando a descarga a bloquea CORS: é o caso que a app ten que saber
+// explicar.
+globalThis.__fetchs = globalThis.__fetchs || [];
+globalThis.__fetchFallar = globalThis.__fetchFallar || [];
+globalThis.fetch = async (url) => {
+  const u = String(url && url.url ? url.url : url);
+  globalThis.__fetchs.push(u);
+  if (globalThis.__fetchFallar.includes(u)) throw new TypeError('Failed to fetch');
+  return {
+    ok: true, status: 200, url: u,
+    arrayBuffer: async () => new ArrayBuffer(64),
+    blob: async () => ({ size: 64, type: 'audio/wav' }),
+    json: async () => ({}),
+    text: async () => '',
+  };
+};

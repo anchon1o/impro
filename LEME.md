@@ -1,90 +1,99 @@
-# ImproApp · `src/` completo — Plano PL3a: o modo técnico de verdade
+# ImproApp · `src/` completo — R10b: a Wikipedia como categoría
 
-Entrega completa. **Fusionar, nunca substituír** (ou volve marchar
-`src/supabase.js`). Sen SQL novo e sen nada que borrar.
-
-**Este é o zip que podes subir.**
+Entrega completa. **Fusionar, nunca substituír.** Sen SQL novo e sen
+nada que borrar. Leva tamén a carpeta **`.github/`**.
 
 ---
 
-## Un plano técnico non é un debuxo bonito
+## Tiñas razón na idea, pero non nese enderezo
 
-⚠️ **O que se manda a unha sala non é o debuxo: é a LISTA.** Que entra
-por que canle, que leva phantom, que pé fai falta. O debuxo serve para
-situar; a lista é a que se imprime e se pega na mesa de son.
+`https://es.wikipedia.org/wiki/Especial:Aleatoria` funciona
+perfectamente... **escribíndoo na barra de enderezos**. Desde a app non,
+por dúas razóns:
 
-De aí sae todo o módulo.
+1. Devolve unha **páxina HTML**, non datos. Habería que raspala.
+2. E sobre todo: as páxinas de artigo **non levan cabeceiras CORS**, así
+   que o navegador bloquea a resposta antes de que a app poida lela. Nin
+   sequera dá un erro claro — dá un `TypeError` seco de «Failed to
+   fetch», exactamente o mesmo que dá non ter rede.
 
-### Campos, non un cadro de notas
+O que si funciona é a **API**, que admite CORS de forma explícita
+engadindo `origin=*`. Comprobeino na documentación de MediaWiki antes de
+escribir nada. De paso dá vinte artigos nun tiro en vez dun, que é o
+que fai posible o de abaixo.
 
-Cada elemento técnico ten agora campos **segundo a súa subcapa**: o
-micro pide canle, modelo, pé e +48V; o foco pide circuíto, aparello,
-vatios e filtro.
+---
 
-⚠️ Se fose un campo de notas libre, cada un escribiría «SM58», «sm 58»
-ou «dinámico Shure», e **non habería forma de xerar unha lista ordenada
-por canle**, que é o único que a sala quere ver.
+## E resolve o teu propio reparo do backlog
 
-⚠️ Os campos son **por subcapa**, non un saco común: un foco non ten
-phantom e un micro non ten vatios. Ofrecer os dous en todo enche o panel
-de ocos que nunca se completan, e un formulario cheo de ocos deixa de
-encherse.
+Escribiches ti: *«nun local con mal wifi falla»*. Tíñalo razón, e un
+xerador que depende da rede é un que **che deixa tirado diante do
+público**, que é o único momento no que se usa.
 
-⚠️ E as notas libres existen, pero **despois** dos campos. Se van
-primeiro, énchense elas e os campos quedan baleiros.
+Así que **non se pide un artigo ao premer o botón**. Gárdase unha
+reserva de 60 no dispositivo e cónsomese de aí; reponse soa en segundo
+plano cando hai rede e cando baixa de 12. Sen rede segue funcionando ata
+esgotala, e se se esgota dise e ofrece reintentar, en vez de deixar un
+botón que non fai nada.
 
-### Canles repetidos
+Isto **pecha a decisión que bloqueaba R10b**: non é «API en vivo» nin
+«lista precargada». É as dúas.
 
-⚠️ **Dous micros no canle 4 é peor que non mandar rider**: o técnico
-monta segundo o papel, non segundo o que ti tiñas na cabeza.
+---
 
-Detéctase e dise en **dous sitios**: no propio elemento —que é onde se
-pode arranxar— e arriba de todo na lista exportada, en vermello. Se o
-aviso fose unha nota ao pé, ninguén o vería.
+## O erro que máis importaba, e que atopou a proba
 
-E márcanse **as dúas filas**, non só a segunda: non hai unha «correcta».
+Un artigo ao chou da Wikipedia **non é un bo estímulo de impro** na
+maioría dos casos: sae moitísimo «Anexo:Lista de...», moita
+desambiguación, moitos anos soltos e moitísima especie con nome latino.
+Diante do público non se pode descartar á man: ou o filtro fai o
+traballo, ou a categoría non serve.
 
-### A lista de canles, exportable
+A miña primeira versión detectaba as especies pola **forma** do título
+—dous termos, o segundo en minúscula, sen acentos— e a proba
+descubriuna botando:
 
-Terceira opción no panel de exportar, **só no modo técnico** —no
-escénico non hai nada que listar e sería unha opción que dá un folio
-baleiro—. Vai a PNG e SVG coma todo o demais, e ademais hai **Copiar
-como texto**: non todo o mundo abre un PNG nun teatro, e moitas salas
-piden o input list no corpo do correo.
+> **«Traxedia grega» · «Casa branca» · «Illa deserta»**
 
-⚠️ O alto do lenzo **medra coas filas**. Un lenzo fixo ou corta a lista
-por abaixo ou deixa medio folio baleiro cando hai tres micros.
+...que son exactamente os bos. ⚠️ **Un filtro que quita o ruído e tamén
+o bo é peor que non filtrar.**
 
-⚠️ Quen non ten canle vai **ao final cun guión**, non se descarta nin se
-lle inventa un número: descartalo agocharía traballo por facer,
-inventalo sería mentirlle á sala. E o guión lese como «falta poñelo»;
-un oco lese como «esta fila está mal copiada».
+A forma dun título non di o que é. **A descrición si.** A mesma petición
+pode traer a descrición curta de Wikidata —«especie de insecto»,
+«páxina de desambiguación», «ano»— e iso non se confunde con nada.
+Custa o mesmo: unha soa chamada.
 
-### Detalles que aforran traballo
+⚠️ E se non hai descrición —na Wikipedia galega faltan moitas— **non se
+descarta**. Ante a dúbida, pasa: un estímulo raro de cando en vez é
+moito menos malo que quedar sen categoría.
 
-- Ao engadir un micro, **ponse o primeiro canle libre**, e enche ocos:
-  se borras o 3 de cinco, o novo é o 3.
-- Filtro por subcapa na barra, só cando hai máis dunha con algo.
-  ⚠️ **Agocha, pero non desactiva**: o elemento segue no documento e
-  segue na lista. Se filtrar borrase, alguén perdería medio rider por
-  poñer un filtro e esquecelo.
-- O resumo non di «Vídeo: 0» nin «0 W»: unha subcapa baleira é ruído, e
-  un «0 W» nun rider lese como «non consome», que é falso.
+---
+
+## Detalles
+
+- A wiki segue o **idioma activo**: non ten sentido dar estímulos en
+  castelán a alguén coa app en galego, porque o estímulo dise en voz
+  alta nun escenario.
+- «Mercurio (planeta)» dise **«Mercurio»**: o estímulo é a palabra, non
+  a ficha.
+- O título consúmese ao saír. Se quedase, repetiríase en canto se
+  esgotase a variedade, e a gracia da categoría é que non se repita
+  nunca.
+- **«Ao chou» só conta coa Wikipedia se hai reserva**: senón, unha de
+  cada doce pulsacións non faría nada.
+- A tarxeta amosa cantos quedan, e ponse en vermello se está a cero.
 
 ---
 
 ## Verificación
 
 - `npx eslint src` → **0**
-- **1.485 casos** en 29 ficheiros
-- 27 dos 29 en verde; os dous de audio de sempre, idénticos.
+- **1.634 casos** en 31 ficheiros · **0 con fallos**
+- Entre eles: que funciona **sen rede** coa reserva chea, que un fallo
+  de rede non lanza nunca, que unha resposta co formato cambiado non
+  peta, e que un `localStorage` estragado dá 0 en vez de tirar o
+  xerador.
 
 ---
 
-## Queda da Fase 3
-
-Cableado e patch · rider completo en PDF · exportar a secuencia como GIF
-ou WebM · arrastrar momentos.
-
-E segue pendente probalo todo nun iPad. Cando o fagas, o meu orde de
-sospeita segue sendo: arrastrar → debuxar → animación → exportar.
+Con isto, **R10 queda pechado enteiro** (R10a + R10b).

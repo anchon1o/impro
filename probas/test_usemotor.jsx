@@ -34,7 +34,13 @@ ok('nace parado', api.estado === 'parado' && !api.arrancado);
 ok('sen capas', api.capas.length === 0);
 
 await act(async () => { api.arrancar(); });
-ok('arrancar deixa o motor listo', api.estado === 'listo' && api.listo);
+// ⚠️ Faltaba o cadro. A instantánea agrúpase por fotograma —dío o
+// comentario de arriba deste mesmo ficheiro— así que ler `api.estado`
+// xusto despois de mutar dá o valor VELLO. Nun navegador o fotograma
+// chega tan rápido que colaba; nun arnés sen `requestAnimationFrame`
+// real, non.
+await cadro();
+ok('arrancar deixa o motor listo', api.estado === 'listo' && api.listo, api.estado);
 
 await act(async () => {
   api.engadirCapa('choiva', { url: 'https://x/a.mp3', bus: 'ambientes', vol: 0.4 });

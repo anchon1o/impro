@@ -19,7 +19,7 @@ export function TabGrupos({grupoActivo,setGrupoActivo}){
   const sesiones=ls.get("impro_sesiones",[]);
   useEffect(()=>{getGrupos().then(setGrupos);},[]);
   const save=g=>{setGrupos(g);g.forEach(x=>saveGrupo(x));};
-  const crear=()=>{if(!nombre.trim())return;const g={id:UID(),nombre:nombre.trim(),miembros:[],fechaCreacion:new Date().toLocaleDateString("es-ES"),color:["#e040fb",T.info,T.ok,T.warn,T.danger][grupos.length%5]};save([...grupos,g]);setNombre("");setView("lista");};
+  const crear=()=>{if(!nombre.trim())return;const g={id:UID(),nombre:nombre.trim(),miembros:[],fechaCreacion:new Date().toLocaleDateString("es-ES"),color:[T.accent,T.info,T.ok,T.warn,T.danger][grupos.length%5]};save([...grupos,g]);setNombre("");setView("lista");};
   const eliminar=id=>{save(grupos.filter(g=>g.id!==id));if(grupoActivo?.id===id){setGrupoActivo(null);ls.set("impro_grupo_activo",null);}};
   const activar=g=>{const nuevo=g?.id===grupoActivo?.id?null:g;setGrupoActivo(nuevo);};
   const addMiembro=gid=>{if(!miembro.trim())return;const u=grupos.map(g=>g.id===gid?{...g,miembros:[...(g.miembros||[]),miembro.trim()]}:g);save(u);setMiembro("");setEditGrupo(u.find(g=>g.id===gid));};

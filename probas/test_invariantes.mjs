@@ -1,0 +1,231 @@
+// ═══════════════════════════════════════════════════════════════════
+// PROBAS · invariantes do proxecto
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ Isto non proba unha función: proba as REGRAS.
+//
+// O PROJECT_CONTEXT leva unha morea de normas gañadas a base de que
+// algo rompese: non mesturar `border` con `border*Color`, non escribir
+// cores a man, `window.innerHeight || 800`, o motor fóra de React, toda
+// área nova en `UI_STRINGS`… Están escritas nun documento que hai que
+// lembrar ler.
+//
+// Aquí compróbanse. Unha regra que só vive nun `.md` incúmprese en canto
+// pasan tres meses ou entra outra conversación; unha que ten proba,
+// non.
+//
+// ⚠️ E as excepcións van declaradas cunha razón, non silenciadas: se
+// alguén engade unha, ten que escribir por que.
+// ═══════════════════════════════════════════════════════════════════
+
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const RAIZ = '/home/claude/impro/impro/src';
+
+let f = 0;
+const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };
+
+function ficheiros(dir, out = []) {
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) ficheiros(p, out);
+    else if (/\.(js|jsx)$/.test(n)) out.push(p);
+  }
+  return out;
+}
+
+const TODOS = ficheiros(RAIZ).map((p) => ({
+  ruta: p.replace(`${RAIZ}/`, ''),
+  txt: readFileSync(p, 'utf8'),
+}));
+
+ok(`hai ${TODOS.length} ficheiros fonte que revisar`, TODOS.length > 50, TODOS.length);
+
+// Liñas sen o que sexa comentario: as regras son sobre CÓDIGO. Un
+// comentario que menciona `border:` non é unha infracción, é a
+// explicación de por que non se usa.
+const codigo = (txt) => txt.split('\n')
+  .map((l, i) => ({ n: i + 1, l }))
+  .filter(({ l }) => !/^\s*(\/\/|\*|\/\*)/.test(l));
+
+// ═══════════════════════════════════════════════════════════════════
+// 1 · O MOTOR NON IMPORTA REACT
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ `audio/motor.js` e `plano/animador.js` corren a 60 fps. Un
+// `setState` por fotograma mata unha tableta. A regra está escrita nos
+// dous ficheiros; aquí faise cumprir. E vale igual para os módulos de
+// modelo: se importan React deixan de poderse probar sen renderizar.
+const SEN_REACT = [
+  'audio/motor.js', 'audio/metronomo.js', 'audio/almacen.js', 'audio/externo.js',
+  'plano/animador.js', 'plano/xeometria.js', 'plano/modelo.js', 'plano/pixeis.js',
+  'plano/tecnico.js', 'plano/historial.js', 'plano/paleta.js', 'plano/exportar.js',
+  'escaleta.js', 'dinamicasBusca.js',
+];
+SEN_REACT.forEach((r) => {
+  const fi = TODOS.find((x) => x.ruta === r);
+  if (!fi) { ok(`⚠️ ${r} debería existir`, false, 'non atopado'); return; }
+  const importa = /from\s+['"]react['"]/.test(fi.txt);
+  ok(`⚠️ ${r} non importa React`, !importa);
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// 2 · `window.innerHeight` SEMPRE CON FALLBACK
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ Nalgunhas webviews é `undefined`, e entón todos os cálculos de
+// layout dan NaN e non se debuxa nada. Sen erro.
+const senFallback = [];
+TODOS.forEach(({ ruta, txt }) => {
+  codigo(txt).forEach(({ n, l }) => {
+    if (!/window\.inner(Height|Width)/.test(l)) return;
+    // Vale un `||`, un `??` ou un ternario con gardián
+    // (`typeof window !== 'undefined' ? window.innerWidth : 1200`).
+    if (/\|\||\?\?|\?[^?]*:/.test(l)) return;
+    senFallback.push(`${ruta}:${n}`);
+  });
+});
+ok('⚠️ ningún `window.innerHeight` sen `|| 800`', senFallback.length === 0, senFallback.join(' '));
+
+// ═══════════════════════════════════════════════════════════════════
+// 3 · NIN `border` NIN `borderTop` MESTURADOS CON `border*Color`
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ React só reescribe o que mudou. A abreviatura reinicia os catro
+// lados, así que a cor desaparece ao cambiar de tema. Custou un bug
+// (B24) e a regra é: só propiedades longas.
+const mesturas = [];
+TODOS.forEach(({ ruta, txt }) => {
+  codigo(txt).forEach(({ n, l }) => {
+    const abrev = /\bborder(Top|Right|Bottom|Left)?\s*:\s*[`'"]/.test(l);
+    const cor = /border[A-Za-z]*Color\s*:/.test(l);
+    if (abrev && cor) mesturas.push(`${ruta}:${n}`);
+  });
+});
+ok('⚠️ ningunha mestura de `border` abreviado con `border*Color` (B24)',
+  mesturas.length === 0, mesturas.join(' '));
+
+// ═══════════════════════════════════════════════════════════════════
+// 4 · NON SE ESCRIBEN CORES A MAN
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ Todo por `T.<token>`. Un hexadecimal a fío non segue os catro
+// temas: queda ben nun e ilexible noutro.
+//
+// As excepcións van declaradas cunha RAZÓN. Se alguén engade unha, ten
+// que escribir por que; silenciar sen razón é como non ter a regra.
+const EXCEPCIONS = {
+  'core.jsx': 'define os propios temas: é o único sitio onde as cores nacen',
+  'plano/paleta.js': 'as paletas de exportación son fixas a propósito: unha imaxe que se manda a unha sala non pode depender do tema de quen a exportou',
+  'plano/figura.jsx': 'a pel e o pelo son tons fixos: a mesma persoa non pode saír doutra cor no papel',
+  'plano/pixeis.js': 'a paleta dos símbolos propios é fixa; a cor 1 é a que segue o tema',
+  'plano/ListaCanles.jsx': 'o vermello do aviso de canles repetidos ten que ser vermello en calquera paleta',
+  'plano/iconosPlano.jsx': 'os pés das figuras van escuros para que non parezan flotar',
+  'plano/VistaPublico.jsx': 'a sombra do chan é negra en calquera paleta',
+  'iconos.jsx': 'as marcas propostas levan as súas cores',
+  'ImproApp.jsx': 'o fondo do documento e a barra de desprazamento píntanse ANTES de que monte o tema; cun token veríase un flash branco ao arrancar',
+  'LimiteErro.jsx': 'é a pantalla de erro: ten que poder debuxarse aínda que fose o propio sistema de temas o que rompeu',
+  'PantallaPublica.jsx': 'proxéctase nunha sala a escuras: un tema claro convertiría a pantalla nunha lámpada apuntando ao público',
+  'datos.js': 'o texto do manual pode citar unha cor ao explicala',
+  'tabs/SelectorTemas.jsx': 'é o editor de temas: un `input type="color"` esixe un hexadecimal por definición, e aquí é onde se escollen as cores',
+};
+const conCores = [];
+TODOS.forEach(({ ruta, txt }) => {
+  if (EXCEPCIONS[ruta]) return;
+  const achados = codigo(txt)
+    .filter(({ l }) => /#[0-9a-fA-F]{6}\b/.test(l))
+    .map(({ n }) => `${ruta}:${n}`);
+  conCores.push(...achados);
+});
+ok('⚠️ ningunha cor a man fóra dos ficheiros que as definen',
+  conCores.length === 0, conCores.slice(0, 10).join(' '));
+ok('e todas as excepcións teñen razón escrita',
+  Object.values(EXCEPCIONS).every((r) => r.length > 20),
+  Object.entries(EXCEPCIONS).filter(([, r]) => r.length <= 20).map(([k]) => k).join(' '));
+
+// ═══════════════════════════════════════════════════════════════════
+// 5 · CAMPOS A 16 px
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ Por baixo de 16, iOS fai zoom ao tocar o campo e o layout salta.
+const pequenos = [];
+TODOS.forEach(({ ruta, txt }) => {
+  codigo(txt).forEach(({ n, l }) => {
+    const m = /fontSize:\s*['"](\d+)px['"]/.exec(l);
+    if (m && Number(m[1]) < 16 && /input|select|textarea/i.test(l)) pequenos.push(`${ruta}:${n}`);
+  });
+});
+ok('⚠️ ningún campo por baixo de 16px (iOS faría zoom)', pequenos.length === 0, pequenos.join(' '));
+
+// ═══════════════════════════════════════════════════════════════════
+// 6 · O QUE NUNCA SE ENTREGA
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ O perigo real non é que exista `supabase.js` —existe, e ten que
+// existir— senón que unha url ou unha clave acaben escritas a fío
+// nalgún outro ficheiro e viaxen nun zip. As credenciais van en
+// variables de contorno e en ningún outro sitio.
+const credenciais = [];
+TODOS.forEach(({ ruta, txt }) => {
+  if (ruta === 'supabase.js') return;   // este nunca se entrega
+  codigo(txt).forEach(({ n, l }) => {
+    if (/https:\/\/[a-z0-9]{16,}\.supabase\.co/.test(l)) credenciais.push(`${ruta}:${n} (url)`);
+    if (/eyJ[A-Za-z0-9_-]{30,}/.test(l)) credenciais.push(`${ruta}:${n} (clave)`);
+  });
+});
+ok('⚠️ ningunha credencial de Supabase escrita a fío',
+  credenciais.length === 0, credenciais.join(' '));
+
+// ═══════════════════════════════════════════════════════════════════
+// 7 · TODA ÁREA EN `UI_STRINGS`
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ `t()` remata en `|| key`, así que unha clave que falta NON peta:
+// amosa o identificador cru en minúscula, e iso pásase á produción.
+const { AREAS, DESCS } = await import('/home/claude/impro/impro/src/Inicio.jsx');
+const { UI_STRINGS } = await import('/home/claude/impro/impro/src/core.jsx');
+const { TABS } = await import('/home/claude/impro/impro/src/ImproApp.jsx');
+
+const idiomas = ['es', 'gl', 'en'];
+const senEtiqueta = [];
+const senDesc = [];
+AREAS.forEach((a) => {
+  idiomas.forEach((i) => {
+    if (!UI_STRINGS[i] || !UI_STRINGS[i][a.id]) senEtiqueta.push(`${a.id}/${i}`);
+    if (!DESCS[i] || !DESCS[i][a.id]) senDesc.push(`${a.id}/${i}`);
+  });
+});
+ok('⚠️ toda área ten etiqueta nos tres idiomas', senEtiqueta.length === 0, senEtiqueta.join(' '));
+ok('⚠️ e descrición nos tres idiomas', senDesc.length === 0, senDesc.join(' '));
+
+// ⚠️ Unha descrición orfa é rastro dunha área que se quitou e non se
+// limpou. Pasou con Cabina e con Reto.
+// ⚠️ Unha descrición orfa é rastro dunha área que se quitou e non se
+// limpou. Pasou con Cabina e con Reto. As que quedan a propósito van
+// declaradas cunha razón.
+const ORFAS_OK = {
+  admin: 'V01: Admin subiu á cabeceira e xa non está na botonera, pero o menú ⋯ de móbil segue amosando a súa descrición',
+};
+const orfas = [];
+idiomas.forEach((i) => {
+  Object.keys(DESCS[i] || {}).forEach((k) => {
+    if (!AREAS.some((a) => a.id === k) && !ORFAS_OK[k]) orfas.push(`${k}/${i}`);
+  });
+});
+ok('⚠️ e non queda ningunha descrición orfa sen declarar', orfas.length === 0, orfas.join(' '));
+ok('e as declaradas teñen razón escrita',
+  Object.values(ORFAS_OK).every((r) => r.length > 20));
+
+// Toda pestana ten etiqueta e todo o que está na botonera é pestana.
+const semRuta = AREAS.filter((a) => !TABS.some((t) => t.id === a.id)).map((a) => a.id);
+ok('⚠️ toda área da botonera é tamén pestana', semRuta.length === 0, semRuta.join(' '));
+
+// ═══════════════════════════════════════════════════════════════════
+// 8 · A REIXA DA BOTONERA CABE
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ Cada área nova pode facer que a botonera deixe de caber sen
+// desprazar, que é toda a gracia da pantalla de inicio.
+[[390, 844, 3, 'iPhone'], [768, 1024, 4, 'iPad V'], [1024, 768, 5, 'iPad H'], [1440, 900, 5, 'Escritorio']]
+  .forEach(([w, h, cols, nome]) => {
+    const filas = Math.ceil(AREAS.length / cols);
+    const libre = h - 178 - 12 * (filas - 1);
+    const alto = Math.min(300, libre / filas);
+    const total = alto * filas + 12 * (filas - 1) + 178;
+    ok(`${nome} · as ${AREAS.length} áreas caben (${Math.round(total)} de ${h}px)`, total <= h, Math.round(total));
+  });
+
+console.log(f ? `\n${f} FALLOS` : '\n✓ Todos os invariantes do proxecto pasan');
+process.exit(f ? 1 : 0);

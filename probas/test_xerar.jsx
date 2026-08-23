@@ -118,5 +118,50 @@ await cadro();
 ok('e volver a Categorías recupera a reixa', cats(rr.toJSON()).length>0);
 await act(async()=>{ rr.unmount(); });
 
+// ── R10b · A Wikipedia como categoría ─────────────────────────────
+// ⚠️ Non se pide na rede ao premer: sácase dunha reserva local. Un
+// xerador que depende da rede é un que che deixa tirado diante do
+// público, que é o único momento no que se usa.
+import * as wiki from '/home/claude/impro/impro/src/wiki.js';
+
+localStorage.clear();
+window.innerWidth=1024; window.innerHeight=768;
+globalThis.__fetchFallar.push('sen-rede-total');
+const fetchAntes = globalThis.fetch;
+globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+
+let rw=null;
+await act(async()=>{ rw=TestRenderer.create(marco(<TabGenerar onStimulus={()=>{}}/>)); });
+await cadro();
+ok('⚠️ a Wikipedia aparece como unha categoría máis', texto(rw.toJSON()).includes('WIKIPEDIA'));
+
+const bWiki=()=>botons(rw.toJSON()).find(b=>texto(b).includes('WIKIPEDIA'));
+await act(async()=>{ bWiki().props.onClick(); });
+await cadro();
+// ⚠️ Sen reserva e sen rede, dise o que pasa en vez de deixar un botón
+// que non fai nada.
+ok('⚠️ sen reserva e sen rede, dise o que pasa',
+  texto(rw.toJSON()).includes('Quedei sen artigos gardados'));
+ok('e ofrécese reintentar', !!botons(rw.toJSON()).find(b=>texto(b).includes('Reintentar')));
+await act(async()=>{ rw.unmount(); });
+
+// Con reserva, funciona aínda SEN rede.
+wiki.gardar('gl',['Muíño de vento','Faro de Fisterra','Submarino']);
+let rw2=null;
+await act(async()=>{ rw2=TestRenderer.create(marco(<TabGenerar onStimulus={()=>{}}/>)); });
+await cadro();
+const bWiki2=()=>botons(rw2.toJSON()).find(b=>texto(b).includes('WIKIPEDIA'));
+await act(async()=>{ bWiki2().props.onClick(); });
+await cadro();
+const saíu=['Muíño de vento','Faro de Fisterra','Submarino'].some(x=>texto(rw2.toJSON()).includes(x));
+ok('⚠️ coa reserva chea funciona SEN rede', saíu, texto(rw2.toJSON()).slice(0,80));
+// ⚠️ E o título consúmese: se quedase, repetiríase.
+ok('e o título gastado sae da reserva', wiki.cantos('gl')===2, wiki.cantos('gl'));
+await act(async()=>{ rw2.unmount(); });
+
+globalThis.fetch = fetchAntes;
+globalThis.__fetchFallar.length = 0;
+localStorage.clear();
+
 console.log(f?`\n${f} FALLOS`:'\n✓ Os casos de Xerar pasan');
 process.exit(f?1:0);

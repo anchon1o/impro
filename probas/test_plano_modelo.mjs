@@ -5,7 +5,7 @@
 
 import {
   VERSION, CAPAS, TIPOS_ELEMENTO, CORES_ACTOR, ESCENARIO_DEFECTO, POSTURAS,
-  planoBaleiro, validar, migrar, novoId,
+  planoBaleiro, validar, migrar, novoId, normalizarEscenario,
   novoElemento, normalizarElemento, engadirElemento, borrarElemento,
   elementoPorId, elementosDaCapa, seguinteCorActor, seguinteNumeroActor,
   colocacionBaleira, normalizarColocacion, colocacionDe, establecerColocacion,
@@ -30,8 +30,14 @@ ok('sen elementos, sen transicións, sen recorridos',
   P0.elementos.length === 0 && P0.transicions.length === 0 && P0.recorridos.length === 0);
 ok('o escenario por defecto é 6 × 4,5 m', P0.escenario.anchoM === 6 && P0.escenario.fondoM === 4.5);
 ok('que é proporción 4:3', cerca(P0.escenario.anchoM / P0.escenario.fondoM, 4 / 3));
-ok('reixa 3×3 visible', P0.escenario.reixa.cols === 3 && P0.escenario.reixa.visible === true);
-ok('cotas acesas por defecto', P0.escenario.cotas === true);
+ok('reixa 3×3 visible e numerada 1-9', P0.escenario.reixa.cols === 3 && P0.escenario.reixa.visible === true && P0.escenario.reixa.numeracion === 'arabiga');
+// ⚠️ APAGADAS. Un plano de impro dise en celas —«ponte no dous»—, non
+// en metros; acesas de serie só lle quitan sitio ao escenario.
+ok('⚠️ as cotas nacen APAGADAS', P0.escenario.cotas === false, P0.escenario.cotas);
+ok('e acéndense a man', normalizarEscenario({ cotas: true }).cotas === true);
+ok('un valor raro non as acende', normalizarEscenario({ cotas: 'si' }).cotas === false);
+// ⚠️ Co público arriba, mirar ao público é 270°.
+ok('⚠️ un actor novo nace mirando ao público (270°)', colocacionBaleira().mirada === 270, colocacionBaleira().mirada);
 // ⚠️ Decisión B: o modo NON está no documento, é estado da interface.
 ok('⚠️ o documento NON ten campo `modo`: só `modoUltimo`',
   P0.modo === undefined && typeof P0.modoUltimo === 'string');
@@ -311,6 +317,88 @@ ok('unha transición nace como movemento de 2 s',
 ok('o escenario por defecto é exportable como constante',
   ESCENARIO_DEFECTO.anchoM === 6 && ESCENARIO_DEFECTO.fondoM === 4.5);
 ok('colocacionBaleira mira ao público', colocacionBaleira().mirada === MIRADA_PUBLICO);
+
+// ── Recorridos ────────────────────────────────────────────────────
+import {
+  engadirRecorrido, borrarRecorrido, mudarRecorrido, recorridoPorId, recorridosDe,
+} from '/home/claude/impro/impro/src/plano/modelo.js';
+
+let RC = planoBaleiro();
+const rcActor = novoElemento('actor', { nome: 'Ana' });
+RC = engadirElemento(RC, rcActor, RC.momentos[0].id);
+RC = engadirRecorrido(RC, [{ x: 0.1, y: 0.9 }, { x: 0.5, y: 0.5 }, { x: 0.9, y: 0.2 }], { elementoId: rcActor.id });
+ok('engadir un recorrido', RC.recorridos.length === 1);
+ok('cos seus puntos', RC.recorridos[0].puntos.length === 3);
+ok('punteado e con frecha por defecto',
+  RC.recorridos[0].estilo === 'punteado' && RC.recorridos[0].frechaFinal === true);
+// ⚠️ Un toque solto non é un trazo: gardado queda unha mancha que non
+// se ve pero si se selecciona.
+ok('⚠️ un recorrido dun só punto NON se garda', engadirRecorrido(RC, [{ x: 0.5, y: 0.5 }]).recorridos.length === 1);
+ok('⚠️ nin un baleiro', engadirRecorrido(RC, []).recorridos.length === 1);
+ok('localízase polo id', !!recorridoPorId(RC, RC.recorridos[0].id));
+ok('e polos do seu dono', recorridosDe(RC, rcActor.id).length === 1);
+ok('mudar o estilo', mudarRecorrido(RC, RC.recorridos[0].id, { estilo: 'continuo' }).recorridos[0].estilo === 'continuo');
+ok('un estilo inventado cae a punteado',
+  mudarRecorrido(RC, RC.recorridos[0].id, { estilo: 'zigzag' }).recorridos[0].estilo === 'punteado');
+ok('borrar quítao', borrarRecorrido(RC, RC.recorridos[0].id).recorridos.length === 0);
+// ⚠️ Xa probado máis arriba, pero aquí é onde importa: borrar o dono
+// non pode deixar o recorrido apuntando a un fantasma.
+ok('⚠️ borrar o dono desasigna o recorrido, non o borra',
+  (() => { const X = borrarElemento(RC, rcActor.id); return X.recorridos.length === 0; })());
+
+// ── Reordenar momentos ────────────────────────────────────────────
+// ⚠️ A secuencia non a define a orde do array: defínena as
+// TRANSICIÓNS. Reordenar o array sen tocalas deixa a lista noutra orde
+// e a reprodución exactamente igual — o peor resultado posible, porque
+// parece que funcionou.
+import { moverMomento, reordenarMomentos, mudarMomento } from '/home/claude/impro/impro/src/plano/modelo.js';
+
+let OR = planoBaleiro();
+OR = novoMomento(OR); OR = novoMomento(OR); OR = novoMomento(OR);
+const [o1, o2, o3, o4] = OR.momentos.map((m) => m.id);
+// Marcamos cada oco para poder ver onde acaban os axustes.
+OR = { ...OR, transicions: secuencia(OR).slice(0, 3).map((m, i) => {
+  const t = OR.transicions.find((x) => x.de === m.id);
+  return { ...t, duracion: (i + 1) * 1.0 };
+}) };
+ok('catro momentos en cadea', secuencia(OR).map((m) => m.id).join() === [o1, o2, o3, o4].join());
+
+const MOV = moverMomento(OR, o3, -1);
+ok('mover o 3 cara atrás cambia a orde',
+  secuencia(MOV).map((m) => m.id).join() === [o1, o3, o2, o4].join(),
+  secuencia(MOV).map((m) => OR.momentos.findIndex((x) => x.id === m.id) + 1).join());
+// ⚠️ E o array ten que quedar igual que a cadea, ou a lista da
+// interface amosaría unha orde e a reprodución outra.
+ok('⚠️ e o array queda igual que a cadea',
+  MOV.momentos.map((m) => m.id).join() === secuencia(MOV).map((m) => m.id).join());
+ok('non se perde ningún momento', MOV.momentos.length === 4);
+ok('nin queda ningunha transición orfa',
+  MOV.transicions.every((t) => momentoPorId(MOV, t.de) && momentoPorId(MOV, t.a)));
+ok('e segue habendo exactamente tres saltos', MOV.transicions.length === 3);
+
+// ⚠️ Os axustes quedan NO OCO, non coa parella: o primeiro salto segue
+// sendo o primeiro salto.
+ok('⚠️ as duracións quédanse no oco, non co par de momentos',
+  secuencia(MOV).slice(0, 3).map((m) => MOV.transicions.find((t) => t.de === m.id).duracion).join() === '1,2,3',
+  secuencia(MOV).slice(0, 3).map((m) => MOV.transicions.find((t) => t.de === m.id).duracion).join());
+
+ok('mover o primeiro cara atrás non fai nada', moverMomento(OR, o1, -1).momentos[0].id === o1);
+ok('nin o último cara adiante', moverMomento(OR, o4, 1).momentos[3].id === o4);
+ok('mover algo inexistente non peta', moverMomento(OR, 'nada', 1).momentos.length === 4);
+
+// ⚠️ Un momento que non veña na orde pedida non se pode perder.
+const PARCIAL = reordenarMomentos(OR, [o4, o1]);
+ok('⚠️ os que non se nomean van ao final, non desaparecen',
+  PARCIAL.momentos.length === 4 && PARCIAL.momentos[0].id === o4, PARCIAL.momentos.length);
+ok('reordenar cunha lista baleira non baleira o plano', reordenarMomentos(OR, []).momentos.length === 4);
+ok('nin con ids inventados', reordenarMomentos(OR, ['x', 'y']).momentos.length === 4);
+
+// Nomear e durar
+const NOM = mudarMomento(OR, o2, { nome: 'Entrada de Bea', duracion: 3 });
+ok('renomear un momento', momentoPorId(NOM, o2).nome === 'Entrada de Bea');
+ok('e poñerlle duración', momentoPorId(NOM, o2).duracion === 3);
+ok('non toca os demais', momentoPorId(NOM, o1).nome === '');
+ok('unha duración negativa non se acepta', momentoPorId(mudarMomento(OR, o2, { duracion: -5 }), o2).duracion === null);
 
 console.log(f ? `\n${f} FALLOS` : '\n✓ Todos os casos do modelo pasan');
 process.exit(f ? 1 : 0);

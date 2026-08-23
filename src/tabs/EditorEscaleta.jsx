@@ -276,7 +276,7 @@ export function EditorEscaleta({ grupoActivo }) {
                 <input value={i.minutos} inputMode="numeric"
                   onChange={(e) => editar((a) => editarItem(a, b.id, i.id, { minutos: Number(e.target.value) || 0 }))}
                   aria-label={'Minutos de ' + i.nome}
-                  style={{ ...S.input, width: 60, minHeight: 34, textAlign: 'center', fontSize: '14px' }} />
+                  style={{ ...S.input, width: 64, minHeight: 38, textAlign: 'center', fontSize: '16px' }} />
                 <Mini T={T} label="Subir" onClick={() => editar((a) => moverItem(a, b.id, i.id, -1))}>▲</Mini>
                 <Mini T={T} label="Baixar" onClick={() => editar((a) => moverItem(a, b.id, i.id, 1))}>▼</Mini>
                 <Mini T={T} label={'Quitar ' + i.nome} cor={T.danger}
