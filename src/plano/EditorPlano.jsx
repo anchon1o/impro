@@ -23,6 +23,11 @@ import * as exp from './exportar.js';
 import { VistaPlanta } from './VistaPlanta.jsx';
 import { VistaPublico } from './VistaPublico.jsx';
 import { Tarxeta } from './Tarxeta.jsx';
+import { ListaCanles } from './ListaCanles.jsx';
+import {
+  camposDe, normalizarMeta, seguinteCanle, listaDeCanles,
+  NOMES_SUBCAPA, listaComoTexto, resumoTecnico,
+} from './tecnico.js';
 import { nomesSimbolos, SIMBOLOS } from './iconosPlano.jsx';
 import { IconaPlano } from './iconosUI.jsx';
 import * as H from './historial.js';
@@ -126,6 +131,9 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   const [ferramenta, setFerramenta] = useState('mover');
   const [selRec, setSelRec] = useState(null);
   const [editandoIcona, setEditandoIcona] = useState(false);
+  // ⚠️ Filtro de subcapa: estado da interface. Un plano non se garda
+  // «vendo só o son».
+  const [subcapa, setSubcapa] = useState(null);
   const [simbolos, setSimbolos] = useState(() => listarSimbolos());
   // ⚠️ A reprodución é estado da INTERFACE: un plano non se garda «a
   // medio reproducir». `colocacions` só existe mentres se toca.
@@ -170,6 +178,8 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   };
   const caixa = caixaEscenario({ x: 0, y: 0, ...dispo }, plano.escenario);
 
+  const resumoTec = resumoTecnico(plano);
+
   // ── Ferramentas ──────────────────────────────────────────────────
   const engadirActor = () => {
     const el = novoElemento('actor', {
@@ -183,9 +193,12 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
 
   const engadirSimbolo = (nome) => {
     const esTec = capa === 'tecnico';
+    const sc = SIMBOLOS[nome]?.subcapa || 'audio';
     const el = novoElemento(esTec ? 'tecnico' : 'obxecto', {
       simbolo: nome, cor: esTec ? 'info' : 'muted',
-      ...(esTec ? { subcapa: SIMBOLOS[nome]?.subcapa || 'audio' } : {}),
+      // ⚠️ Un micro sen canle é traballo por facer que despois hai que
+      // lembrar. Ponse o primeiro libre ao crealo; cámbiase se non vale.
+      ...(esTec ? { subcapa: sc, meta: sc === 'audio' ? { canle: seguinteCanle(plano) } : {} } : {}),
     });
     let seguinte = engadirElemento(plano, el, momentoId);
     seguinte = establecerColocacion(seguinte, momentoId, el.id, { x: 0.5, y: 0.58 });
@@ -344,7 +357,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       const blob = formato === 'svg' ? exp.svgABlob(cadea) : await exp.svgAPng(cadea, 2000);
       const nome = exp.nomeFicheiro(
         plano.nome, formato,
-        expQue === 'tarxeta' ? 'tarxeta' : (vista === 'publico' ? 'publico' : null),
+        expQue === 'tarxeta' ? 'tarxeta' : expQue === 'lista' ? 'canles' : (vista === 'publico' ? 'publico' : null),
       );
       const r = await exp.compartirOuDescargar(blob, nome, plano.nome);
       setExpEstado(r.via === 'cancelado' ? null : (r.ok ? 'feito' : 'erro'));
@@ -353,9 +366,9 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
     }
   };
 
-  const VistaExp = expQue === 'tarxeta'
-    ? Tarxeta
-    : (vista === 'publico' ? VistaPublico : VistaPlanta);
+  const VistaExp = expQue === 'tarxeta' ? Tarxeta
+    : expQue === 'lista' ? ListaCanles
+      : (vista === 'publico' ? VistaPublico : VistaPlanta);
   const panelExportar = expAberto && (
     <div style={{ ...S.panel, padding: '0.75rem', display: 'grid', gap: '0.6rem' }}>
       <div>
@@ -363,6 +376,12 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
           <Boton T={T} activo={expQue === 'vista'} onClick={() => setExpQue('vista')} etiqueta="Vista actual" />
           <Boton T={T} activo={expQue === 'tarxeta'} onClick={() => setExpQue('tarxeta')} etiqueta="Tarxeta" />
+          {/* ⚠️ A lista de canles só no modo técnico: no escénico non
+              hai nada que listar e sería unha opción que dá un folio
+              baleiro. */}
+          {capa === 'tecnico' && (
+            <Boton T={T} activo={expQue === 'lista'} onClick={() => setExpQue('lista')} etiqueta="Lista de canles" />
+          )}
         </div>
       </div>
       {/* ⚠️ O campo aparece SÓ coa tarxeta escollida, e é onde se
@@ -387,6 +406,22 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           ))}
         </div>
       </div>
+      {/* ⚠️ Non todo o mundo abre un PNG nun teatro: moitas salas piden
+          o input list no corpo do correo. */}
+      {expQue === 'lista' && (
+        <Boton
+          T={T} etiqueta={expEstado === 'copiado' ? 'Copiado' : 'Copiar como texto'}
+          activo={expEstado === 'copiado'} cor={T.ok}
+          onClick={async () => {
+            const txt = listaComoTexto(plano);
+            if (!txt) { setExpEstado('erro'); return; }
+            try {
+              await navigator.clipboard.writeText(txt);
+              setExpEstado('copiado');
+            } catch { setExpEstado('erro'); }
+          }}
+        />
+      )}
       <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
         <Boton T={T} cor={T.accent} onClick={() => exportar('png')} title="Exportar PNG">🖼 PNG</Boton>
         <Boton T={T} cor={T.info} onClick={() => exportar('svg')} title="Exportar SVG">◇ SVG</Boton>
@@ -446,6 +481,23 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         )}
         <option value="__novo">＋ Debuxar un símbolo…</option>
       </select>
+      {/* ⚠️ Só no modo técnico, e só cando hai máis dunha subcapa con
+          algo: un filtro que non filtra nada é un control que estorba. */}
+      {capa === 'tecnico' && resumoTec.porSubcapa.length > 1 && (
+        <select
+          value={subcapa || ''}
+          onChange={(e) => setSubcapa(e.target.value || null)}
+          style={{
+            ...S.input, minHeight: 40, fontSize: '16px', padding: '0 0.4rem',
+            borderRadius: 10, background: T.bg3, color: T.text2,
+            width: v.esMovil ? 108 : railAncho - 4,
+          }}
+          title="Ver só unha capa"
+        >
+          <option value="">Todo</option>
+          {resumoTec.porSubcapa.map((x) => <option key={x.subcapa} value={x.subcapa}>{x.nome} ({x.n})</option>)}
+        </select>
+      )}
       <Boton T={T} onClick={() => setFerramenta('mover')} activo={ferramenta === 'mover'} title="Mover" icona="mover" />
       <Boton T={T} onClick={() => setFerramenta('debuxar')} activo={ferramenta === 'debuxar'} cor={T.ok} title="Debuxar recorrido" icona="lapis" />
       <Boton T={T} onClick={alternarReixa} activo={plano.escenario.reixa.visible} title="Reixa" icona="reixa" />
@@ -765,6 +817,63 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         );
       })()}
 
+      {/* ── Metadatos técnicos ──────────────────────────────────────
+          ⚠️ O que se manda a unha sala non é o debuxo: é a lista. E a
+          lista só se pode xerar se isto son campos e non un cadro de
+          notas libre, onde cada un escribiría «SM58», «sm 58» ou
+          «dinámico Shure». */}
+      {elSel.capa === 'tecnico' && (
+        <div style={{ display: 'grid', gap: '0.45rem' }}>
+          <p style={{ ...S.ptitle(T.info), margin: 0 }}>{NOMES_SUBCAPA[elSel.subcapa] || 'Técnico'}</p>
+          {camposDe(elSel.subcapa).map((c) => {
+            const val = (elSel.meta || {})[c.clave];
+            const poñer = (v) => mudarElemento({ meta: normalizarMeta(elSel.subcapa, { ...elSel.meta, [c.clave]: v }) });
+            if (c.tipo === 'bool') {
+              return (
+                <Boton key={c.clave} T={T} activo={!!val} cor={T.warn} etiqueta={c.etiqueta}
+                  onClick={() => poñer(!val)}
+                />
+              );
+            }
+            if (c.tipo === 'escolla') {
+              return (
+                <select
+                  key={c.clave} value={val || c.opcions[0]}
+                  onChange={(e) => poñer(e.target.value)}
+                  style={{ ...S.input, fontSize: '16px' }}
+                >
+                  {c.opcions.map((o) => <option key={o} value={o}>{(c.nomes || {})[o] || o}</option>)}
+                </select>
+              );
+            }
+            return (
+              <label key={c.clave} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: T.text3 }}>
+                <span style={{ minWidth: 62 }}>{c.etiqueta}</span>
+                <input
+                  value={val === undefined ? '' : val}
+                  inputMode={c.tipo === 'numero' ? 'numeric' : undefined}
+                  placeholder={c.tipo === 'numero' ? '—' : ''}
+                  onChange={(e) => poñer(c.tipo === 'numero'
+                    ? (e.target.value.trim() === '' ? undefined : e.target.value)
+                    : e.target.value)}
+                  style={{ ...S.input, flex: 1, minWidth: 0 }}
+                />
+              </label>
+            );
+          })}
+          {/* ⚠️ O aviso de canle repetido vai NO ELEMENTO, non só na
+              lista exportada: aquí é onde se pode arranxar. */}
+          {(() => {
+            const fi = listaDeCanles(plano).filas.find((x) => x.id === elSel.id);
+            return fi && fi.duplicado ? (
+              <p style={{ color: T.danger, fontSize: '0.74rem', margin: 0 }}>
+                O canle {fi.canle} está repetido.
+              </p>
+            ) : null;
+          })()}
+        </div>
+      )}
+
       {elSel.tipo !== 'actor' && (
         <div>
           <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Xiro</p>
@@ -826,7 +935,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
     >
       <VistaPlanta
         plano={plano} momentoId={momentoId} paleta={paleta} capa={capa}
-        seleccion={tocando ? null : sel} idp="v" refTrazo={refTrazo}
+        seleccion={tocando ? null : sel} idp="v" refTrazo={refTrazo} subcapa={subcapa}
         seleccionRecorrido={tocando ? null : selRec}
         colocacions={colocacions} refsAnim={refsAnim}
         onPointerDownElemento={baixarElemento}

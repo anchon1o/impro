@@ -249,6 +249,8 @@ export function VistaPlanta({
   // recolle os nodos para poder escribirlles o `transform` directo, sen
   // pasar por React.
   colocacions = null, refsAnim = null,
+  // Filtro de subcapa técnica. Null = todo.
+  subcapa = null,
   // ⚠️ Para poder incrustar esta vista dentro doutro SVG (a tarxeta de
   // apuntes). Un `<svg>` anidado con `width="100%"` resólvese contra o
   // lenzo de fóra, non contra o oco que se lle dá: sen isto, as catro
@@ -267,7 +269,12 @@ export function VistaPlanta({
   // axuda a colocar —un micro colócase respecto de onde está a xente—
   // pero non pode competir coa que estás a editar nin recoller toques.
   const outra = capa === 'escenico' ? 'tecnico' : 'escenico';
-  const daCapa = elementosDaCapa(plano, capa);
+  // ⚠️ O filtro agocha, pero NON desactiva: un elemento que non se ve
+  // segue existindo no documento e segue na lista de canles. Se
+  // filtrar borrase, alguén perdería medio rider por ter posto un
+  // filtro e esquecelo.
+  const daCapa = elementosDaCapa(plano, capa)
+    .filter((el) => !subcapa || capa !== 'tecnico' || el.subcapa === subcapa);
   const daOutra = verOutraCapa ? elementosDaCapa(plano, outra) : [];
 
   const pinta = (el, interactivo) => {
