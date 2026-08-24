@@ -4,12 +4,14 @@
 // ============================================================
 
 import { useState } from 'react';
-import { useLang, useTheme, CAT_ICONS, ls, mkS, LANGS } from '../core.jsx';
+import { useLang, useTheme, CAT_ICONS, ls, mkS, LANGS, t } from '../core.jsx';
 import { SelectorTemas } from './SelectorTemas.jsx';
+import { Bandeira } from '../bandeiras.jsx';
 import { SelectorIconos } from './SelectorIconos.jsx';
 
 export function TabAjustes(){
-  const {T}=useTheme();const S=mkS(T);
+  const {T}=useTheme();
+  const {lang}=useLang()||{};const S=mkS(T);
   const [msg,setMsg]=useState("");
   const [stats,setStats]=useState(()=>ls.get("impro_stats",{cats:{},dins:{},total:0,mins:0}));
   const [view,setView]=useState("tema");
@@ -51,18 +53,18 @@ export function TabAjustes(){
         ))}
       </div>
       {(stats.total||0)===0&&<div style={{...S.panel,textAlign:"center",padding:"2rem",color:T.text4}}><p style={{fontSize:"1.5rem",margin:"0 0 0.5rem"}}>📊</p><p style={{margin:0}}>Xera estímulos e usa dinámicas para ver estatísticas aquí.</p></div>}
-      {topCats.length>0&&<><p style={S.ptitle(T.accent)}>Categorías máis xeradas</p><div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"1.25rem"}}>
+      {topCats.length>0&&<><p style={S.ptitle(T.accent)}>{t(lang,"axustes.catsMaisXeradas")}</p><div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"1.25rem"}}>
         {topCats.map(([cat,n])=>(<div key={cat} style={{display:"flex",alignItems:"center",gap:"0.65rem"}}><span style={{color:T.text2,fontSize:"0.8rem",width:90,flexShrink:0}}>{CAT_ICONS[cat]||"◆"} {cat}</span><div style={{flex:1,height:8,background:T.bg3,borderRadius:4,overflow:"hidden"}}><div style={{height:"100%",width:`${(n/maxCat)*100}%`,background:T.accent,borderRadius:4,transition:"width 0.5s"}}/></div><span style={{color:T.accent,fontWeight:700,fontSize:"0.8rem",width:22,textAlign:"right",flexShrink:0}}>{n}</span></div>))}
       </div></>}
-      {topDins.length>0&&<><p style={S.ptitle(T.warn)}>Dinámicas máis usadas (Reto)</p><div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"1rem"}}>
+      {topDins.length>0&&<><p style={S.ptitle(T.warn)}>{t(lang,"axustes.dinsMaisUsadas")}</p><div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"1rem"}}>
         {topDins.map(([din,n])=>(<div key={din} style={{display:"flex",alignItems:"center",gap:"0.65rem"}}><span style={{color:T.text2,fontSize:"0.8rem",flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{din}</span><div style={{width:80,height:8,background:T.bg3,borderRadius:4,overflow:"hidden",flexShrink:0}}><div style={{height:"100%",width:`${(n/maxDin)*100}%`,background:T.warn,borderRadius:4}}/></div><span style={{color:T.warn,fontWeight:700,fontSize:"0.8rem",width:22,textAlign:"right",flexShrink:0}}>{n}</span></div>))}
       </div></>}
-      {(stats.total||0)>0&&<button onClick={resetStats} style={{...S.btn(T.bg3,T.text4),fontSize:"0.75rem"}}>↺ Borrar estatísticas</button>}
+      {(stats.total||0)>0&&<button onClick={resetStats} style={{...S.btn(T.bg3,T.text4),fontSize:"0.75rem"}}>{t(lang,"axustes.borrarEstatisticas")}</button>}
     </div>}
     {view==="idioma"&&<TabIdioma/>}
     {view==="backup"&&<div>
-      <div style={{...S.panel,marginBottom:"0.75rem",border:`1.5px solid ${T.ok}33`}}><p style={S.ptitle(T.ok)}>Exportar</p><p style={{color:T.text2,fontSize:"0.85rem",lineHeight:1.6,marginBottom:"0.85rem"}}>Descarga un JSON con todos os teus datos: sesións, grupos, dinámicas, ideas, favoritos, playlists e estatísticas.</p><button onClick={exportAll} style={{...S.btn(T.ok,"#000"),width:"100%"}}>⬇ Exportar todo (.json)</button></div>
-      <div style={{...S.panel,marginBottom:"0.75rem",border:`1.5px solid ${T.info}33`}}><p style={S.ptitle(T.info)}>Importar</p><p style={{color:T.text2,fontSize:"0.85rem",lineHeight:1.6,marginBottom:"0.85rem"}}>Carga un ficheiro exportado anteriormente. Recarga a páxina tras importar.</p><label style={{...S.btn(T.info,"#000"),display:"block",textAlign:"center",cursor:"pointer",width:"100%",boxSizing:"border-box"}}>⬆ Importar .json<input type="file" accept=".json" onChange={importAll} style={{display:"none"}}/></label></div>
+      <div style={{...S.panel,marginBottom:"0.75rem",border:`1.5px solid ${T.ok}33`}}><p style={S.ptitle(T.ok)}>{t(lang,"axustes.exportar")}</p><p style={{color:T.text2,fontSize:"0.85rem",lineHeight:1.6,marginBottom:"0.85rem"}}>Descarga un JSON con todos os teus datos: sesións, grupos, dinámicas, ideas, favoritos, playlists e estatísticas.</p><button onClick={exportAll} style={{...S.btn(T.ok,"#000"),width:"100%"}}>{t(lang,"axustes.exportarTodo")}</button></div>
+      <div style={{...S.panel,marginBottom:"0.75rem",border:`1.5px solid ${T.info}33`}}><p style={S.ptitle(T.info)}>{t(lang,"axustes.importar")}</p><p style={{color:T.text2,fontSize:"0.85rem",lineHeight:1.6,marginBottom:"0.85rem"}}>Carga un ficheiro exportado anteriormente. Recarga a páxina tras importar.</p><label style={{...S.btn(T.info,"#000"),display:"block",textAlign:"center",cursor:"pointer",width:"100%",boxSizing:"border-box"}}>{t(lang,"axustes.importarJson")}<input type="file" accept=".json" onChange={importAll} style={{display:"none"}}/></label></div>
       {msg&&<div style={{...S.panel,background:msg.startsWith("✓")?T.ok+"1F":T.danger+"1F",border:`1px solid ${msg.startsWith("✓")?T.ok+"44":T.danger+"44"}`,color:msg.startsWith("✓")?T.ok:T.danger,fontSize:"0.85rem",marginBottom:"0.75rem"}}>{msg}</div>}
 
     </div>}
@@ -81,7 +83,7 @@ export function TabIdioma(){
   const {lang,setLang}=useLang();
 
   return(<div>
-    <p style={S.ptitle(T.accent)}>Idioma da interface</p>
+    <p style={S.ptitle(T.accent)}>{t(lang,"axustes.idioma")}</p>
     <p style={{...S.caption,marginBottom:"0.9rem"}}>
       Os idiomas marcados como «só contido» aínda non teñen a interface
       traducida: verás os menús en castelán, pero os estímulos si na lingua
@@ -98,9 +100,9 @@ export function TabIdioma(){
           borderRadius:10,padding:"0.7rem 0.8rem",cursor:"pointer",
           color:lang===L.id?T.accent:T.text2,fontSize:"0.86rem",
           fontFamily:"inherit",textAlign:"left",minHeight:38}}>
-          <span style={{fontFamily:"monospace",fontWeight:700,fontSize:"0.72rem",opacity:0.7,width:22}}>{L.id.toUpperCase()}</span>
+          <Bandeira id={L.id} size={24}/>
           <span style={{flex:1}}>{L.nativo}</span>
-          {!L.uiCompleta&&<span style={{fontSize:"0.68rem",color:T.text4}}>só contido</span>}
+          {!L.uiCompleta&&<span style={{fontSize:"0.68rem",color:T.text4}}>{t(lang,"axustes.soContido")}</span>}
           {lang===L.id&&<span style={{color:T.accent}}>✓</span>}
         </button>))}
     </div>

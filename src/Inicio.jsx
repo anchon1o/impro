@@ -52,6 +52,30 @@ export const DESCS={
       manual:"How every part of the app works.",
       ajustes:"Language, theme and preferences.",
       admin:"Users, prompts, exercises and statistics."},
+  pt:{
+      generar:"Estímulos por categoria, cenas, desafios com exercício e modelos teus.",
+      plano:"Desenha o palco: quem está onde, para onde olha e como se move.",
+      guia:"Biblioteca de exercícios com passos, objetivo e variantes.",
+      sesiones:"Alinhamentos por estrutura, para ensaio ou espetáculo.",
+      sonido:"Mesa de som tátil para o direto, com camadas e cenas.",
+      grupos:"O grupo ativo filtra alinhamentos, mesas e cenas.",
+      qr:"Abre uma sala e recolhe propostas do público em direto.",
+      universo:"Diretório colaborativo de grupos, escolas e pessoas.",
+      axenda:"Cursos, oficinas e espetáculos. Sugere os teus.",
+      manual:"Como funciona cada parte da aplicação.",
+      ajustes:"Tema, ícones, idioma, cópia de segurança e estatísticas."},
+  it:{
+      generar:"Stimoli per categoria, scene, sfide con esercizio e modelli tuoi.",
+      plano:"Disegna il palco: chi sta dove, dove guarda e come si muove.",
+      guia:"Libreria di esercizi con passi, obiettivo e varianti.",
+      sesiones:"Scalette per struttura, per le prove o per lo spettacolo.",
+      sonido:"Mixer tattile per il dal vivo, con livelli e scene.",
+      grupos:"Il gruppo attivo filtra scalette, mixer e scene.",
+      qr:"Apri una sala e raccogli proposte dal pubblico in diretta.",
+      universo:"Elenco collaborativo di gruppi, scuole e persone.",
+      axenda:"Corsi, laboratori e spettacoli. Proponi i tuoi.",
+      manual:"Come funziona ogni parte dell’applicazione.",
+      ajustes:"Tema, icone, lingua, backup e statistiche."},
 };
 
 // Sen emojis: cada área ten un icono do set, e a cor sae do tema.

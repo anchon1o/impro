@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useCallback } from 'react';
-import { useTheme, mkS, useAuth, UID } from '../core.jsx';
+import { useTheme, mkS, useAuth, UID, useLang, t} from '../core.jsx';
 import {
   getRecursos, gardarLoteRecursos, borrarRecurso,
   validarRecurso, analizarPegado, nomeDesdeUrl,
@@ -48,6 +48,7 @@ export function AdminSonidos({ T: Tp, S: Sp }) {
   const tema = useTheme();
   const T = Tp || tema.T;
   const S = Sp || mkS(T);
+  const {lang}=useLang()||{};
   const { perfil } = useAuth();
   const [filas, setFilas] = useState([]);
   const [orixinais, setOrixinais] = useState({});
@@ -148,7 +149,7 @@ export function AdminSonidos({ T: Tp, S: Sp }) {
     if (r.ok) cargar(); else setMsg('Non se puido borrar: ' + r.erro);
   };
 
-  if (cargando) return <p style={{ ...S.t.caption, color: T.text4 }}>Cargando sons…</p>;
+  if (cargando) return <p style={{ ...S.t.caption, color: T.text4 }}>{t(lang,"son.cargandoSons")}</p>;
 
   return (
     <div>
@@ -208,7 +209,7 @@ export function AdminSonidos({ T: Tp, S: Sp }) {
           borderRadius: 12, padding: '0.75rem', marginBottom: '0.7rem',
         }}>
           {!denuncias.length && (
-            <p style={{ ...S.t.caption, color: T.text4, margin: 0 }}>Sen denuncias.</p>
+            <p style={{ ...S.t.caption, color: T.text4, margin: 0 }}>{t(lang,"son.senDenuncias")}</p>
           )}
           {denuncias.map((d) => (
             <div key={d.id} style={{

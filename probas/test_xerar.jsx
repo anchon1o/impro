@@ -163,5 +163,48 @@ globalThis.fetch = fetchAntes;
 globalThis.__fetchFallar.length = 0;
 localStorage.clear();
 
+// ── I02 · Xerar nos cinco idiomas ─────────────────────────────────
+// ⚠️ Que siga igual en galego non proba nada: a proba é que CAMBIE. E
+// aquí hai o caso máis delicado de todos, a frase narrativa —«Un/a X en
+// Y que sente Z mentres W»—, que se constrúe concatenando anacos. Se un
+// anaco queda a fío, a frase sae medio traducida e ninguén o ve ata
+// que a le enteira noutro idioma.
+const marcoLang = (h, lang) => (
+  <ThemeCtx.Provider value={{T,dark:true,toggle(){},tema:TEMAS[0],setTema(){},setDark(){}}}>
+    <AuthCtx.Provider value={{logueado:false,user:null,pedirLogin(){},esAdmin:false}}>
+      <LangCtx.Provider value={{lang,setLang(){}}}>
+        <EstimulosProvider>{h}</EstimulosProvider>
+      </LangCtx.Provider>
+    </AuthCtx.Provider>
+  </ThemeCtx.Provider>
+);
+
+for (const [lang, mostra] of [['en','Random'],['pt','Ao acaso'],['it','A caso'],['es','Al azar'],['gl','Ao chou']]) {
+  let rl = null;
+  window.innerWidth=1024; window.innerHeight=768;
+  // eslint-disable-next-line no-await-in-loop
+  await act(async()=>{ rl=TestRenderer.create(marcoLang(<TabGenerar onStimulus={()=>{}}/>, lang)); });
+  // eslint-disable-next-line no-await-in-loop
+  await cadro();
+  ok(`⚠️ en «${lang}» Xerar está en «${lang}»`, texto(rl.toJSON()).includes(mostra), mostra);
+  // eslint-disable-next-line no-await-in-loop
+  await act(async()=>{ rl.unmount(); });
+}
+
+// A frase narrativa: comprobamos que os conectores se traducen.
+let rn = null;
+await act(async()=>{ rn=TestRenderer.create(marcoLang(<TabGenerar onStimulus={()=>{}}/>, 'en')); });
+await cadro();
+const bEscena = botons(rn.toJSON()).find(b=>texto(b).includes('Scene'));
+ok('⚠️ o modo escena tamén está traducido', !!bEscena);
+await act(async()=>{ bEscena.props.onClick(); });
+await cadro();
+const txtN = texto(rn.toJSON());
+ok('⚠️ e non queda ningún conector castelán solto na pantalla',
+  !/ que siente | mientras | Confesión/.test(txtN), txtN.slice(0,80));
+ok('nin ningunha clave crúa á vista', !/xerar\.[a-zA-Z]/.test(txtN),
+  (txtN.match(/xerar\.[a-zA-Z]+/g)||[]).join(' '));
+await act(async()=>{ rn.unmount(); });
+
 console.log(f?`\n${f} FALLOS`:'\n✓ Os casos de Xerar pasan');
 process.exit(f?1:0);

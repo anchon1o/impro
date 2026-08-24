@@ -17,6 +17,7 @@ import {
 import { saveDinamica, saveGrupo, saveSesion } from './db.js';
 import { invalidarCache } from './estimulos.js';
 import { supabaseConfigured } from './supabase.js';
+import { Bandeira } from './bandeiras.jsx';
 
 import { TabGenerar } from './tabs/TabGenerar.jsx';
 import { TabSesiones } from './tabs/TabSesiones.jsx';
@@ -181,13 +182,13 @@ function AppInner({perfil,publico}={}){
           <div style={{display:"flex",gap:"0.4rem",alignItems:"center",flexShrink:0}}>
             {!esMovil&&<div style={{position:"relative"}}>
               <button onClick={()=>setLangAberto(v=>!v)} title="Idioma" style={{background:"none",border:"none",borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.78rem",color:T.text3,fontFamily:"inherit",display:"flex",alignItems:"center",gap:"0.25rem"}}>
-                <Icona nome="idioma" size={17}/><span style={{fontWeight:700,fontSize:"0.7rem"}}>{lang.toUpperCase()}</span>
+                <Bandeira id={lang} size={20}/>
               </button>
               {langAberto&&<>
                 <div onClick={()=>setLangAberto(false)} style={{position:"fixed",inset:0,zIndex:150}}/>
                 <div style={{position:"absolute",right:0,top:"calc(100% + 6px)",zIndex:151,background:T.bg2,border:`1px solid ${T.border}`,borderRadius:10,padding:"0.3rem",minWidth:170,boxShadow:"0 8px 24px rgba(0,0,0,0.35)"}}>
                   {LANGS.map(L=><button key={L.id} onClick={()=>{setLang(L.id);setLangAberto(false);}} style={{display:"flex",alignItems:"center",gap:"0.5rem",width:"100%",background:lang===L.id?T.accent+"22":"none",border:"none",borderRadius:7,padding:"0.45rem 0.55rem",cursor:"pointer",color:lang===L.id?T.accent:T.text2,fontSize:"0.8rem",fontFamily:"inherit",textAlign:"left"}}>
-                    <span style={{fontFamily:"monospace",fontWeight:700,fontSize:"0.68rem",opacity:0.7,width:18}}>{L.id.toUpperCase()}</span>
+                    <Bandeira id={L.id} size={20}/>
                     <span style={{flex:1}}>{L.nativo}</span>
                     {!L.uiCompleta&&<span style={{fontSize:"0.6rem",color:T.text4,whiteSpace:"nowrap"}}>só contido</span>}
                   </button>)}
@@ -227,7 +228,7 @@ function AppInner({perfil,publico}={}){
               </button>
               {langAberto&&<div style={{marginTop:"0.35rem",display:"flex",flexDirection:"column",gap:"0.2rem"}}>
                 {LANGS.map(L=><button key={L.id} onClick={()=>{setLang(L.id);setLangAberto(false);}} style={{display:"flex",alignItems:"center",gap:"0.5rem",background:lang===L.id?T.accent+"22":T.bg2,border:`1px solid ${lang===L.id?T.accent:T.border}`,borderRadius:7,padding:"0.5rem 0.55rem",cursor:"pointer",color:lang===L.id?T.accent:T.text2,fontSize:"0.78rem",fontFamily:"inherit",textAlign:"left",minHeight:38}}>
-                  <span style={{fontFamily:"monospace",fontWeight:700,fontSize:"0.68rem",opacity:0.7,width:18}}>{L.id.toUpperCase()}</span>
+                  <Bandeira id={L.id} size={20}/>
                   <span style={{flex:1}}>{L.nativo}</span>
                   {!L.uiCompleta&&<span style={{fontSize:"0.6rem",color:T.text4}}>só contido</span>}
                 </button>)}

@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { useTheme, mkS, useViewport } from '../core.jsx';
+import { useTheme, mkS, useViewport, useLang, t} from '../core.jsx';
 import { useMotor, useWakeLock, useReloxo } from './useMotor.js';
 
 import { cargarMesa, gardarMesa } from './mesa.js';
@@ -42,6 +42,7 @@ export function Sonido({
 }) {
   const { T } = useTheme();
   const S = mkS(T);
+  const {lang}=useLang()||{};
   const vp = useViewport();
   const m = useMotor();
 
@@ -205,7 +206,7 @@ export function Sonido({
         minHeight: '55vh', gap: '0.8rem',
       }}>
         <div style={{ fontSize: '2.5rem' }}>🎛</div>
-        <h1 style={{ ...S.h2, margin: 0 }}>Preparar a mesa</h1>
+        <h1 style={{ ...S.h2, margin: 0 }}>{t(lang,"son.prepararMesa")}</h1>
         <p style={{ ...S.body, maxWidth: '38ch' }}>
           O navegador precisa un toque teu antes de deixar soar nada.
           Faino agora e non ao empezar a función.
@@ -254,7 +255,7 @@ export function Sonido({
         ? <button onClick={m.recuperar} style={S.btn(T.danger)}>
             {m.recuperando ? 'Recuperando…' : 'Recuperar son'}
           </button>
-        : <button onClick={m.descartarAviso} style={S.btn(T.bg4, T.text)}>Entendido</button>}
+        : <button onClick={m.descartarAviso} style={S.btn(T.bg4, T.text)}>{t(lang,"son.entendido")}</button>}
     </div>
   );
 
@@ -273,7 +274,7 @@ export function Sonido({
           todo de golpe sen tocar cada bus. Vai na barra, ao lado do
           STOP, que é onde se busca cando algo vai mal. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
-        <span style={{ ...S.t.label, color: T.text3, letterSpacing: '0.08em' }}>MASTER</span>
+        <span style={{ ...S.t.label, color: T.text3, letterSpacing: '0.08em' }}>{t(lang,"son.master")}</span>
         <input type="range" min="0" max="1" step="0.02"
           value={m.volBus.master ?? 0.8}
           onChange={(e) => m.volumeBus('master', parseFloat(e.target.value))}
@@ -316,7 +317,7 @@ export function Sonido({
       )}
 
       <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-        <span style={{ ...S.t.caption, color: T.text4 }}>Fade</span>
+        <span style={{ ...S.t.caption, color: T.text4 }}>{t(lang,"son.fade")}</span>
         {[2, 5, 10].map((s) => (
           <button key={s} onClick={() => setSegFade(s)}
             aria-pressed={segFade === s}
@@ -448,7 +449,7 @@ export function Sonido({
             onAccion={accionContador} compacto={!dobreColumna} />
         ))}
         {!contadores.length && (
-          <p style={{ ...S.t.caption, color: T.text4, margin: 0 }}>Sen contadores.</p>
+          <p style={{ ...S.t.caption, color: T.text4, margin: 0 }}>{t(lang,"son.senContadores")}</p>
         )}
 
         {mostrarEngadir && !modoFuncion && (
@@ -458,14 +459,14 @@ export function Sonido({
             borderTopStyle: 'solid', borderTopWidth: 1, borderTopColor: T.border,
           }}>
             <input value={novaEtiqueta} onChange={(e) => setNovaEtiqueta(e.target.value)}
-              placeholder="Etiqueta" aria-label="Etiqueta do contador"
+              placeholder={t(lang,"son.etiqueta")} aria-label="Etiqueta do contador"
               style={{ ...S.input, flex: '2 1 130px', width: 'auto' }} />
             <select value={novoTipo} onChange={(e) => setNovoTipo(e.target.value)}
               aria-label="Tipo de contador"
               style={{ ...S.input, flex: '1 1 110px', width: 'auto' }}>
-              <option value="crono">Cronómetro</option>
-              <option value="atras">Conta atrás</option>
-              <option value="reloxo">Reloxo</option>
+              <option value="crono">{t(lang,"son.cronometro")}</option>
+              <option value="atras">{t(lang,"son.contaAtras")}</option>
+              <option value="reloxo">{t(lang,"son.reloxo")}</option>
             </select>
             {novoTipo === 'atras' && (
               <input value={novosMin} onChange={(e) => setNovosMin(e.target.value)}
@@ -484,7 +485,7 @@ export function Sonido({
                   }} />
               ))}
             </div>
-            <button onClick={engadirContador} style={S.btn(T.accent)}>Engadir</button>
+            <button onClick={engadirContador} style={S.btn(T.accent)}>{t(lang,"son.engadir")}</button>
           </div>
         )}
       </div>
@@ -616,9 +617,9 @@ export function Sonido({
           borderTopStyle: 'solid', borderTopWidth: 1, borderTopColor: T.border,
         }}>
           <input value={nomeEscena} onChange={(ev) => setNomeEscena(ev.target.value)}
-            placeholder="Nome da escena" aria-label="Nome da escena"
+            placeholder={t(lang,"son.nomeDaEscena")} aria-label="Nome da escena"
             style={{ ...S.input, flex: '2 1 140px', width: 'auto' }} />
-          <button onClick={gardarEscenaActual} style={S.btn(T.accent)}>Gardar o que soa</button>
+          <button onClick={gardarEscenaActual} style={S.btn(T.accent)}>{t(lang,"son.gardarOQueSoa")}</button>
         </div>
       )}
 
@@ -689,7 +690,7 @@ export function Sonido({
             Modo función · non bloquees a pantalla nin saias da app
           </span>
           {onSairFuncion && (
-            <button onClick={onSairFuncion} style={S.btn(T.bg4, T.text)}>Saír</button>
+            <button onClick={onSairFuncion} style={S.btn(T.bg4, T.text)}>{t(lang,"son.sair")}</button>
           )}
         </div>
       )}

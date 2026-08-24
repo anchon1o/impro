@@ -4,12 +4,13 @@
 // ============================================================
 
 import { useState, useEffect } from 'react';
-import { useAuth, t, useTheme, ls, mkS, colorTipo, rexistrarTipos, EditorDinamica, useDinamicas, AvisoDinamicas, TYPE } from '../core.jsx';
+import { useAuth, t, useTheme, ls, mkS, colorTipo, rexistrarTipos, EditorDinamica, useDinamicas, AvisoDinamicas, TYPE, useLang} from '../core.jsx';
 import { filtrarEOrdenar, onde, ORDES } from '../dinamicasBusca.js';
 import { saveDinamica, deleteDinamica, cargarTiposDinamica, aoCambiarTipos } from '../db.js';
 
 export function TabGuia(){
-  const {T}=useTheme();const S=mkS(T);
+  const {T}=useTheme();
+  const {lang}=useLang()||{};const S=mkS(T);
   const {logueado,pedirLogin}=useAuth();
   // Fonte única: a base de datos. Ver useDinamicas en core.jsx (A04).
   const {dinamicas,setDinamicas,cargando,motivo,recargar}=useDinamicas();
@@ -54,7 +55,7 @@ export function TabGuia(){
   const deleteDin=async id=>{if(!confirm("¿Eliminar esta dinámica?"))return;const u=dinamicas.filter(d=>d.id!==id);setDinamicas(u);await deleteDinamica(id);setSel(null);};
 
   if(showForm)return(<div>
-    <button onClick={()=>setShowForm(false)} style={{...S.btn(T.bg3,T.text2),marginBottom:"1rem"}}>← Volver</button>
+    <button onClick={()=>setShowForm(false)} style={{...S.btn(T.bg3,T.text2),marginBottom:"1rem"}}>{t(lang,"guia.volver")}</button>
     <EditorDinamica form={form} setForm={setForm} onGardar={saveForm} onCancelar={()=>setShowForm(false)}
       editando={!!editId} tiposDisponibles={tipos.map(t=>t.id)}/>
   </div>);
@@ -62,35 +63,35 @@ export function TabGuia(){
 
   if(sel)return(<div>
     <div style={{display:"flex",gap:"0.5rem",marginBottom:"1rem",flexWrap:"wrap"}}>
-      <button onClick={()=>setSel(null)} style={S.btn(T.bg3,T.text2)}>← Volver</button>
+      <button onClick={()=>setSel(null)} style={S.btn(T.bg3,T.text2)}>{t(lang,"guia.volver")}</button>
       <button onClick={()=>toggleFavDin(sel.id)} style={{...S.btn(isFav(sel.id)?T.warn:T.bg3,isFav(sel.id)?"#000":T.text2)}}>{isFav(sel.id)?"★ Favorita":"☆ Favorita"}</button>
-      <button onClick={()=>openEdit(sel)} style={S.btn(T.bg3,T.text2)}>✏️ Editar</button>
-      <button onClick={()=>deleteDin(sel.id)} style={{...S.btn(T.bg3),color:T.danger}}>✕ Eliminar</button>
+      <button onClick={()=>openEdit(sel)} style={S.btn(T.bg3,T.text2)}>{t(lang,"guia.editar")}</button>
+      <button onClick={()=>deleteDin(sel.id)} style={{...S.btn(T.bg3),color:T.danger}}>{t(lang,"guia.eliminar")}</button>
     </div>
     <div style={{...S.panel,border:`1.5px solid ${colorTipo(T,sel.tipo)}33`,borderLeft:`4px solid ${colorTipo(T,sel.tipo)}`}}>
       <div style={{display:"flex",gap:"0.55rem",marginBottom:"0.9rem",flexWrap:"wrap",alignItems:"center"}}><span style={S.tag(colorTipo(T,sel.tipo))}>{sel.tipo.toUpperCase()}</span><span style={{color:T.text3,fontSize:"0.78rem"}}>⏱ {sel.duracion}min · 👥 {sel.participantes}</span></div>
       <h2 style={{color:T.text,fontWeight:900,fontSize:"1.4rem",margin:"0 0 0.65rem"}}>{sel.nombre}</h2>
       <p style={{color:T.text2,lineHeight:1.6,marginBottom:"1.1rem"}}>{sel.descripcion}</p>
-      <p style={S.ptitle(colorTipo(T,sel.tipo))}>Pasos</p>
+      <p style={S.ptitle(colorTipo(T,sel.tipo))}>{t(lang,"guia.pasos")}</p>
       {(sel.pasos||[]).map((p,i)=>(<div key={i} style={{display:"flex",gap:"0.6rem",marginBottom:"0.4rem",alignItems:"flex-start"}}><span style={{...S.tag(colorTipo(T,sel.tipo)),borderRadius:"50%",width:20,height:20,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:"0.68rem"}}>{i+1}</span><span style={{color:T.text2,fontSize:"0.86rem",lineHeight:1.5}}>{p}</span></div>))}
-      {sel.objetivo&&<div style={{background:T.bg3,borderRadius:10,padding:"0.85rem",margin:"1rem 0"}}><p style={S.ptitle(T.warn)}>🎯 Objetivo</p><p style={{color:T.text2,fontSize:"0.86rem",margin:0}}>{sel.objetivo}</p></div>}
-      {(sel.variantes||[]).length>0&&<><p style={S.ptitle(T.text4)}>Variantes</p>{sel.variantes.map((v,i)=><p key={i} style={{color:T.text3,fontSize:"0.82rem",margin:"0.18rem 0"}}>◆ {v}</p>)}</>}
+      {sel.objetivo&&<div style={{background:T.bg3,borderRadius:10,padding:"0.85rem",margin:"1rem 0"}}><p style={S.ptitle(T.warn)}>{t(lang,"guia.obxectivo")}</p><p style={{color:T.text2,fontSize:"0.86rem",margin:0}}>{sel.objetivo}</p></div>}
+      {(sel.variantes||[]).length>0&&<><p style={S.ptitle(T.text4)}>{t(lang,"guia.variantes")}</p>{sel.variantes.map((v,i)=><p key={i} style={{color:T.text3,fontSize:"0.82rem",margin:"0.18rem 0"}}>◆ {v}</p>)}</>}
       {sel.licencia&&<div style={{background:T.danger+"1A",border:"1px solid rgba(255,110,64,0.35)",borderRadius:10,padding:"0.8rem",marginTop:"1.1rem"}}>
         <p style={{color:T.danger,fontSize:"0.82rem",margin:0,lineHeight:1.5}}>{sel.licencia}</p>
       </div>}
-      {sel.autoria&&<p style={{color:T.text3,fontSize:"0.78rem",marginTop:"1rem",lineHeight:1.5}}><strong style={{color:T.text2}}>Autoría:</strong> {sel.autoria}</p>}
+      {sel.autoria&&<p style={{color:T.text3,fontSize:"0.78rem",marginTop:"1rem",lineHeight:1.5}}><strong style={{color:T.text2}}>{t(lang,"guia.autoria")}</strong> {sel.autoria}</p>}
       {sel.fuente&&<p style={{color:T.text4,fontSize:"0.72rem",marginTop:sel.autoria?"0.4rem":"1.1rem",paddingTop:"0.6rem",borderTop:`1px solid ${T.border}`}}>Catalogada a partir de {sel.fuente}</p>}
     </div>
   </div>);
 
   return(<div>
     <div style={{display:"flex",gap:"0.5rem",marginBottom:"0.85rem",flexWrap:"wrap",alignItems:"center"}}>
-      <button onClick={openNew} style={S.btn(T.accent)}>+ Nueva dinámica</button>
-      <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Buscar..." style={{...S.input,flex:1,minWidth:120}}/>
+      <button onClick={openNew} style={S.btn(T.accent)}>{t(lang,'guia.novaDinamica')}</button>
+      <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t(lang,"guia.buscar")} style={{...S.input,flex:1,minWidth:120}}/>
       <span style={{color:T.text4,fontSize:"0.78rem",whiteSpace:"nowrap"}}>{lista.length}</span>
       {/* Antes «restaurar por defecto»: volcaba as 247 do código. Sen ese
           catálogo, restaurar é volver preguntarlle á base de datos. */}
-      <button onClick={recargar} title="Recargar da base de datos" style={{...S.btn(T.bg3,T.text4),...TYPE.caption}}>↺</button>
+      <button onClick={recargar} title={t(lang,"guia.recargar")} style={{...S.btn(T.bg3,T.text4),...TYPE.caption}}>↺</button>
     </div>
     <div style={{display:"flex",gap:"0.3rem",marginBottom:"1rem",flexWrap:"wrap"}}>
       <select value={orde} onChange={e=>cambiarOrde(e.target.value)} aria-label="Ordenar por"
@@ -102,11 +103,11 @@ export function TabGuia(){
     <AvisoDinamicas motivo={cargando?null:motivo} baleiro={dinamicas.length===0} onRecargar={recargar}/>
     {cargando&&dinamicas.length===0&&<div style={{...S.panel,textAlign:"center",padding:"2.5rem 1rem"}}>
       <p style={{fontSize:"1.6rem",margin:"0 0 0.5rem"}}>📖</p>
-      <p style={{...TYPE.bodySm,color:T.text4,margin:0}}>Cargando o catálogo…</p>
+      <p style={{...TYPE.bodySm,color:T.text4,margin:0}}>{t(lang,"guia.cargando")}</p>
     </div>}
     {!cargando&&dinamicas.length>0&&lista.length===0&&
       <div style={{...S.panel,textAlign:"center",padding:"1.8rem 1rem"}}>
-        <p style={{...TYPE.bodySm,color:T.text3,margin:"0 0 0.3rem",fontWeight:650}}>Sen resultados</p>
+        <p style={{...TYPE.bodySm,color:T.text3,margin:"0 0 0.3rem",fontWeight:650}}>{t(lang,"guia.senResultados")}</p>
         <p style={{...TYPE.caption,color:T.text4,margin:0}}>
           {search?`Ningunha das ${dinamicas.length} dinámicas menciona «${search}».`:"Proba a quitar o filtro."}
         </p>

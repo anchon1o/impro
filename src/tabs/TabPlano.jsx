@@ -21,7 +21,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useCallback } from 'react';
-import { useTheme, useAuth, mkS } from '../core.jsx';
+import { useTheme, useAuth, useLang, mkS, t } from '../core.jsx';
 import * as almacen from '../plano/almacen.js';
 import { resumo } from '../plano/modelo.js';
 import { IconaPlano } from '../plano/iconosUI.jsx';
@@ -29,25 +29,20 @@ import { EditorPlano } from '../plano/EditorPlano.jsx';
 
 // ⚠️ Iconos propios, non emojis. 🎭 é o emoji da propia ImproApp:
 // dentro dunha pantalla que xa está na app non distingue nada.
+// I02 · As cadeas saen de `textos.js` por `t()`. As claves gárdanse
+// aquí e resólvense ao renderizar, non ao declarar: se se resolvesen
+// aquí, quedarían conxeladas no idioma que houbese ao cargar o módulo e
+// cambiar de idioma non faría nada.
 const MODOS = [
-  {
-    id: 'escenico', icona: 'escenico', nome: 'Plano escénico',
-    desc: 'Onde está cada quen, cara a onde mira e como se move.',
-    cor: 'accent',
-  },
-  {
-    id: 'tecnico', icona: 'tecnico', nome: 'Plano técnico',
-    desc: 'Micros, monitores, luz e backline. Para pasarllo á sala.',
-    cor: 'info',
-  },
+  { id: 'escenico', icona: 'escenico', k: 'plano.escenico', kDesc: 'plano.escenicoDesc', cor: 'accent' },
+  { id: 'tecnico', icona: 'tecnico', k: 'plano.tecnico', kDesc: 'plano.tecnicoDesc', cor: 'info' },
 ];
 
-function SelectorModo({ T, S, onEscoller }) {
+function SelectorModo({ T, S, lang, onEscoller }) {
   return (
     <div>
       <p style={{ color: T.text2, fontSize: '0.88rem', lineHeight: 1.6, margin: '0 0 1.25rem' }}>
-        Un plano ten as dúas capas sobre o mesmo escenario. Escolle con cal
-        queres traballar agora; podes cambiar dentro sen perder nada.
+        {t(lang, 'plano.escollerModo')}
       </p>
       <div style={{ display: 'grid', gap: '0.85rem', gridTemplateColumns: 'repeat(auto-fit,minmax(min(240px,100%),1fr))' }}>
         {MODOS.map((m) => (
@@ -63,8 +58,8 @@ function SelectorModo({ T, S, onEscoller }) {
             }}
           >
             <span style={{ color: T[m.cor] }}><IconaPlano nome={m.icona} size={30} /></span>
-            <span style={{ color: T[m.cor], fontWeight: 800, fontSize: '1rem' }}>{m.nome}</span>
-            <span style={{ color: T.text3, fontSize: '0.82rem', lineHeight: 1.45 }}>{m.desc}</span>
+            <span style={{ color: T[m.cor], fontWeight: 800, fontSize: '1rem' }}>{t(lang, m.k)}</span>
+            <span style={{ color: T.text3, fontSize: '0.82rem', lineHeight: 1.45 }}>{t(lang, m.kDesc)}</span>
           </button>
         ))}
       </div>
@@ -72,7 +67,7 @@ function SelectorModo({ T, S, onEscoller }) {
   );
 }
 
-function FichaPlano({ plano, T, S, onAbrir, onRenomear, onDuplicar, onBorrar }) {
+function FichaPlano({ plano, T, S, lang, onAbrir, onRenomear, onDuplicar, onBorrar }) {
   const r = resumo(plano);
   return (
     <div style={{
@@ -95,19 +90,19 @@ function FichaPlano({ plano, T, S, onAbrir, onRenomear, onDuplicar, onBorrar }) 
           {plano.nome}
         </p>
         <p style={{ color: T.text3, fontSize: '0.75rem', margin: 0 }}>
-          {r.actores === 1 ? '1 persoa' : `${r.actores} persoas`}
-          {r.tecnicos > 0 && ` · ${r.tecnicos} técnicos`}
+          {r.actores === 1 ? t(lang, 'comun.unhaPersoa') : t(lang, 'comun.persoas', { n: r.actores })}
+          {r.tecnicos > 0 && ` · ${t(lang, 'plano.tecnicos', { n: r.tecnicos })}`}
           {/* ⚠️ «estático» e «4 momentos» non son dous tipos de plano:
               é o mesmo obxecto con máis ou menos momentos. */}
-          {' · '}{r.animado ? `${r.momentos} momentos` : 'estático'}
-          {plano.local && <span style={{ color: T.text4 }}> · só neste aparello</span>}
+          {' · '}{r.animado ? t(lang, 'plano.momentos', { n: r.momentos }) : t(lang, 'plano.estatico')}
+          {plano.local && <span style={{ color: T.text4 }}> · {t(lang, 'plano.soAqui')}</span>}
         </p>
       </button>
       <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }}>
         {[
-          { k: 'ren', txt: '✎', tit: 'Renomear', on: onRenomear },
-          { k: 'dup', txt: '⧉', tit: 'Duplicar', on: onDuplicar },
-          { k: 'bor', txt: '🗑', tit: 'Borrar', on: onBorrar, cor: T.danger },
+          { k: 'ren', txt: '✎', tit: t(lang, 'comun.renomear'), on: onRenomear },
+          { k: 'dup', txt: '⧉', tit: t(lang, 'comun.duplicar'), on: onDuplicar },
+          { k: 'bor', txt: '🗑', tit: t(lang, 'comun.borrar'), on: onBorrar, cor: T.danger },
         ].map((b) => (
           <button
             key={b.k} onClick={b.on} title={b.tit}
@@ -129,6 +124,7 @@ export function TabPlano() {
   const { T } = useTheme();
   const S = mkS(T);
   const { logueado, user } = useAuth();
+  const { lang } = useLang() || {};
   const [modo, setModo] = useState(null);
   const [planos, setPlanos] = useState([]);
   const [motivo, setMotivo] = useState('cargando');
@@ -147,15 +143,15 @@ export function TabPlano() {
   useEffect(() => { if (modo) recargar(); }, [modo, recargar]);
 
   const crear = async () => {
-    const nome = prompt('Nome do plano:', 'Plano novo');
+    const nome = prompt(t(lang, 'plano.nomeDoPlano'), t(lang, 'plano.planoNovo'));
     if (nome === null) return;
-    const p = almacen.novoPlano(nome.trim() || 'Plano novo');
+    const p = almacen.novoPlano(nome.trim() || t(lang, 'plano.planoNovo'));
     await almacen.gardar({ ...p, modoUltimo: modo }, { logueado, userId: user?.id });
     recargar();
   };
 
   const renomear = async (p) => {
-    const nome = prompt('Nome do plano:', p.nome);
+    const nome = prompt(t(lang, 'plano.nomeDoPlano'), p.nome);
     if (nome === null || !nome.trim()) return;
     await almacen.gardar({ ...p, nome: nome.trim() }, { logueado, userId: user?.id });
     recargar();
@@ -168,7 +164,7 @@ export function TabPlano() {
   };
 
   const borrar = async (p) => {
-    if (!confirm(`Borrar «${p.nome}»? Non se pode desfacer.`)) return;
+    if (!confirm(t(lang, 'plano.borrarConfirma', { nome: p.nome }))) return;
     await almacen.borrar(p);
     recargar();
   };
@@ -196,8 +192,8 @@ export function TabPlano() {
   if (!modo) {
     return (
       <div>
-        <h2 style={{ ...S.t.h2, color: T.text, margin: '0 0 0.5rem' }}>Plano</h2>
-        <SelectorModo T={T} S={S} onEscoller={setModo} />
+        <h2 style={{ ...S.t.h2, color: T.text, margin: '0 0 0.5rem' }}>{t(lang, 'plano.titulo')}</h2>
+        <SelectorModo T={T} S={S} lang={lang} onEscoller={setModo} />
       </div>
     );
   }
@@ -209,7 +205,7 @@ export function TabPlano() {
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
         <button
           onClick={() => { setModo(null); setAberto(null); }}
-          title="Cambiar de modo"
+          title={t(lang, 'plano.cambiarModo')}
           style={{
             background: T.bg3, borderStyle: 'solid', borderWidth: 1, borderColor: T.border,
             borderRadius: 8, minHeight: 38, padding: '0 0.7rem', cursor: 'pointer',
@@ -219,17 +215,17 @@ export function TabPlano() {
           ‹
         </button>
         <span style={{ color: T[info.cor], display: 'flex' }}><IconaPlano nome={info.icona} size={20} /></span>
-        <span style={{ color: T[info.cor], fontWeight: 800, fontSize: '1rem', flex: 1, minWidth: 0 }}>{info.nome}</span>
+        <span style={{ color: T[info.cor], fontWeight: 800, fontSize: '1rem', flex: 1, minWidth: 0 }}>{t(lang, info.k)}</span>
         <button
           onClick={crear}
           style={{ ...S.btn(T[info.cor]), minHeight: 38, padding: '0 0.9rem', fontSize: '0.8rem' }}
         >
-          + Novo
+          + {t(lang, 'comun.novo')}
         </button>
       </div>
 
       {motivo === 'cargando' && (
-        <p style={{ color: T.text4, fontSize: '0.85rem', textAlign: 'center', padding: '2rem 0' }}>Cargando…</p>
+        <p style={{ color: T.text4, fontSize: '0.85rem', textAlign: 'center', padding: '2rem 0' }}>{t(lang, 'comun.cargando')}</p>
       )}
 
       {/* ⚠️ 'erro' e 'sen-conexion' teñen que tratarse OS DOUS. Se só se
@@ -239,10 +235,9 @@ export function TabPlano() {
       {(motivo === 'sen-conexion' || motivo === 'erro') && (
         <div style={{ ...S.panel, textAlign: 'center' }}>
           <p style={{ color: T.danger, fontSize: '0.88rem', margin: '0 0 0.75rem' }}>
-            Non se puido ler os planos da conta agora mesmo. Os que teñas
-            neste aparello si están dispoñibles.
+            {t(lang, 'plano.senConexion')}
           </p>
-          <button onClick={recargar} style={{ ...S.btn(T.accent), minHeight: 38 }}>↻ Reintentar</button>
+          <button onClick={recargar} style={{ ...S.btn(T.accent), minHeight: 38 }}>↻ {t(lang, 'comun.reintentar')}</button>
         </div>
       )}
 
@@ -252,12 +247,10 @@ export function TabPlano() {
             <IconaPlano nome={info.icona} size={44} />
           </div>
           <p style={{ color: T.text2, fontWeight: 700, margin: '0 0 0.5rem', fontSize: '0.95rem' }}>
-            Aínda non tes ningún plano
+            {t(lang, 'plano.senPlanos')}
           </p>
           <p style={{ color: T.text3, fontSize: '0.82rem', margin: 0 }}>
-            {logueado
-              ? 'Crea o primeiro e gárdase na túa conta.'
-              : 'Podes crear planos sen conta: gárdanse neste aparello.'}
+            {t(lang, logueado ? 'plano.senPlanosConta' : 'plano.senPlanosLocal')}
           </p>
         </div>
       )}
@@ -266,7 +259,7 @@ export function TabPlano() {
         <div style={{ display: 'grid', gap: '0.6rem' }}>
           {planos.map((p) => (
             <FichaPlano
-              key={p.id} plano={p} T={T} S={S}
+              key={p.id} plano={p} T={T} S={S} lang={lang}
               onAbrir={() => setAberto(p)}
               onRenomear={() => renomear(p)}
               onDuplicar={() => duplicar(p)}

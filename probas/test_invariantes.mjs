@@ -123,6 +123,7 @@ const EXCEPCIONS = {
   'LimiteErro.jsx': 'é a pantalla de erro: ten que poder debuxarse aínda que fose o propio sistema de temas o que rompeu',
   'PantallaPublica.jsx': 'proxéctase nunha sala a escuras: un tema claro convertiría a pantalla nunha lámpada apuntando ao público',
   'datos.js': 'o texto do manual pode citar unha cor ao explicala',
+  'bandeiras.jsx': 'unha bandeira que segue o tema deixa de ser unha bandeira: as cores dunha bandeira son a bandeira',
   'tabs/SelectorTemas.jsx': 'é o editor de temas: un `input type="color"` esixe un hexadecimal por definición, e aquí é onde se escollen as cores',
 };
 const conCores = [];
@@ -226,6 +227,46 @@ ok('⚠️ toda área da botonera é tamén pestana', semRuta.length === 0, semR
     const total = alto * filas + 12 * (filas - 1) + 178;
     ok(`${nome} · as ${AREAS.length} áreas caben (${Math.round(total)} de ${h}px)`, total <= h, Math.round(total));
   });
+
+// ═══════════════════════════════════════════════════════════════════
+// 9 · I02 · AS CADEAS TRADUCIDAS
+// ═══════════════════════════════════════════════════════════════════
+const { TEXTOS, bloques } = await import('/home/claude/impro/impro/src/textos.js');
+
+// ⚠️ Unha clave que só está nun idioma non peta: `t()` cae a castelán
+// e, se tampouco está, amosa o identificador cru en minúscula. Iso
+// chega á produción sen que ninguén se decate. É o fallo silencioso
+// máis fácil de cometer traducindo.
+const claves = new Set();
+idiomas.forEach((i) => Object.keys(TEXTOS[i] || {}).forEach((k) => claves.add(k)));
+const incompletas = [];
+claves.forEach((k) => {
+  idiomas.forEach((i) => { if (!TEXTOS[i] || !TEXTOS[i][k]) incompletas.push(`${k}/${i}`); });
+});
+ok(`⚠️ as ${claves.size} claves de textos.js están nos tres idiomas`,
+  incompletas.length === 0, incompletas.slice(0, 8).join(' '));
+
+// ⚠️ Toda clave leva espazo de nomes. Sen prefixo, con 600 cadeas hai
+// dous «Gardar» que significan cousas distintas e ninguén sabe cal
+// está tocando.
+const senPrefixo = [...claves].filter((k) => !k.includes('.'));
+ok('⚠️ e todas levan espazo de nomes', senPrefixo.length === 0, senPrefixo.join(' '));
+
+// ⚠️ Os ocos `{n}`, `{nome}`… teñen que ser os MESMOS nos tres
+// idiomas: se a tradución inglesa esquece o `{n}`, o número
+// desaparece da frase e ninguén o ve ata que alguén cambia de idioma.
+const ocos = (v) => (String(v).match(/\{\w+\}/g) || []).sort().join(',');
+const descadradas = [];
+claves.forEach((k) => {
+  const ref = ocos(TEXTOS.gl[k] || '');
+  idiomas.forEach((i) => { if (ocos(TEXTOS[i][k] || '') !== ref) descadradas.push(`${k}/${i}`); });
+});
+ok('⚠️ e os ocos {n} cadran nos tres idiomas', descadradas.length === 0, descadradas.join(' '));
+
+// Medidor de progreso de I02: cantas cadeas leva cada bloque.
+const b = bloques('gl');
+console.log(`   I02 · ${claves.size} cadeas en ${Object.keys(b).length} bloques: `
+  + Object.entries(b).map(([k, n]) => `${k} ${n}`).join(' · '));
 
 console.log(f ? `\n${f} FALLOS` : '\n✓ Todos os invariantes do proxecto pasan');
 process.exit(f ? 1 : 0);

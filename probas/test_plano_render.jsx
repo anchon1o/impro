@@ -52,14 +52,14 @@ ok('e non se ve aínda ningunha lista', !texto(j).includes('+ Novo'));
 await act(async () => { premible(j, 'Plano escénico').props.onClick(); });
 await cadro();
 j = r.toJSON();
-ok('ao escoller escénico entra na lista', !!premible(j, '+ Novo'));
+ok('ao escoller escénico entra na lista', !!premible(j, 'Novo'));
 // ⚠️ As ferramentas dos dous modos non se mesturan NUNCA.
 ok('⚠️ e o modo técnico xa non está á vista', !texto(j).includes('Plano técnico'));
 ok('sen planos, dise que non hai ningún', texto(j).includes('Aínda non tes ningún plano'));
 ok('e sen conta explícase onde se gardan', texto(j).includes('neste aparello'));
 
 globalThis.prompt = () => 'Ensaio do martes';
-await act(async () => { premible(r.toJSON(), '+ Novo').props.onClick(); });
+await act(async () => { premible(r.toJSON(), 'Novo').props.onClick(); });
 await cadro();
 j = r.toJSON();
 ok('crear un plano amósao na lista', texto(j).includes('Ensaio do martes'));

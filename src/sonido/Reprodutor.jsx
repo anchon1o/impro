@@ -17,7 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useTheme, mkS } from '../core.jsx';
+import { useTheme, mkS, useLang, t} from '../core.jsx';
 import { urlEmbed, avisosDe, detectarProvedor } from '../audio/externo.js';
 import { seguinte, anterior, mover, quitar, analizarLista, crearPista, resumo } from './playlists.js';
 
@@ -31,6 +31,7 @@ export function Reprodutor({
   onEscoller = nada, onCambiar = nada, onGardar = nada, onBorrar,
   exclusivo, setExclusivo = nada, modoFuncion, recursos = [],
 }) {
+  const {lang}=useLang()||{};
   const [pista, setPista] = useState(null);
   const [pausada, setPausada] = useState(false);
   const [editando, setEditando] = useState(false);
@@ -100,7 +101,7 @@ export function Reprodutor({
         <select value={activa ? activa.id : ''} onChange={(e) => { parar(); onEscoller(e.target.value); }}
           aria-label="Lista activa"
           style={{ ...S.input, flex: '1 1 150px', width: 'auto', minHeight: 42 }}>
-          <option value="">Sen lista</option>
+          <option value="">{t(lang,"son.senLista")}</option>
           {listas.map((l) => (
             <option key={l.id} value={l.id}>
               {l.emoji} {l.nome} ({l.pistas.length}){l.local ? ' · local' : ''}
@@ -232,9 +233,9 @@ export function Reprodutor({
           {!activa ? (
             <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               <input value={nome} onChange={(e) => setNome(e.target.value)}
-                placeholder="Nome da lista nova" aria-label="Nome da lista"
+                placeholder={t(lang,"son.nomeDaLista")} aria-label="Nome da lista"
                 style={{ ...S.input, flex: '2 1 140px', width: 'auto' }} />
-              <button onClick={() => { onGardar(nome); setNome(''); }} style={S.btn(T.accent)}>Crear</button>
+              <button onClick={() => { onGardar(nome); setNome(''); }} style={S.btn(T.accent)}>{t(lang,"son.crear")}</button>
             </div>
           ) : (
             <>
@@ -243,11 +244,11 @@ export function Reprodutor({
                 aria-label="Pegar ligazóns"
                 style={{ ...S.input, width: '100%', minHeight: 76, fontFamily: 'inherit', resize: 'vertical' }} />
               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                <button onClick={pegarLista} style={S.btn(T.accent)}>Engadir ligazóns</button>
-                <button onClick={() => onGardar()} style={S.btn(T.bg3, T.text)}>Gardar lista</button>
+                <button onClick={pegarLista} style={S.btn(T.accent)}>{t(lang,"son.engadirLigazons")}</button>
+                <button onClick={() => onGardar()} style={S.btn(T.bg3, T.text)}>{t(lang,"son.gardarLista")}</button>
                 {onBorrar && (
                   <button onClick={() => { parar(); onBorrar(activa); }}
-                    style={S.btn(T.bg4, T.danger)}>Eliminar</button>
+                    style={S.btn(T.bg4, T.danger)}>{t(lang,"son.eliminar")}</button>
                 )}
               </div>
               {recursos.filter((r) => r.tipo === 'musica').length > 0 && (

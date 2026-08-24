@@ -23,6 +23,14 @@ const cadro = () => act(async () => { await new Promise((r) => setTimeout(r, 20)
 
 const T = completarTema(TEMAS[0].escuro, 'escuro');
 const paleta = paletaDesdeTema(T);
+const marcoIdioma = (h, lang) => (
+  <ThemeCtx.Provider value={{ T, dark: true, toggle() {}, tema: TEMAS[0], setTema() {}, setDark() {} }}>
+    <AuthCtx.Provider value={{ logueado: false, user: null, pedirLogin() {} }}>
+      <LangCtx.Provider value={{ lang, setLang() {} }}>{h}</LangCtx.Provider>
+    </AuthCtx.Provider>
+  </ThemeCtx.Provider>
+);
+
 const marco = (h) => (
   <ThemeCtx.Provider value={{ T, dark: true, toggle() {}, tema: TEMAS[0], setTema() {}, setDark() {} }}>
     <AuthCtx.Provider value={{ logueado: false, user: null, pedirLogin() {} }}>
@@ -311,6 +319,50 @@ const fila = todos(rm.toJSON(), (n) => n.props && n.props.style && n.props.style
 ok('⚠️ en móbil a vista doble apílase', !!fila);
 await act(async () => { rm.unmount(); });
 window.innerWidth = 1024; window.innerHeight = 768;
+
+// ── I02 · a tradución ─────────────────────────────────────────────
+// ⚠️ Que siga igual en galego non proba nada. A proba é que CAMBIE.
+//
+// O erro típico ao traducir é resolver as cadeas ao declarar un array
+// de datos en vez de ao renderizar: aí quedan conxeladas no idioma que
+// houbese ao cargar o módulo, todo segue funcionando, e o fallo só se
+// ve cambiando de idioma — que é o que case ninguén fai ao probar.
+for (const [lang, mostra] of [['en', 'Undo'], ['es', 'Deshacer'], ['gl', 'Desfacer']]) {
+  let ri18 = null;
+  window.innerWidth = 1024; window.innerHeight = 768;
+  // eslint-disable-next-line no-await-in-loop
+  await act(async () => {
+    ri18 = TestRenderer.create(
+      marcoIdioma(<EditorPlano planoInicial={Q} capa="escenico" onGardar={async () => {}} onSaír={() => {}} />, lang),
+      { createNodeMock: nodeMock },
+    );
+  });
+  // eslint-disable-next-line no-await-in-loop
+  await cadro();
+  ok(`⚠️ en «${lang}» a interface está en «${lang}»`, !!porTitulo(ri18.toJSON(), mostra), mostra);
+  // eslint-disable-next-line no-await-in-loop
+  await act(async () => { ri18.unmount(); });
+}
+
+// ⚠️ E as etiquetas que viñan dun array de datos —as posturas— tamén.
+// Son as que máis fácil quedan conxeladas.
+let rpos = null;
+await act(async () => {
+  rpos = TestRenderer.create(
+    marcoIdioma(<EditorPlano planoInicial={Q} capa="escenico" onGardar={async () => {}} onSaír={() => {}} />, 'en'),
+    { createNodeMock: nodeMock },
+  );
+});
+await cadro();
+await act(async () => { porTitulo(rpos.toJSON(), 'Add person').props.onClick(); });
+await cadro();
+const txtEn = texto(rpos.toJSON());
+ok('⚠️ e as posturas, que veñen dun array, non quedaron conxeladas',
+  txtEn.includes('Standing') && txtEn.includes('Crouching'), txtEn.slice(0, 90));
+ok('e a roupa tampouco', txtEn.includes('T-shirt') && txtEn.includes('Trousers'));
+ok('sen deixar ningunha clave crúa á vista', !/editor\.[a-z]/i.test(txtEn),
+  (txtEn.match(/editor\.[a-zA-Z]+/g) || []).join(' '));
+await act(async () => { rpos.unmount(); });
 
 // ── Iconos propios da barra ───────────────────────────────────────
 // ⚠️ Antes cada control era un carácter solto (✥ ✎ ▦ ↔ ↶). Non pegaban

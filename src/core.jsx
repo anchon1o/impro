@@ -31,10 +31,14 @@ export const useAuth = () => useContext(AuthCtx) || {};
 
 export const useLang = () => useContext(LangCtx);
 
+import { TEXTOS } from './textos.js';
+
 export const UI_STRINGS = {
   es:{generar:"Generar",reto:"Reto",plano:"Plano",sesiones:"Sesiones",guia:"Guía",sonido:"Sonido",grupos:"Grupos",qr:"QR",ajustes:"Ajustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda"},
   gl:{generar:"Xerar",reto:"Reto",plano:"Plano",sesiones:"Sesións",guia:"Guía",sonido:"Son",grupos:"Grupos",qr:"QR",ajustes:"Axustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Axenda"},
   en:{generar:"Generate",reto:"Challenge",plano:"Stage plan",sesiones:"Sessions",guia:"Guide",sonido:"Sound",grupos:"Groups",qr:"QR",ajustes:"Settings",manual:"Manual",admin:"Admin",universo:"Universe",axenda:"Calendar"},
+  pt:{generar:"Gerar",plano:"Planta",reto:"Desafio",sesiones:"Sessões",guia:"Guia",sonido:"Som",grupos:"Grupos",qr:"QR",ajustes:"Definições",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda"},
+  it:{generar:"Genera",plano:"Pianta",reto:"Sfida",sesiones:"Sessioni",guia:"Guida",sonido:"Suono",grupos:"Gruppi",qr:"QR",ajustes:"Impostazioni",manual:"Manuale",admin:"Admin",universo:"Universo",axenda:"Agenda"},
 };
 
 // ⚠️ O último `|| key` é unha rede de seguridade, non unha tradución: se
@@ -42,7 +46,36 @@ export const UI_STRINGS = {
 // é o que se viu na botonera ao engadir a área sen tocar UI_STRINGS.
 // Toda área nova ten que entrar AQUÍ tamén, non só en AREAS e TABS.
 // Hai unha proba que o comproba (test_nav).
-export const t = (lang, key) => UI_STRINGS[lang]?.[key] || UI_STRINGS.es[key] || key;
+// I02 · As cadeas con espazo de nomes viven en `textos.js`, fóra deste
+// ficheiro. Fúndense aquí para que `t()` siga sendo un só punto de
+// entrada e non haxa que saber de cal das dúas taboas vén cada clave.
+
+// ⚠️ `t()` remata en `|| key`: unha clave que falta NON peta, amosa o
+// identificador cru en minúscula. É cómodo mentres se traduce e é un
+// perigo despois, porque iso chega á produción sen que ninguén se
+// decate. Por iso hai unha proba que comproba que non falta ningunha.
+//
+// `vals` substitúe `{n}`, `{nome}`… Sen isto, unha frase con número
+// habería que partila en anacos e concatenala, e a orde das palabras
+// non é a mesma en todos os idiomas: en inglés «3 moments», pero hai
+// linguas onde o número vai detrás.
+// ⚠️ O IDIOMA DE RESERVA É O GALEGO, non o castelán.
+//
+// Era `es` porque a interface naceu en castelán, e quedou así. O efecto
+// é que calquera compoñente que renderice fóra do contexto de idioma
+// —ou calquera clave que falte nun idioma— sae en CASTELÁN no medio
+// dunha app galega. É literalmente a mestura que se reportaba, e non
+// daba erro ningún.
+//
+// O galego é o idioma de referencia: é o que sempre está completo e o
+// que se escribe primeiro. Se algo ten que caer nalgures, que caia aí.
+export const IDIOMA_RESERVA = 'gl';
+
+export const t = (lang, key, vals = null) => {
+  const cru = UI_STRINGS[lang]?.[key] || UI_STRINGS[IDIOMA_RESERVA]?.[key] || UI_STRINGS.es[key] || key;
+  if (!vals) return cru;
+  return cru.replace(/\{(\w+)\}/g, (m, k) => (vals[k] === undefined ? m : String(vals[k])));
+};
 
 export const TAB_LABELS = UI_STRINGS;
 
@@ -53,9 +86,17 @@ export const LANGS = [
   {id:"es",label:"Castelán",  nativo:"Castellano", uiCompleta:true},
   {id:"gl",label:"Galego",    nativo:"Galego",     uiCompleta:true},
   {id:"en",label:"Inglés",    nativo:"English",    uiCompleta:true},
-  {id:"pt",label:"Portugués", nativo:"Português",  uiCompleta:false},
-  {id:"it",label:"Italiano",  nativo:"Italiano",   uiCompleta:false},
+  {id:"pt",label:"Portugués", nativo:"Português",  uiCompleta:true},
+  {id:"it",label:"Italiano",  nativo:"Italiano",   uiCompleta:true},
 ];
+
+// ⚠️ Sae de `LANGS`, non dunha lista escrita a man. Cando se engadiron
+// o portugués e o italiano, esta lista quedou en tres e as súas cadeas
+// non chegaban a `t()`: a interface seguía en galego e nada avisaba,
+// porque `t()` cae a castelán en silencio. Derivándoa, engadir un
+// idioma non pode volver esquecer este paso.
+const IDIOMAS_UI = LANGS.map((l) => l.id);
+IDIOMAS_UI.forEach((l) => { UI_STRINGS[l] = { ...UI_STRINGS[l], ...(TEXTOS[l] || {}) }; });
 
 export const GrupoCtx = createContext(null);
 

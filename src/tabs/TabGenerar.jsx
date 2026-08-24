@@ -73,7 +73,7 @@ export function TabGenerar({onStimulus}){
     setNomePlantilla("");setShowPlantillaForm(false);
   };
   const borrarPlantilla=async(id)=>{
-    if(!confirm("Eliminar esta plantilla?"))return;
+    if(!confirm(t(lang,"xerar.borrarPlantilla")))return;
     await deletePlantilla(id);
     setPlantillas(p=>p.filter(x=>x.id!==id));
   };
@@ -124,7 +124,7 @@ export function TabGenerar({onStimulus}){
         {/* R10a · Catro modos. Reto vai despois de Escena porque é a
             mesma escalada: unha palabra → unha escena → un exercicio
             completo. */}
-        {[["cats","Categ."],["scene","🎬 Escena"],["reto",`⚡ ${t(lang,"reto")}`],["favs",`♡ (${favoritos.length})`]].map(([v,l])=>(
+        {[["cats",t(lang,"xerar.categorias")],["scene",t(lang,"xerar.escena")],["reto",`⚡ ${t(lang,"reto")}`],["favs",`♡ (${favoritos.length})`]].map(([v,l])=>(
           <button key={v} onClick={()=>setView(v)} style={{...S.btn(view===v?T.bg2:"transparent",view===v?T.text:T.text3),borderRadius:8,padding:"0.35rem 0.6rem",fontSize:"0.78rem",boxShadow:view===v?"0 1px 4px rgba(0,0,0,0.15)":"none"}}>{l}</button>
         ))}
       </div>
@@ -135,7 +135,7 @@ export function TabGenerar({onStimulus}){
           <button key={v} onClick={()=>setNivel(v)} style={{...S.btn(v==="plus"&&nivel==="plus"?T.accent:v==="simple"&&nivel==="simple"?T.bg2:"transparent",v===nivel?(v==="plus"?"#fff":T.text):T.text3),borderRadius:8,padding:"0.35rem 0.65rem",fontSize:"0.78rem"}}>{l}</button>
         ))}
       </div>
-      {view==="cats"&&<button onClick={generateRandom} style={S.btn(T.accent)}>🎲 Ao chou</button>}
+      {view==="cats"&&<button onClick={generateRandom} style={S.btn(T.accent)}>{t(lang,"xerar.aoChou")}</button>}
     </div>
 
     {/* R10a · O nivel e a lista de estímulos veñen de aquí: Reto tiña os
@@ -144,35 +144,35 @@ export function TabGenerar({onStimulus}){
     {view==="reto"&&<ModoReto nivel={nivel} getList={getList}/>}
 
     {view==="favs"&&(<div>
-      {favoritos.length===0?<div style={{...S.panel,textAlign:"center",padding:"2rem"}}><p style={{color:T.text4}}>Aínda non gardaches ningún estímulo. Xera un e preme ♡.</p></div>
+      {favoritos.length===0?<div style={{...S.panel,textAlign:"center",padding:"2rem"}}><p style={{color:T.text4}}>{t(lang,"xerar.senFavoritos")}</p></div>
       :<div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         {favoritos.map(f=>(<div key={f.id} style={{...S.panel,display:"flex",alignItems:"center",gap:"0.75rem"}}>
           <span>{CAT_ICONS[f.cat]||"◆"}</span>
           <div style={{flex:1}}><p style={{color:T.text3,fontSize:"0.68rem",letterSpacing:"0.12em",margin:"0 0 0.1rem",fontFamily:"monospace"}}>{f.cat}</p><p style={{color:T.text,fontWeight:700,margin:0}}>{f.word}{f.isIdea?" 👥":""}</p></div>
           <button onClick={()=>removeFav(f.id)} style={{background:"none",border:"none",color:T.text4,cursor:"pointer",fontSize:"1rem"}}>×</button>
         </div>))}
-        <button onClick={()=>{setFavoritos([]);ls.set("impro_favoritos",[]);}} style={{...S.btn(T.bg3,T.text4),fontSize:"0.78rem"}}>Borrar todos</button>
+        <button onClick={()=>{setFavoritos([]);ls.set("impro_favoritos",[]);}} style={{...S.btn(T.bg3,T.text4),fontSize:"0.78rem"}}>{t(lang,"xerar.borrarTodos")}</button>
       </div>}
     </div>)}
 
     {view==="scene"&&(<div>
       {}
       <div style={{display:"flex",background:T.bg3,borderRadius:10,padding:3,gap:2,marginBottom:"0.75rem"}}>
-        {[["gen","🎬 Generador"],["hist",`📜 Historial (${histEscenas.length})`]].map(([v,l])=>(
+        {[["gen",t(lang,'xerar.xerador')],["hist",`${t(lang,"xerar.historial")} (${histEscenas.length})`]].map(([v,l])=>(
           <button key={v} onClick={()=>setSceneSubview(v)} style={{...S.btn(sceneSubview===v?T.bg2:"transparent",sceneSubview===v?T.text:T.text3),borderRadius:8,padding:"0.35rem 0.75rem",fontSize:"0.8rem",flex:1,boxShadow:sceneSubview===v?"0 1px 4px rgba(0,0,0,0.15)":"none"}}>{l}</button>
         ))}
       </div>
 
       {sceneSubview==="hist"&&(<div>
         {histEscenas.length===0&&<div style={{...S.panel,textAlign:"center",padding:"2rem",color:T.text4}}>
-          <p style={{fontSize:"1.5rem",margin:"0 0 0.5rem"}}>📜</p><p style={{margin:0}}>Xera escenas para velas aquí.</p>
+          <p style={{fontSize:"1.5rem",margin:"0 0 0.5rem"}}>📜</p><p style={{margin:0}}>{t(lang,'xerar.xeraEscenas')}</p>
         </div>}
         <div style={{display:"flex",flexDirection:"column",gap:"0.55rem"}}>
           {histEscenas.map((entry,i)=>(<div key={entry.id} style={{...S.panel,border:`1.5px solid ${T.border}`}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.6rem",flexWrap:"wrap",gap:"0.4rem"}}>
               <span style={{color:T.text3,fontSize:"0.75rem"}}>{new Date(entry.ts).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span>
               <div style={{display:"flex",gap:"0.4rem"}}>
-                <button onClick={()=>{setScene(entry.items);setSceneSubview("gen");}} style={{...S.btn(T.accent),padding:"0.25rem 0.6rem",fontSize:"0.75rem"}}>↩ Recuperar</button>
+                <button onClick={()=>{setScene(entry.items);setSceneSubview("gen");}} style={{...S.btn(T.accent),padding:"0.25rem 0.6rem",fontSize:"0.75rem"}}>{t(lang,"xerar.recuperar")}</button>
                 <button onClick={()=>entry.items.forEach(i=>saveFav(i))} style={{...S.btn(T.bg3,T.text2),padding:"0.25rem 0.6rem",fontSize:"0.75rem"}}>♡</button>
                 <button onClick={()=>{const u=histEscenas.filter((_,j)=>j!==i);setHistEscenas(u);ls.set("impro_hist_escenas",u);}} style={{background:"none",border:"none",color:T.text4,cursor:"pointer",fontSize:"0.9rem"}}>×</button>
               </div>
@@ -185,24 +185,24 @@ export function TabGenerar({onStimulus}){
             </div>
           </div>))}
         </div>
-        {histEscenas.length>0&&<button onClick={()=>{setHistEscenas([]);ls.set("impro_hist_escenas",[]);}} style={{...S.btn(T.bg3,T.text4),fontSize:"0.75rem",marginTop:"0.5rem"}}>↺ Borrar historial</button>}
+        {histEscenas.length>0&&<button onClick={()=>{setHistEscenas([]);ls.set("impro_hist_escenas",[]);}} style={{...S.btn(T.bg3,T.text4),fontSize:"0.75rem",marginTop:"0.5rem"}}>{t(lang,"xerar.borrarHistorial")}</button>}
       </div>)}
 
       {sceneSubview==="gen"&&<div>
       {}
       <div style={{...S.panel,marginBottom:"0.75rem"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.6rem",flexWrap:"wrap",gap:"0.4rem"}}>
-          <p style={{color:T.text3,fontSize:"0.72rem",margin:0,letterSpacing:"0.1em",fontFamily:"monospace"}}>PLANTILLAS</p>
+          <p style={{color:T.text3,fontSize:"0.72rem",margin:0,letterSpacing:"0.1em",fontFamily:"monospace"}}>{t(lang,"xerar.plantillas")}</p>
           <button onClick={()=>{if(!logueado){pedirLogin();return;}setShowPlantillaForm(v=>!v);}} style={{...S.btn(T.bg3,T.accent),fontSize:"0.73rem",padding:"0.22rem 0.6rem"}}>
-            {showPlantillaForm?"✕ Cancelar":"+ Gardar actual"}
+            {showPlantillaForm?`✕ ${t(lang,"comun.cancelar")}`:`+ ${t(lang,"comun.gardar")}`}
           </button>
         </div>
 
         {showPlantillaForm&&<div style={{background:T.bg3,borderRadius:10,padding:"0.7rem 0.85rem",marginBottom:"0.7rem",border:`1.5px solid ${T.accent}33`}}>
-          <p style={{color:T.text3,fontSize:"0.76rem",margin:"0 0 0.5rem"}}>Gardar <strong style={{color:T.accent}}>{sceneCats.join(" + ")}</strong> como plantilla</p>
+          <p style={{color:T.text3,fontSize:"0.76rem",margin:"0 0 0.5rem"}}>{t(lang,"comun.gardar")} <strong style={{color:T.accent}}>{sceneCats.join(" + ")}</strong> {t(lang,"xerar.gardarComo")}</p>
           <div style={{display:"flex",gap:"0.4rem"}}>
-            <input value={nomePlantilla} onChange={e=>setNomePlantilla(e.target.value)} onKeyDown={e=>e.key==="Enter"&&gardarPlantilla()} placeholder="Nome da plantilla..." style={{...S.input,flex:1}} autoFocus/>
-            <button onClick={gardarPlantilla} disabled={!nomePlantilla.trim()} style={{...S.btn(T.accent),opacity:nomePlantilla.trim()?1:0.4}}>Gardar</button>
+            <input value={nomePlantilla} onChange={e=>setNomePlantilla(e.target.value)} onKeyDown={e=>e.key==="Enter"&&gardarPlantilla()} placeholder={t(lang,"xerar.nomeDaPlantilla")} style={{...S.input,flex:1}} autoFocus/>
+            <button onClick={gardarPlantilla} disabled={!nomePlantilla.trim()} style={{...S.btn(T.accent),opacity:nomePlantilla.trim()?1:0.4}}>{t(lang,"comun.gardar")}</button>
           </div>
         </div>}
 
@@ -214,30 +214,30 @@ export function TabGenerar({onStimulus}){
             <button onClick={()=>borrarPlantilla(p.id)} style={{background:"none",border:"none",color:T.text4,padding:"0.28rem 0.5rem 0.28rem 0.2rem",cursor:"pointer",fontSize:"0.8rem"}}>×</button>
           </span>))}
 
-          {!logueado&&<button onClick={pedirLogin} style={{background:"none",border:`1.5px dashed ${T.border}`,color:T.text4,borderRadius:8,padding:"0.28rem 0.65rem",fontSize:"0.74rem",cursor:"pointer",fontFamily:"inherit"}}>🔒 Gardar as túas</button>}
+          {!logueado&&<button onClick={pedirLogin} style={{background:"none",border:`1.5px dashed ${T.border}`,color:T.text4,borderRadius:8,padding:"0.28rem 0.65rem",fontSize:"0.74rem",cursor:"pointer",fontFamily:"inherit"}}>{t(lang,"xerar.gardarAsTuas")}</button>}
         </div>
-        <button onClick={generateScene} disabled={!sceneCats.length} style={{...S.btn(T.accent),width:"100%",opacity:!sceneCats.length?0.4:1}}>🎬 Xerar escena</button>
+        <button onClick={generateScene} disabled={!sceneCats.length} style={{...S.btn(T.accent),width:"100%",opacity:!sceneCats.length?0.4:1}}>{t(lang,"xerar.xerarEscena")}</button>
       </div>
       {scene&&(<div style={{...S.panel,border:`1.5px solid ${T.accent}44`,animation:"fadeIn 0.35s ease"}}>
         <div style={{display:"flex",justifyContent:"space-between",marginBottom:"0.85rem",flexWrap:"wrap",gap:"0.5rem"}}>
-          <span style={{color:T.accent,fontSize:"0.72rem",fontFamily:"monospace",letterSpacing:"0.15em"}}>ESCENA GENERADA</span>
+          <span style={{color:T.accent,fontSize:"0.72rem",fontFamily:"monospace",letterSpacing:"0.15em"}}>{t(lang,"xerar.escenaXerada")}</span>
           <div style={{display:"flex",gap:"0.5rem"}}>
-            <button onClick={()=>scene.forEach(i=>saveFav(i))} style={S.btn(T.bg3,T.text2)}>♡ Gardar</button>
-            <button onClick={generateScene} style={S.btn(T.accent)}>🎲 Nueva</button>
+            <button onClick={()=>scene.forEach(i=>saveFav(i))} style={S.btn(T.bg3,T.text2)}>{t(lang,"xerar.gardarFav")}</button>
+            <button onClick={generateScene} style={S.btn(T.accent)}>{t(lang,'xerar.nova')}</button>
           </div>
         </div>
         {}
         {scene.length>=2&&(<div style={{background:T.bg3,borderRadius:10,padding:"0.75rem 1rem",marginBottom:"0.85rem",borderLeft:`3px solid ${T.accent}`}}>
-          <p style={{color:T.text3,fontSize:"0.68rem",letterSpacing:"0.12em",margin:"0 0 0.3rem",fontFamily:"monospace"}}>PROPUESTA NARRATIVA</p>
+          <p style={{color:T.text3,fontSize:"0.68rem",letterSpacing:"0.12em",margin:"0 0 0.3rem",fontFamily:"monospace"}}>{t(lang,"xerar.propostaNarrativa")}</p>
           <p style={{color:T.text,fontSize:"0.92rem",lineHeight:1.6,margin:0,fontStyle:"italic"}}>
-            {scene[0]&&`${scene.find(s=>s.cat==="NOMBRE")?"":"Un/a "}${scene.find(s=>s.cat==="PROFESIÓN")?.word||scene.find(s=>s.cat==="NOMBRE")?.word||scene.find(s=>s.cat==="SUPERPODER")?.word||scene[0].word}`}
+            {scene[0]&&`${scene.find(s=>s.cat==="NOMBRE")?"":t(lang,"xerar.unha")}${scene.find(s=>s.cat==="PROFESIÓN")?.word||scene.find(s=>s.cat==="NOMBRE")?.word||scene.find(s=>s.cat==="SUPERPODER")?.word||scene[0].word}`}
             {scene.find(s=>s.cat==="LUGAR")&&` en ${scene.find(s=>s.cat==="LUGAR").word}`}
-            {scene.find(s=>s.cat==="EMOCIÓN")&&` que siente ${scene.find(s=>s.cat==="EMOCIÓN").word.toLowerCase()}`}
-            {scene.find(s=>s.cat==="ACCIÓN")&&` mientras ${scene.find(s=>s.cat==="ACCIÓN").word.toLowerCase()}`}
-            {scene.find(s=>s.cat==="ESTILO")&&` — estilo ${scene.find(s=>s.cat==="ESTILO").word}`}
+            {scene.find(s=>s.cat==="EMOCIÓN")&&`${t(lang,"xerar.queSente")}${scene.find(s=>s.cat==="EMOCIÓN").word.toLowerCase()}`}
+            {scene.find(s=>s.cat==="ACCIÓN")&&`${t(lang,"xerar.mentres")}${scene.find(s=>s.cat==="ACCIÓN").word.toLowerCase()}`}
+            {scene.find(s=>s.cat==="ESTILO")&&`${t(lang,"xerar.estilo")}${scene.find(s=>s.cat==="ESTILO").word}`}
             {scene.find(s=>s.cat==="FRASE")&&`. "${scene.find(s=>s.cat==="FRASE").word}"`}
-            {scene.find(s=>s.cat==="DUDA")&&` E a gran pregunta: ${scene.find(s=>s.cat==="DUDA").word}`}
-            {scene.find(s=>s.cat==="CONFESIÓN")&&` Confesión: "${scene.find(s=>s.cat==="CONFESIÓN").word}"`}
+            {scene.find(s=>s.cat==="DUDA")&&`${t(lang,"xerar.granPregunta")}${scene.find(s=>s.cat==="DUDA").word}`}
+            {scene.find(s=>s.cat==="CONFESIÓN")&&`${t(lang,"xerar.confesion")}"${scene.find(s=>s.cat==="CONFESIÓN").word}"`}
           </p>
         </div>)}
         {}
@@ -248,10 +248,10 @@ export function TabGenerar({onStimulus}){
               <p style={{color:T.text3,fontSize:"0.65rem",letterSpacing:"0.12em",margin:"0 0 0.1rem",fontFamily:"monospace"}}>{item.cat}{item.isIdea?" 👥":""}</p>
               <p style={{color:T.text,fontSize:"0.95rem",fontWeight:700,margin:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.word}</p>
             </div>
-            <button onClick={()=>setFrozenCats(f=>f.includes(item.cat)?f.filter(x=>x!==item.cat):[...f,item.cat])} title={frozenCats.includes(item.cat)?"Descongelar":"Congelar este elemento"} style={{background:frozenCats.includes(item.cat)?T.accent+"22":"transparent",border:`1px solid ${frozenCats.includes(item.cat)?T.accent:T.border}`,color:frozenCats.includes(item.cat)?T.accent:T.text4,borderRadius:6,padding:"0.2rem 0.4rem",cursor:"pointer",fontSize:"0.75rem",flexShrink:0}}>{frozenCats.includes(item.cat)?"🔒":"🔓"}</button>
+            <button onClick={()=>setFrozenCats(f=>f.includes(item.cat)?f.filter(x=>x!==item.cat):[...f,item.cat])} title={t(lang,frozenCats.includes(item.cat)?"xerar.descongelar":"xerar.congelar")} style={{background:frozenCats.includes(item.cat)?T.accent+"22":"transparent",border:`1px solid ${frozenCats.includes(item.cat)?T.accent:T.border}`,color:frozenCats.includes(item.cat)?T.accent:T.text4,borderRadius:6,padding:"0.2rem 0.4rem",cursor:"pointer",fontSize:"0.75rem",flexShrink:0}}>{frozenCats.includes(item.cat)?"🔒":"🔓"}</button>
           </div>))}
         </div>
-        {frozenCats.length>0&&<p style={{color:T.text4,fontSize:"0.72rem",marginTop:"0.5rem",textAlign:"center"}}>🔒 {frozenCats.length} elemento(s) congelado(s) — pulsa 🎲 para regenerar el resto</p>}
+        {frozenCats.length>0&&<p style={{color:T.text4,fontSize:"0.72rem",marginTop:"0.5rem",textAlign:"center"}}>{t(lang,"xerar.congelados",{n:frozenCats.length})}</p>}
       </div>)}
       </div>}
     </div>)}
@@ -276,18 +276,18 @@ export function TabGenerar({onStimulus}){
           unha categoría pode non ter contido. */}
       {sel&&sel.baleiro&&(<div style={{marginTop:"1.25rem",...S.panel,borderStyle:"solid",borderWidth:1.5,borderColor:T.danger+"44",textAlign:"center"}}>
         <p style={{color:T.text2,fontSize:"0.86rem",margin:"0 0 0.6rem",lineHeight:1.5}}>
-          Quedei sen artigos gardados e non hai conexión. Cando volva haber, énchese soa.
+          {t(lang,"xerar.senReserva")}
         </p>
-        <button onClick={async()=>{await wiki.repoñer(lang,{forzar:true});setWikiN(wiki.cantos(lang));setSel(null);}} style={{...S.btn(T.accent),minHeight:38}}>↻ Reintentar</button>
+        <button onClick={async()=>{await wiki.repoñer(lang,{forzar:true});setWikiN(wiki.cantos(lang));setSel(null);}} style={{...S.btn(T.accent),minHeight:38}}>↻ {t(lang,"comun.reintentar")}</button>
       </div>)}
       {sel&&!sel.baleiro&&!spotlight&&(<div style={{marginTop:"1.25rem",...S.panel,borderStyle:"solid",borderWidth:1.5,borderColor:T.accent+"22",textAlign:"center"}}>
         <div style={{display:"flex",justifyContent:"center",gap:"0.5rem",marginBottom:"0.4rem",alignItems:"center"}}>
           <p style={{color:T.accent,fontSize:"0.7rem",letterSpacing:"0.25em",margin:0}}>{sel.cat}</p>
-          {sel.isIdea&&<span style={S.tag(T.ok)}>👥 GRUPO</span>}
+          {sel.isIdea&&<span style={S.tag(T.ok)}>{t(lang,"xerar.grupo")}</span>}
         </div>
         <p style={{color:T.text,fontSize:"1.8rem",fontWeight:800,margin:"0 0 0.75rem",cursor:"pointer"}} onClick={()=>setSpotlight(sel)}>{sel.word}</p>
         <div style={{display:"flex",gap:"0.5rem",justifyContent:"center"}}>
-          <button onClick={()=>setSpotlight(sel)} style={S.btn(T.bg3,T.text2)}>⛶ Pantalla completa</button>
+          <button onClick={()=>setSpotlight(sel)} style={S.btn(T.bg3,T.text2)}>{t(lang,"xerar.pantallaChea")}</button>
           <button onClick={()=>saveFav(sel)} style={S.btn(T.bg3,T.text2)}>♡ Gardar</button>
         </div>
       </div>)}

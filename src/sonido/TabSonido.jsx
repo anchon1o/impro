@@ -15,7 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useTheme, mkS, useAuth } from '../core.jsx';
+import { useTheme, mkS, useAuth, useLang, t} from '../core.jsx';
 import { getRecursos } from './recursos.js';
 import {
   dispoñible, gardarFicheiro, listarFicheiros, borrarFicheiro,
@@ -47,6 +47,7 @@ function tipoPorNome(nome) {
 export function TabSonido({ grupoActivo }) {
   const { T } = useTheme();
   const S = mkS(T);
+  const {lang}=useLang()||{};
   const { perfil } = useAuth();
   const userId = perfil ? perfil.id : null;
   const [daBd, setDaBd] = useState([]);
@@ -339,9 +340,9 @@ export function TabSonido({ grupoActivo }) {
           </p>
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
             <input value={nomeMesa} onChange={(e) => setNomeMesa(e.target.value)}
-              placeholder="Nome da mesa" aria-label="Nome da mesa"
+              placeholder={t(lang,"son.nomeDaMesa")} aria-label="Nome da mesa"
               style={{ ...S.input, flex: '2 1 150px', width: 'auto' }} />
-            <button onClick={gardarComoMesa} style={S.btn(T.accent)}>Gardar</button>
+            <button onClick={gardarComoMesa} style={S.btn(T.accent)}>{t(lang,"comun.gardar")}</button>
           </div>
         </div>
       )}
@@ -388,9 +389,9 @@ export function TabSonido({ grupoActivo }) {
                 <select value={r.tipo} onChange={(e) => cambiarTipo(r.id, e.target.value)}
                   aria-label={'Tipo de ' + r.nome}
                   style={{ ...S.input, flex: '1 1 108px', width: 'auto', minHeight: 40 }}>
-                  <option value="efecto">Efecto</option>
-                  <option value="ambiente">Ambiente</option>
-                  <option value="musica">Música</option>
+                  <option value="efecto">{t(lang,"son.efecto")}</option>
+                  <option value="ambiente">{t(lang,"son.ambiente")}</option>
+                  <option value="musica">{t(lang,"son.musica")}</option>
                 </select>
                 <span style={{ ...S.t.caption, color: T.text4, minWidth: 54, textAlign: 'right' }}>
                   {formatarBytes(r.bytes)}
@@ -408,7 +409,7 @@ export function TabSonido({ grupoActivo }) {
       )}
 
       {vista === 'mesa' && cargando && (
-        <p style={{ ...S.t.caption, color: T.text4, margin: 0 }}>Cargando sons…</p>
+        <p style={{ ...S.t.caption, color: T.text4, margin: 0 }}>{t(lang,"son.cargandoSons")}</p>
       )}
 
       {/* Estado honesto: distínguese cargando, baleiro e sen conexión. */}

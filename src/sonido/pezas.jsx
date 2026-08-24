@@ -1,3 +1,4 @@
+import { useLang, t } from '../core.jsx';
 // ═══════════════════════════════════════════════════════════════════
 // SONIDO · pezas da mesa
 // ═══════════════════════════════════════════════════════════════════
@@ -122,6 +123,7 @@ export function CanleVertical({ T, S, capa, recurso, onAcender, onVol }) {
 }
 
 export function Canle({ T, S, capa, recurso, onAcender, onVol }) {
+  const {lang}=useLang()||{};
   const cor = capa.erro ? T.danger : capa.on ? T.ok : T.text4;
   return (
     <div style={{
@@ -155,7 +157,7 @@ export function Canle({ T, S, capa, recurso, onAcender, onVol }) {
           )}
         </div>
         {capa.erro ? (
-          <div style={{ ...S.t.caption, color: T.danger }}>Non se puido cargar</div>
+          <div style={{ ...S.t.caption, color: T.danger }}>{t(lang,"son.nonSePuidoCargar")}</div>
         ) : (
           /* O control de volume queda SEMPRE, aínda descargando: deixar
              o volume posto mentres baixa o ficheiro é xusto o que se

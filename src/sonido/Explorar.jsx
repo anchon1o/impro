@@ -15,7 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useCallback } from 'react';
-import { useTheme, mkS, useAuth, useViewport } from '../core.jsx';
+import { useTheme, mkS, useAuth, useViewport, useLang, t} from '../core.jsx';
 import {
   explorar, explorarColeccions, getTags, agruparTags,
   gardarNaBiblioteca, duplicarRecurso, denunciar,
@@ -46,6 +46,7 @@ const MOTIVOS = [
 export function Explorar({ onProbar, onVolver }) {
   const { T } = useTheme();
   const S = mkS(T);
+  const {lang}=useLang()||{};
   const vp = useViewport();
   const { perfil } = useAuth();
   const userId = perfil ? perfil.id : null;
@@ -117,7 +118,7 @@ export function Explorar({ onProbar, onVolver }) {
 
       <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
         {onVolver && (
-          <button onClick={onVolver} style={S.btn(T.bg3, T.text2)}>← Mesa</button>
+          <button onClick={onVolver} style={S.btn(T.bg3, T.text2)}>{t(lang,"son.volverMesa")}</button>
         )}
         {['sons', 'escenas'].map((k) => (
           <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
@@ -126,7 +127,7 @@ export function Explorar({ onProbar, onVolver }) {
           </button>
         ))}
         <input value={busca} onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar…" aria-label="Buscar"
+          placeholder={t(lang,"son.buscar")} aria-label="Buscar"
           style={{ ...S.input, flex: '1 1 150px', width: 'auto' }} />
       </div>
 
@@ -192,7 +193,7 @@ export function Explorar({ onProbar, onVolver }) {
 
       {msg && <p style={{ ...S.t.caption, color: T.info, margin: 0 }}>{msg}</p>}
 
-      {cargando && <p style={{ ...S.t.caption, color: T.text4, margin: 0 }}>Buscando…</p>}
+      {cargando && <p style={{ ...S.t.caption, color: T.text4, margin: 0 }}>{t(lang,"son.buscando")}</p>}
 
       {!cargando && motivo === 'sen-conexion' && (
         <p style={{ ...S.t.caption, color: T.danger, margin: 0 }}>

@@ -4,13 +4,14 @@
 // ============================================================
 
 import { useState, useEffect, useRef } from 'react';
-import { useAuth, useTheme, useEstimulos, CAT_ICONS, FMT, pick, ls, trackGen, mkS, QRCode, FONT_UI, FONT_MONO } from './core.jsx';
+import { useAuth, useTheme, useEstimulos, CAT_ICONS, FMT, pick, ls, trackGen, mkS, QRCode, FONT_UI, FONT_MONO, useLang, t} from './core.jsx';
 import { EFECTOS_DEFAULT } from './datos.js';
 import { abrirSala, cerrarSala, getPropostas, subscribeToPropostas, trackGenSupa } from './db.js';
 import { SelectorEscaleta, aRundown } from './tabs/SelectorEscaleta.jsx';
 
 export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
-  const {T}=useTheme();const S=mkS(T);
+  const {T}=useTheme();
+  const {lang}=useLang()||{};const S=mkS(T);
   const {data:ESTIMULOS,cats:CATS_DB}=useEstimulos();
   const {logueado,pedirLogin}=useAuth();
   const CATS=CATS_DB.length?CATS_DB.map(c=>c.id):Object.keys(ESTIMULOS);
@@ -173,7 +174,7 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
         {/* Categorías */}
         <div style={{background:T.bg2,border:`1.5px solid ${T.border}`,borderRadius:12,padding:"0.7rem"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.5rem"}}>
-            <button onClick={xerarAleatorio} style={{...S.btn(T.accent),fontSize:"0.78rem",padding:"0.3rem 0.75rem"}}>🎲 Aleatorio</button>
+            <button onClick={xerarAleatorio} style={{...S.btn(T.accent),fontSize:"0.78rem",padding:"0.3rem 0.75rem"}}>{t(lang,'comun.aleatorio')}</button>
             <div style={{display:"flex",background:T.bg3,borderRadius:8,padding:2,gap:2}}>
               {[["simple","◆"],["plus","⭐"]].map(([v,l])=>
                 <button key={v} onClick={()=>setNivel(v)} style={{...S.btn(nivel===v?T.accent:"transparent",nivel===v?"#fff":T.text3),borderRadius:6,padding:"0.2rem 0.5rem",fontSize:"0.75rem"}}>{l}</button>)}

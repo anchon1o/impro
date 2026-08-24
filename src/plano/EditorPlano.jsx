@@ -17,7 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
-import { useTheme, useViewport, mkS } from '../core.jsx';
+import { useTheme, useViewport, useLang, mkS, t } from '../core.jsx';
 import { paletaDesdeTema, cor as corTok, PALETAS, NOMES_PALETA } from './paleta.js';
 import * as exp from './exportar.js';
 import { VistaPlanta } from './VistaPlanta.jsx';
@@ -52,7 +52,9 @@ import {
 } from './xeometria.js';
 import { usePunteiro } from './usePunteiro.js';
 
-const NOME_POSTURA = { 'de-pe': 'De pé', sentado: 'Sentado', agachado: 'Agachado', deitado: 'Deitado', elevado: 'Elevado' };
+// ⚠️ Claves, non textos. Resolvelas ao declarar o módulo conxelaríaas
+// no idioma que houbese ao cargalo, e cambiar de idioma non faría nada.
+const K_POSTURA = { 'de-pe': 'editor.dePe', sentado: 'editor.sentado', agachado: 'editor.agachado', deitado: 'editor.deitado', elevado: 'editor.elevado' };
 
 // As oito direccións. Sen isto hai que arrastrar un control para poñer
 // «mira ao público», que é o 80 % dos casos.
@@ -106,6 +108,9 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   const { T } = useTheme();
   const S = mkS(T);
   const v = useViewport();
+  const { lang } = useLang() || {};
+  // I02 · atallo: todas as cadeas desta pantalla pasan por aquí.
+  const tt = (k, vals) => t(lang, k, vals);
   const paleta = useMemo(() => paletaDesdeTema(T), [T]);
 
   const [hist, setHist] = useState(() => H.crear(validar(planoInicial)));
@@ -372,15 +377,15 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   const panelExportar = expAberto && (
     <div style={{ ...S.panel, padding: '0.75rem', display: 'grid', gap: '0.6rem' }}>
       <div>
-        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Que se exporta</p>
+        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.queSeExporta')}</p>
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-          <Boton T={T} activo={expQue === 'vista'} onClick={() => setExpQue('vista')} etiqueta="Vista actual" />
-          <Boton T={T} activo={expQue === 'tarxeta'} onClick={() => setExpQue('tarxeta')} etiqueta="Tarxeta" />
+          <Boton T={T} activo={expQue === 'vista'} onClick={() => setExpQue('vista')} etiqueta={tt('editor.vistaActual')} />
+          <Boton T={T} activo={expQue === 'tarxeta'} onClick={() => setExpQue('tarxeta')} etiqueta={tt('editor.tarxeta')} />
           {/* ⚠️ A lista de canles só no modo técnico: no escénico non
               hai nada que listar e sería unha opción que dá un folio
               baleiro. */}
           {capa === 'tecnico' && (
-            <Boton T={T} activo={expQue === 'lista'} onClick={() => setExpQue('lista')} etiqueta="Lista de canles" />
+            <Boton T={T} activo={expQue === 'lista'} onClick={() => setExpQue('lista')} etiqueta={tt('editor.listaDeCanles')} />
           )}
         </div>
       </div>
@@ -390,16 +395,16 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           o encontraría ata despois de imprimir. */}
       {expQue === 'tarxeta' && (
         <div>
-          <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>O que se busca</p>
+          <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.oQueSeBusca')}</p>
           <input
-            value={plano.notas} placeholder="Obxectivo do exercicio"
+            value={plano.notas} placeholder={tt('editor.obxectivo')}
             onChange={(e) => aplicar({ ...plano, notas: e.target.value }, 'notas')}
             style={{ ...S.input }}
           />
         </div>
       )}
       <div>
-        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Cores da imaxe</p>
+        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.coresDaImaxe')}</p>
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
           {Object.keys(PALETAS).map((k) => (
             <Boton key={k} T={T} activo={expPaleta === k} onClick={() => setExpPaleta(k)}>{NOMES_PALETA[k]}</Boton>
@@ -410,7 +415,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           o input list no corpo do correo. */}
       {expQue === 'lista' && (
         <Boton
-          T={T} etiqueta={expEstado === 'copiado' ? 'Copiado' : 'Copiar como texto'}
+          T={T} etiqueta={tt(expEstado === 'copiado' ? 'editor.copiado' : 'editor.copiarComoTexto')}
           activo={expEstado === 'copiado'} cor={T.ok}
           onClick={async () => {
             const txt = listaComoTexto(plano);
@@ -423,13 +428,13 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         />
       )}
       <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-        <Boton T={T} cor={T.accent} onClick={() => exportar('png')} title="Exportar PNG">🖼 PNG</Boton>
-        <Boton T={T} cor={T.info} onClick={() => exportar('svg')} title="Exportar SVG">◇ SVG</Boton>
+        <Boton T={T} cor={T.accent} onClick={() => exportar('png')} title={tt('editor.exportarPNG')}>🖼 PNG</Boton>
+        <Boton T={T} cor={T.info} onClick={() => exportar('svg')} title={tt('editor.exportarSVG')}>◇ SVG</Boton>
         <Boton T={T} onClick={() => setExpAberto(false)}>Pechar</Boton>
       </div>
-      {expEstado === 'traballando' && <p style={{ color: T.text4, fontSize: '0.78rem', margin: 0 }}>Xerando…</p>}
-      {expEstado === 'feito' && <p style={{ color: T.ok, fontSize: '0.78rem', margin: 0 }}>Listo.</p>}
-      {expEstado === 'erro' && <p style={{ color: T.danger, fontSize: '0.78rem', margin: 0 }}>Non se puido xerar a imaxe.</p>}
+      {expEstado === 'traballando' && <p style={{ color: T.text4, fontSize: '0.78rem', margin: 0 }}>{tt('editor.xerando')}</p>}
+      {expEstado === 'feito' && <p style={{ color: T.ok, fontSize: '0.78rem', margin: 0 }}>{tt('editor.listo')}</p>}
+      {expEstado === 'erro' && <p style={{ color: T.danger, fontSize: '0.78rem', margin: 0 }}>{tt('editor.erroImaxe')}</p>}
       {/* ⚠️ Fóra da pantalla, non `display:none`: un nodo oculto con
           display:none non ten caixa e hai navegadores que nin o
           serializan ben. `position:absolute` con `left:-99999px` si
@@ -448,7 +453,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
     <>
       {/* ⚠️ AS FERRAMENTAS DOS DOUS MODOS NON SE MESTURAN. No escénico
           non hai micrófonos; no técnico non se engaden actores. */}
-      {capa === 'escenico' && <Boton T={T} onClick={engadirActor} title="Engadir persoa" cor={T.accent} icona="persoa" />}
+      {capa === 'escenico' && <Boton T={T} onClick={engadirActor} title={tt('editor.engadirPersoa')} cor={T.accent} icona="persoa" />}
       <select
         value=""
         onChange={(e) => {
@@ -469,7 +474,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         }}
         title={capa === 'tecnico' ? 'Engadir equipo' : 'Engadir obxecto'}
       >
-        <option value="">{capa === 'tecnico' ? '＋ Equipo' : '＋ Obxecto'}</option>
+        <option value="">{tt(capa === 'tecnico' ? 'editor.engadirEquipo' : 'editor.engadirObxecto')}</option>
         {nomesSimbolos(capa).map((n) => <option key={n} value={n}>{SIMBOLOS[n].nome}</option>)}
         {/* ⚠️ Os propios van AO FINAL e nun grupo aparte: mesturados co
             catálogo, un símbolo teu chamado «Mesa» aparecería ao lado
@@ -492,18 +497,18 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
             borderRadius: 10, background: T.bg3, color: T.text2,
             width: v.esMovil ? 108 : railAncho - 4,
           }}
-          title="Ver só unha capa"
+          title={tt('editor.verSoUnhaCapa')}
         >
-          <option value="">Todo</option>
+          <option value="">{tt('editor.todo')}</option>
           {resumoTec.porSubcapa.map((x) => <option key={x.subcapa} value={x.subcapa}>{x.nome} ({x.n})</option>)}
         </select>
       )}
-      <Boton T={T} onClick={() => setFerramenta('mover')} activo={ferramenta === 'mover'} title="Mover" icona="mover" />
-      <Boton T={T} onClick={() => setFerramenta('debuxar')} activo={ferramenta === 'debuxar'} cor={T.ok} title="Debuxar recorrido" icona="lapis" />
-      <Boton T={T} onClick={alternarReixa} activo={plano.escenario.reixa.visible} title="Reixa" icona="reixa" />
-      <Boton T={T} onClick={alternarCotas} activo={plano.escenario.cotas} title="Cotas" icona="cota" />
-      <Boton T={T} onClick={() => setHist(H.desfacer(hist))} apagado={!H.podeDesfacer(hist)} title="Desfacer" icona="desfacer" />
-      <Boton T={T} onClick={() => setHist(H.refacer(hist))} apagado={!H.podeRefacer(hist)} title="Refacer" icona="refacer" />
+      <Boton T={T} onClick={() => setFerramenta('mover')} activo={ferramenta === 'mover'} title={tt('editor.mover')} icona="mover" />
+      <Boton T={T} onClick={() => setFerramenta('debuxar')} activo={ferramenta === 'debuxar'} cor={T.ok} title={tt('editor.debuxarRecorrido')} icona="lapis" />
+      <Boton T={T} onClick={alternarReixa} activo={plano.escenario.reixa.visible} title={tt('editor.reixa')} icona="reixa" />
+      <Boton T={T} onClick={alternarCotas} activo={plano.escenario.cotas} title={tt('editor.cotas')} icona="cota" />
+      <Boton T={T} onClick={() => setHist(H.desfacer(hist))} apagado={!H.podeDesfacer(hist)} title={tt('comun.desfacer')} icona="desfacer" />
+      <Boton T={T} onClick={() => setHist(H.refacer(hist))} apagado={!H.podeRefacer(hist)} title={tt('comun.refacer')} icona="refacer" />
     </>
   );
 
@@ -598,9 +603,9 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
 
   const inspectorRecorrido = recSel && (
     <div style={{ display: 'grid', gap: '0.7rem' }}>
-      <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Recorrido · {recSel.puntos.length} puntos</p>
+      <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.recorridoPuntos', { n: recSel.puntos.length })}</p>
       <div>
-        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Liña</p>
+        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.lina')}</p>
         <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
           {ESTILOS_LINA.map((e) => (
             <Boton key={e} T={T} activo={recSel.estilo === e} onClick={() => aplicar(mudarRecorrido(plano, selRec, { estilo: e }))}>
@@ -610,7 +615,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         </div>
       </div>
       <div>
-        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Curvatura</p>
+        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.curvatura')}</p>
         <input
           type="range" min="0" max="100" step="10" value={Math.round(recSel.tension * 100)}
           onChange={(e) => aplicar(mudarRecorrido(plano, selRec, { tension: Number(e.target.value) / 100 }), `tension:${selRec}`)}
@@ -621,21 +626,21 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           a súa cor, e na Fase 2 será a traxectoria que siga na
           transición. Por iso a lista son os actores, non todo. */}
       <div>
-        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>De quen é</p>
+        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.deQuenE')}</p>
         <select
           value={recSel.elementoId || ''}
           onChange={(e) => aplicar(mudarRecorrido(plano, selRec, { elementoId: e.target.value || null }))}
           style={{ ...S.input, fontSize: '16px' }}
         >
-          <option value="">De ninguén</option>
+          <option value="">{tt('editor.deNinguen')}</option>
           {plano.elementos.filter((e) => e.tipo === 'actor').map((e) => (
-            <option key={e.id} value={e.id}>{e.nome || `Persoa ${e.numero || ''}`}</option>
+            <option key={e.id} value={e.id}>{e.nome || tt('editor.persoaN', { n: e.numero || '' })}</option>
           ))}
         </select>
       </div>
       <div style={{ display: 'flex', gap: '0.3rem' }}>
-        <Boton T={T} activo={recSel.frechaFinal} onClick={() => aplicar(mudarRecorrido(plano, selRec, { frechaFinal: !recSel.frechaFinal }))} title="Frecha ao final" icona="frecha" etiqueta="Frecha" />
-        <Boton T={T} cor={T.danger} onClick={() => { aplicar(borrarRecorrido(plano, selRec)); setSelRec(null); setPanel(false); }} title="Borrar recorrido" icona="borrar" />
+        <Boton T={T} activo={recSel.frechaFinal} onClick={() => aplicar(mudarRecorrido(plano, selRec, { frechaFinal: !recSel.frechaFinal }))} title={tt('editor.frechaAoFinal')} icona="frecha" etiqueta={tt('editor.frecha')} />
+        <Boton T={T} cor={T.danger} onClick={() => { aplicar(borrarRecorrido(plano, selRec)); setSelRec(null); setPanel(false); }} title={tt('editor.borrarRecorrido')} icona="borrar" />
       </div>
     </div>
   );
@@ -648,9 +653,9 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   // Aproveita o oco en vez de engadir outra caixa á pantalla.
   const inspectorMomento = plano.momentos.length > 1 && mSel && (
     <div style={{ display: 'grid', gap: '0.6rem', marginBottom: '0.9rem' }}>
-      <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Momento {idxMomento + 1} de {plano.momentos.length}</p>
+      <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.momentoDe', { i: idxMomento + 1, n: plano.momentos.length })}</p>
       <input
-        value={mSel.nome} placeholder="Sen nome"
+        value={mSel.nome} placeholder={tt('comun.senNome')}
         onChange={(e) => aplicar(mudarMomento(plano, momentoId, { nome: e.target.value }), `nome:${momentoId}`)}
         style={{ ...S.input }}
       />
@@ -666,15 +671,15 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           }}
           style={{ flex: 1 }}
         />
-        {mSel.duracion ? `${mSel.duracion.toFixed(1).replace('.', ',')} s` : 'sen pausa'}
+        {mSel.duracion ? `${mSel.duracion.toFixed(1).replace('.', ',')} s` : tt('editor.senPausa')}
       </label>
       <div style={{ display: 'flex', gap: '0.3rem' }}>
         <Boton
-          T={T} icona="esquerda" title="Mover antes" apagado={idxMomento === 0}
+          T={T} icona="esquerda" title={tt('editor.moverAntes')} apagado={idxMomento === 0}
           onClick={() => { parar(); aplicar(moverMomento(plano, momentoId, -1)); }}
         />
         <Boton
-          T={T} icona="dereita" title="Mover despois" apagado={idxMomento === plano.momentos.length - 1}
+          T={T} icona="dereita" title={tt('editor.moverDespois')} apagado={idxMomento === plano.momentos.length - 1}
           onClick={() => { parar(); aplicar(moverMomento(plano, momentoId, 1)); }}
         />
       </div>
@@ -686,20 +691,20 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       {inspectorMomento}
       <p style={{ color: T.text4, fontSize: '0.8rem', textAlign: 'center', padding: '1rem 0.5rem', margin: 0 }}>
         {ferramenta === 'debuxar'
-          ? 'Debuxa co dedo para trazar un recorrido.'
-          : 'Toca algo do escenario para editalo.'}
+          ? tt('editor.debuxaCoDedo')
+          : tt('editor.tocaAlgo')}
       </p>
     </div>
   ) : (
     <div style={{ display: 'grid', gap: '0.7rem' }}>
       <input
-        value={elSel.nome} placeholder={elSel.tipo === 'actor' ? 'Nome' : 'Etiqueta'}
+        value={elSel.nome} placeholder={tt(elSel.tipo === 'actor' ? 'editor.nome' : 'editor.etiqueta')}
         onChange={(e) => mudarElemento({ nome: e.target.value })}
         style={{ ...S.input }}
       />
 
       <div>
-        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Cor</p>
+        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.cor')}</p>
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
           {CORES_ACTOR.map((c) => (
             <button
@@ -717,7 +722,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
 
       {/* ⚠️ MIRADA E MOVEMENTO SON COUSAS DISTINTAS. Isto xira sen mover. */}
       <div>
-        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Mirada</p>
+        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.mirada')}</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '0.25rem' }}>
           {MIRADAS.map(([f, g]) => (
             <Boton
@@ -731,18 +736,18 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         <Boton
           T={T} onClick={() => mudar({ mirada: MIRADA_PUBLICO })}
           activo={!!(cSel && normalizarAngulo(cSel.mirada) === MIRADA_PUBLICO)}
-          etiqueta="Ao público" style={{ marginTop: '0.3rem', width: '100%' }}
+          etiqueta={tt('editor.aoPublico')} style={{ marginTop: '0.3rem', width: '100%' }}
         />
       </div>
 
       {elSel.tipo === 'actor' && (() => {
         const fi = normalizarFigura(elSel.figura || figuraBaleira());
         const mudarFig = (parcial) => mudarElemento({ figura: { ...fi, ...parcial } });
-        const fila = (lista, clave, nomes) => (
+        const fila = (lista, clave, claves) => (
           <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
             {lista.map((x, i) => (
               <Boton key={x} T={T} activo={fi[clave] === x} onClick={() => mudarFig({ [clave]: x })}
-                etiqueta={nomes[i]}
+                etiqueta={tt(claves[i])}
               />
             ))}
           </div>
@@ -756,7 +761,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
                 <FiguraModular figura={fi} cor={corTok(paleta, elSel.cor)} />
               </svg>
               <div style={{ display: 'grid', gap: '0.35rem', flex: 1, minWidth: 0 }}>
-                <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Pel</p>
+                <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.pel')}</p>
                 <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
                   {PELES.map((c, i) => (
                     <button key={c} type="button" onClick={() => mudarFig({ pel: i })} title={`Pel ${i + 1}`}
@@ -768,7 +773,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
                     />
                   ))}
                 </div>
-                <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Cor do pelo</p>
+                <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.corDoPelo')}</p>
                 <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
                   {PELOS.map((c, i) => (
                     <button key={c} type="button" onClick={() => mudarFig({ corPelo: i })} title={`Pelo ${i + 1}`}
@@ -782,25 +787,25 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
                 </div>
               </div>
             </div>
-            <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Pelo</p>
-            {fila(CABELOS, 'cabelo', ['Curto', 'Longo', 'Recollido', 'Rapado', 'Gorro'])}
-            <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Arriba</p>
-            {fila(ARRIBA, 'arriba', ['Camiseta', 'Camisa', 'Chaqueta', 'Vestido'])}
+            <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.pelo')}</p>
+            {fila(CABELOS, 'cabelo', ['editor.curto', 'editor.longo', 'editor.recollido', 'editor.rapado', 'editor.gorro'])}
+            <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.arriba')}</p>
+            {fila(ARRIBA, 'arriba', ['editor.camiseta', 'editor.camisa', 'editor.chaqueta', 'editor.vestido'])}
             {/* ⚠️ Co vestido non hai peza de abaixo: pintala asomaría por
                 debaixo da saia como se fose un pantalón curto. */}
             {fi.arriba !== 'vestido' && <>
-              <p style={{ ...S.ptitle(T.text3), margin: 0 }}>Abaixo</p>
-              {fila(ABAIXO, 'abaixo', ['Pantalón', 'Saia', 'Curto'])}
+              <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.abaixo')}</p>
+              {fila(ABAIXO, 'abaixo', ['editor.pantalon', 'editor.saia', 'editor.curtoAbaixo'])}
             </>}
             {/* ⚠️ Non hai selector de cor de roupa a propósito: o torso
                 leva sempre a cor do elemento. Se a roupa fose libre, dous
                 actores poderían acabar vestidos igual e o plano deixaría
                 de dicir quen é quen. */}
-            <p style={{ ...S.ptitle(T.text3), margin: '0.3rem 0 0' }}>Postura</p>
+            <p style={{ ...S.ptitle(T.text3), margin: '0.3rem 0 0' }}>{tt('editor.postura')}</p>
             <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
               {POSTURAS.map((p) => (
                 <Boton key={p} T={T} activo={cSel && cSel.postura === p} onClick={() => mudar({ postura: p })}
-                  etiqueta={NOME_POSTURA[p]}
+                  etiqueta={tt(K_POSTURA[p])}
                 />
               ))}
             </div>
@@ -810,7 +815,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
                 é a silueta. */}
             {cSel && cSel.postura !== 'de-pe' && (
               <p style={{ color: T.text4, fontSize: '0.72rem', margin: 0 }}>
-                Fóra de pé, na vista de público vese a silueta.
+                {tt('editor.foraDePe')}
               </p>
             )}
           </div>
@@ -824,7 +829,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           «dinámico Shure». */}
       {elSel.capa === 'tecnico' && (
         <div style={{ display: 'grid', gap: '0.45rem' }}>
-          <p style={{ ...S.ptitle(T.info), margin: 0 }}>{NOMES_SUBCAPA[elSel.subcapa] || 'Técnico'}</p>
+          <p style={{ ...S.ptitle(T.info), margin: 0 }}>{NOMES_SUBCAPA[elSel.subcapa] || tt('editor.tecnicoTitulo')}</p>
           {camposDe(elSel.subcapa).map((c) => {
             const val = (elSel.meta || {})[c.clave];
             const poñer = (v) => mudarElemento({ meta: normalizarMeta(elSel.subcapa, { ...elSel.meta, [c.clave]: v }) });
@@ -867,7 +872,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
             const fi = listaDeCanles(plano).filas.find((x) => x.id === elSel.id);
             return fi && fi.duplicado ? (
               <p style={{ color: T.danger, fontSize: '0.74rem', margin: 0 }}>
-                O canle {fi.canle} está repetido.
+                {tt('editor.canleRepetido', { n: fi.canle })}
               </p>
             ) : null;
           })()}
@@ -876,7 +881,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
 
       {elSel.tipo !== 'actor' && (
         <div>
-          <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Xiro</p>
+          <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.xiro')}</p>
           <input
             type="range" min="0" max="359" step="15"
             value={cSel ? Math.round(cSel.rotacion) : 0}
@@ -887,7 +892,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       )}
 
       <div>
-        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>Tamaño</p>
+        <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.tamano')}</p>
         <input
           type="range" min="30" max="220" step="5"
           value={Math.round(elSel.ancho * 1000)}
@@ -897,19 +902,19 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       </div>
 
       <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-        <Boton T={T} activo={!!(cSel && cSel.foco)} cor={T.warn} onClick={() => mudar({ foco: !(cSel && cSel.foco) })} title="Foco" icona="foco" etiqueta="Foco" />
+        <Boton T={T} activo={!!(cSel && cSel.foco)} cor={T.warn} onClick={() => mudar({ foco: !(cSel && cSel.foco) })} title={tt('editor.foco')} icona="foco" etiqueta={tt('editor.foco')} />
         <Boton
           T={T} activo={!!(cSel && !cSel.visible)} onClick={() => mudar({ visible: !(cSel && cSel.visible) })}
-          title={cSel && cSel.visible ? 'En escena' : 'Fóra de escena'}
+          title={tt(cSel && cSel.visible ? 'editor.enEscena' : 'editor.foraDeEscena')}
           icona={cSel && cSel.visible ? 'visible' : 'oculto'}
-          etiqueta={cSel && cSel.visible ? 'En escena' : 'Fóra'}
+          etiqueta={tt(cSel && cSel.visible ? 'editor.enEscena' : 'editor.fora')}
         />
         <Boton
           T={T} activo={elSel.bloqueado} onClick={() => mudarElemento({ bloqueado: !elSel.bloqueado })}
-          title={elSel.bloqueado ? 'Desbloquear' : 'Bloquear'}
+          title={tt(elSel.bloqueado ? 'editor.desbloquear' : 'editor.bloquear')}
           icona={elSel.bloqueado ? 'bloqueado' : 'aberto'}
         />
-        <Boton T={T} cor={T.danger} onClick={borrar} title="Borrar" icona="borrar" />
+        <Boton T={T} cor={T.danger} onClick={borrar} title={tt('comun.borrar')} icona="borrar" />
       </div>
     </div>
   );
@@ -1005,14 +1010,14 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       {plano.momentos.length > 1 && (
         <Boton
           T={T} cor={T.ok} activo={tocando} onClick={tocar} apagado={totalAnim <= 0}
-          title={tocando ? 'Pausar' : 'Reproducir'} icona={tocando ? 'pausa' : 'tocar'}
+          title={tt(tocando ? 'editor.pausar' : 'editor.reproducir')} icona={tocando ? 'pausa' : 'tocar'}
         />
       )}
       {plano.momentos.map((m, i) => (
         <button
           key={m.id} type="button"
           onClick={() => { parar(); setMomentoId(m.id); }}
-          title={m.nome || `Momento ${i + 1}`}
+          title={m.nome || tt('editor.momentoN', { n: i + 1 })}
           aria-current={momentoId === m.id ? 'true' : undefined}
           style={{
             background: 'none', border: 'none', padding: 0, cursor: 'pointer',
@@ -1039,9 +1044,9 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           </span>
         </button>
       ))}
-      <Boton T={T} onClick={engadirMomento} title="Engadir momento" icona="momento" />
+      <Boton T={T} onClick={engadirMomento} title={tt('editor.engadirMomento')} icona="momento" />
       {plano.momentos.length > 1 && (
-        <Boton T={T} onClick={quitarMomento} title="Quitar este momento" icona="borrar" />
+        <Boton T={T} onClick={quitarMomento} title={tt('editor.quitarMomento')} icona="borrar" />
       )}
     </div>
   );
@@ -1058,7 +1063,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         <Boton
           key={tp} T={T} activo={trans.tipo === tp}
           onClick={() => mudarTransicion(trans.id, { tipo: tp })}
-          etiqueta={tp === 'corte' ? 'Corte' : tp === 'movemento' ? 'Movemento' : 'Fundido'}
+          etiqueta={tt(tp === 'corte' ? 'editor.corte' : tp === 'movemento' ? 'editor.movemento' : 'editor.fundido')}
         />
       ))}
       {trans.tipo !== 'corte' && (
@@ -1083,7 +1088,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         <Boton
           T={T} activo={trans.orde === 'secuencial'}
           icona={trans.orde === 'secuencial' ? 'secuencial' : 'simultaneo'}
-          title={trans.orde === 'secuencial' ? 'Un tras outro' : 'Todos á vez'}
+          title={tt(trans.orde === 'secuencial' ? 'editor.unTrasOutro' : 'editor.todosAVez')}
           onClick={() => mudarTransicion(trans.id, { orde: trans.orde === 'secuencial' ? 'simultaneo' : 'secuencial' })}
         />
       )}
@@ -1101,10 +1106,10 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
             })}
             style={{ ...S.input, minHeight: 32, fontSize: '16px', padding: '0 0.3rem', borderRadius: 8 }}
           >
-            <option value="recta">Recta</option>
+            <option value="recta">{tt('editor.recta')}</option>
             {plano.recorridos.map((r, i) => (
               <option key={r.id} value={r.id}>
-                Recorrido {i + 1}{r.elementoId === el.id ? ' ✓' : ''}
+                {tt('editor.recorridoN', { n: i + 1 })}{r.elementoId === el.id ? ' ✓' : ''}
               </option>
             ))}
           </select>
@@ -1115,10 +1120,10 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
 
   const barraVistas = (
     <div style={{ display: 'flex', gap: '0.3rem', justifyContent: 'center' }}>
-      {[['planta', 'Planta', 'planta'], ['publico', 'Público', 'publico'], ['doble', 'Doble', 'doble']].map(([id, et, ic]) => (
+      {[['planta', 'editor.planta', 'planta'], ['publico', 'editor.publico', 'publico'], ['doble', 'editor.doble', 'doble']].map(([id, k, ic]) => (
         <Boton
-          key={id} T={T} activo={vista === id} onClick={() => setVista(id)} title={et}
-          icona={ic} etiqueta={v.esMovil ? null : et}
+          key={id} T={T} activo={vista === id} onClick={() => setVista(id)} title={tt(k)}
+          icona={ic} etiqueta={v.esMovil ? null : tt(k)}
         />
       ))}
     </div>
@@ -1128,7 +1133,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       {/* Cabeceira */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <Boton T={T} onClick={onSaír} title="Volver á lista" icona="volver" />
+        <Boton T={T} onClick={onSaír} title={tt('editor.volverALista')} icona="volver" />
         <span style={{
           color: T.text, fontWeight: 700, fontSize: '0.9rem', flex: 1, minWidth: 0,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -1137,12 +1142,12 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           {plano.nome}
         </span>
         <span style={{ color: T.text4, fontSize: '0.72rem' }}>
-          {elementosDaCapa(plano, capa).length} {capa === 'tecnico' ? 'equipos' : 'elementos'}
+          {elementosDaCapa(plano, capa).length} {tt(capa === 'tecnico' ? 'editor.equipos' : 'editor.elementos')}
         </span>
-        <Boton T={T} onClick={() => { setExpAberto((x) => !x); setExpEstado(null); }} title="Exportar" activo={expAberto} icona="exportar" />
+        <Boton T={T} onClick={() => { setExpAberto((x) => !x); setExpEstado(null); }} title={tt('comun.exportar')} activo={expAberto} icona="exportar" />
         <Boton
-          T={T} activo={sucio} cor={T.ok} onClick={gardar} title={sucio ? 'Gardar' : 'Gardado'}
-          icona={sucio ? 'gardar' : 'gardado'} etiqueta={sucio ? 'Gardar' : 'Gardado'}
+          T={T} activo={sucio} cor={T.ok} onClick={gardar} title={tt(sucio ? 'comun.gardar' : 'comun.gardado')}
+          icona={sucio ? 'gardar' : 'gardado'} etiqueta={tt(sucio ? 'comun.gardar' : 'comun.gardado')}
         />
       </div>
 

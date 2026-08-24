@@ -4,7 +4,7 @@
 // ============================================================
 
 import { useState, useEffect, useRef } from 'react';
-import { t, useTheme, UID, FMT, ls, mkS, colorTipo } from '../core.jsx';
+import { t, useTheme, UID, FMT, ls, mkS, colorTipo, useLang} from '../core.jsx';
 import { POMO_PRESETS, PLANTILLAS } from '../datos.js';
 import { getSesiones, saveSesion, trackMinsSupa, cargarTiposDinamica, aoCambiarTipos } from '../db.js';
 import { EditorEscaleta } from './EditorEscaleta.jsx';
@@ -13,7 +13,9 @@ export const BTOK={trabajo:"accent",descanso:"ok",longo:"info",trabalho:"accent"
 export const bcol=(T,k)=>T[BTOK[k]]||T.accent;
 
 export function ModoPomodoroImpro({onClose,audio}){
-  const {T}=useTheme();const S=mkS(T);
+  const {T}=useTheme();
+  const {lang}=useLang()||{};
+  const S=mkS(T);
   const [pi,setPi]=useState(0);
   const [bloques,setBloques]=useState(POMO_PRESETS[0].bloques.map((b,i)=>({...b,id:i})));
   const [ci,setCi]=useState(0);
@@ -42,14 +44,14 @@ export function ModoPomodoroImpro({onClose,audio}){
 
   return(<div style={{position:"fixed",inset:0,zIndex:1500,background:T.bg,display:"flex",flexDirection:"column"}}>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0.65rem 1rem",borderBottom:`1px solid ${T.border}`,background:T.nav,flexShrink:0}}>
-      <span style={{color:col,fontWeight:900,fontSize:"0.9rem"}}>🍅 Modo ensayo</span>
-      <button onClick={onClose} style={{...S.btn(T.bg3,T.text3),fontSize:"0.78rem"}}>✕ Salir</button>
+      <span style={{color:col,fontWeight:900,fontSize:"0.9rem"}}>{t(lang,"sesions.modoEnsaio")}</span>
+      <button onClick={onClose} style={{...S.btn(T.bg3,T.text3),fontSize:"0.78rem"}}>{t(lang,"sesions.sair")}</button>
     </div>
     <div style={{display:"flex",gap:"0.4rem",padding:"0.6rem 1rem",borderBottom:`1px solid ${T.border}`,flexShrink:0}}>
       {POMO_PRESETS.map((p,i)=><button key={i} onClick={()=>loadPreset(i)} style={{...S.btn(pi===i?T.accent:T.bg3,pi===i?"#fff":T.text2),flex:1,fontSize:"0.8rem"}}>{p.label}</button>)}
     </div>
     <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"1.5rem",gap:"1.25rem"}}>
-      {done?(<div style={{textAlign:"center"}}><p style={{fontSize:"3rem",margin:"0 0 0.75rem"}}>🎉</p><h2 style={{color:T.text,fontWeight:900,margin:"0 0 0.5rem"}}>Completado</h2><p style={{color:T.text3,margin:"0 0 1.5rem"}}>{total}min</p><button onClick={reset} style={{...S.btn(col),padding:"0.65rem 2rem"}}>↺</button></div>):(<>
+      {done?(<div style={{textAlign:"center"}}><p style={{fontSize:"3rem",margin:"0 0 0.75rem"}}>🎉</p><h2 style={{color:T.text,fontWeight:900,margin:"0 0 0.5rem"}}>{t(lang,"sesions.completado")}</h2><p style={{color:T.text3,margin:"0 0 1.5rem"}}>{total}min</p><button onClick={reset} style={{...S.btn(col),padding:"0.65rem 2rem"}}>↺</button></div>):(<>
         <div style={{textAlign:"center"}}>
           <div style={{...S.tag(col),fontSize:"0.78rem",display:"inline-block",marginBottom:"0.5rem",padding:"0.2rem 0.65rem"}}>{cb?.t?.toUpperCase()}</div>
           <p style={{color:T.text,fontWeight:900,fontSize:"clamp(1.1rem,4vw,1.8rem)",margin:"0 0 0.2rem"}}>{cb?.n}</p>
@@ -77,6 +79,7 @@ export function TabSesiones({onLaunchTimer,grupoActivo}){
   const cargarT=()=>cargarTiposDinamica().then(r=>setTiposSes((Array.isArray(r)?r:(r?.tipos||[])).filter(t=>t.activo!==false)));
   useEffect(()=>{cargarT();return aoCambiarTipos(cargarT);},[]);
   const {T}=useTheme();const S=mkS(T);
+  const {lang}=useLang()||{};
   if(!onLaunchTimer)onLaunchTimer=()=>{};
   const [view,setView]=useState("escaletas");
   const [sesion,setSesion]=useState(null);
@@ -89,7 +92,7 @@ export function TabSesiones({onLaunchTimer,grupoActivo}){
   const toggle=id=>setSesion(s=>({...s,bloques:s.bloques.map(b=>b.id===id?{...b,completado:!b.completado}:b)}));
   const upd=(id,f,v)=>setSesion(s=>({...s,bloques:s.bloques.map(b=>b.id===id?{...b,[f]:v}:b)}));
   const del=id=>setSesion(s=>({...s,bloques:s.bloques.filter(b=>b.id!==id)}));
-  const add=()=>sesion&&setSesion(s=>({...s,bloques:[...s.bloques,{id:Date.now(),tipo:"entrenamiento",titulo:"Nuevo bloque",duracion:15,notas:"",completado:false}]}));
+  const add=()=>sesion&&setSesion(s=>({...s,bloques:[...s.bloques,{id:Date.now(),tipo:"entrenamiento",titulo:t(lang,'sesions.novoBloque'),duracion:15,notas:"",completado:false}]}));
   const total=sesion?.bloques.reduce((a,b)=>a+(parseInt(b.duracion)||0),0)||0;
   const done=sesion?.bloques.filter(b=>b.completado).length||0;
   const guardar=async()=>{
@@ -103,10 +106,10 @@ export function TabSesiones({onLaunchTimer,grupoActivo}){
   if(showPomodoro)return(<ModoPomodoroImpro onClose={()=>setShowPomodoro(false)} audio={{playBell:()=>{try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(0.5,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+1.5);o.start();o.stop(ctx.currentTime+1.5);}catch(e){}}}}/>);
   if(view==="escaletas")return(<div>
     <div style={{display:"flex",gap:"0.5rem",marginBottom:"1rem",flexWrap:"wrap",alignItems:"center"}}>
-      <span style={{fontWeight:800,color:T.text,fontSize:"0.95rem"}}>Escaletas</span>
+      <span style={{fontWeight:800,color:T.text,fontSize:"0.95rem"}}>{t(lang,"sesions.escaletas")}</span>
       <div style={{flex:1}}/>
-      <button onClick={()=>setView("plantillas")} style={S.btn(T.bg3,T.text2)}>Plantillas rápidas</button>
-      <button onClick={()=>setShowPomodoro(true)} style={S.btn(T.bg3,T.text2)}>🍅 Modo ensaio</button>
+      <button onClick={()=>setView("plantillas")} style={S.btn(T.bg3,T.text2)}>{t(lang,'sesions.plantillas')}</button>
+      <button onClick={()=>setShowPomodoro(true)} style={S.btn(T.bg3,T.text2)}>{t(lang,"sesions.modoEnsaio")}</button>
     </div>
     {/* ⚠️ Este é o ÚNICO sitio onde se edita unha escaleta. Son e
         En directo impórtana en modo lectura. */}
@@ -114,8 +117,8 @@ export function TabSesiones({onLaunchTimer,grupoActivo}){
   </div>);
 
   if(view==="historial")return(<div>
-    <div style={{display:"flex",gap:"0.6rem",marginBottom:"1rem"}}><button onClick={()=>setView("plantillas")} style={S.btn(T.bg3,T.text2)}>← Plantillas</button><span style={{fontWeight:700,color:T.text}}>Historial</span></div>
-    {historial.length===0&&<p style={{color:T.text4}}>Sen sesións gardadas.</p>}
+    <div style={{display:"flex",gap:"0.6rem",marginBottom:"1rem"}}><button onClick={()=>setView("plantillas")} style={S.btn(T.bg3,T.text2)}>{t(lang,"sesions.volverPlantillas")}</button><span style={{fontWeight:700,color:T.text}}>{t(lang,"sesions.historial")}</span></div>
+    {historial.length===0&&<p style={{color:T.text4}}>{t(lang,"sesions.senSesions")}</p>}
     {historial.map(h=>(<div key={h.id} style={{...S.panel,marginBottom:"0.6rem"}}><div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:"0.3rem",marginBottom:"0.4rem"}}><span style={{fontWeight:700,color:T.text}}>{h.nombre}</span><span style={{color:T.text3,fontSize:"0.78rem"}}>{h.fecha}</span></div><div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}><span style={S.tag(T.warn)}>{h.minutos}min</span><span style={S.tag(T.ok)}>{h.completados}/{h.bloques?.length} bloques</span></div>{h.notas&&<p style={{color:T.text3,fontSize:"0.8rem",margin:"0.4rem 0 0"}}>{h.notas}</p>}</div>))}
   </div>);
 
@@ -127,8 +130,8 @@ export function TabSesiones({onLaunchTimer,grupoActivo}){
       <button onClick={guardar} style={S.btn(T.ok,"#000")}>💾</button>
     </div>
     <div style={{display:"flex",gap:"0.6rem",marginBottom:"1rem",flexWrap:"wrap",alignItems:"center"}}>
-      <div style={{...S.panel,padding:"0.45rem 0.85rem",fontSize:"0.82rem"}}><span style={{color:T.text3}}>Total </span><span style={{color:T.warn,fontWeight:700}}>{total}min</span></div>
-      <div style={{...S.panel,padding:"0.45rem 0.85rem",fontSize:"0.82rem"}}><span style={{color:T.text3}}>Hechos </span><span style={{color:T.ok,fontWeight:700}}>{done}/{sesion.bloques.length}</span></div>
+      <div style={{...S.panel,padding:"0.45rem 0.85rem",fontSize:"0.82rem"}}><span style={{color:T.text3}}>{t(lang,"sesions.total")}</span><span style={{color:T.warn,fontWeight:700}}>{total}min</span></div>
+      <div style={{...S.panel,padding:"0.45rem 0.85rem",fontSize:"0.82rem"}}><span style={{color:T.text3}}>{t(lang,"sesions.feitos")}</span><span style={{color:T.ok,fontWeight:700}}>{done}/{sesion.bloques.length}</span></div>
       {sesion.bloques.length>0&&<div style={{...S.panel,padding:"0.55rem 0.85rem",flex:1,minWidth:80}}><div style={{height:4,background:T.bg4,borderRadius:2}}><div style={{height:"100%",width:`${(done/sesion.bloques.length)*100}%`,background:T.ok,borderRadius:2,transition:"width 0.3s"}}/></div></div>}
     </div>
     <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"1rem"}}>
@@ -158,24 +161,24 @@ export function TabSesiones({onLaunchTimer,grupoActivo}){
             </div>
             <div style={{display:"flex",alignItems:"center",gap:"0.4rem",flexShrink:0}}>
               <span style={{color:T.text4,fontSize:"0.83rem",fontWeight:700}}>{b.duracion}min</span>
-              <button onClick={()=>onLaunchTimer(b.duracion)} title="Lanzar timer" style={{background:T.accent+"22",border:`1px solid ${T.accent}44`,color:T.accent,borderRadius:6,padding:"0.2rem 0.45rem",cursor:"pointer",fontSize:"0.72rem",fontWeight:700}}>▶ timer</button>
+              <button onClick={()=>onLaunchTimer(b.duracion)} title={t(lang,"sesions.lanzarTimer")} style={{background:T.accent+"22",border:`1px solid ${T.accent}44`,color:T.accent,borderRadius:6,padding:"0.2rem 0.45rem",cursor:"pointer",fontSize:"0.72rem",fontWeight:700}}>▶ timer</button>
             </div>
           </div>)}
         </div>
       ))}
     </div>
-    {editMode&&<button onClick={add} style={{...S.btn(T.bg3,T.text2),width:"100%",marginBottom:"1rem"}}>+ Engadir bloque</button>}
-    <textarea value={notas} onChange={e=>setNotas(e.target.value)} placeholder="Notas da sesión..." style={{...S.input,height:70,resize:"none"}}/>
+    {editMode&&<button onClick={add} style={{...S.btn(T.bg3,T.text2),width:"100%",marginBottom:"1rem"}}>{t(lang,"sesions.engadirBloque")}</button>}
+    <textarea value={notas} onChange={e=>setNotas(e.target.value)} placeholder={t(lang,"sesions.notas")} style={{...S.input,height:70,resize:"none"}}/>
   </div>);
 
   return(<div>
     <div style={{display:"flex",gap:"0.6rem",marginBottom:"1.25rem",flexWrap:"wrap"}}>
-      <button onClick={()=>{setSesion({id:UID(),nombre:"Mi sesión",bloques:[]});setView("sesion");setEditMode(true);}} style={S.btn(T.accent)}>+ Nueva sesión</button>
-        <button onClick={()=>setShowPomodoro(true)} style={S.btn(T.bg3,T.text2)}>🍅 Modo ensayo</button>
+      <button onClick={()=>{setSesion({id:UID(),nombre:"Mi sesión",bloques:[]});setView("sesion");setEditMode(true);}} style={S.btn(T.accent)}>{t(lang,'sesions.novaSesion')}</button>
+        <button onClick={()=>setShowPomodoro(true)} style={S.btn(T.bg3,T.text2)}>{t(lang,"sesions.modoEnsaio")}</button>
       <button onClick={()=>setView("historial")} style={S.btn(T.bg3,T.text2)}>📋 Historial ({historial.length})</button>
-      <button onClick={()=>setView("escaletas")} style={S.btn(T.bg3,T.text2)}>← Escaletas</button>
+      <button onClick={()=>setView("escaletas")} style={S.btn(T.bg3,T.text2)}>{t(lang,"sesions.volverEscaletas")}</button>
     </div>
-    <p style={S.ptitle(T.text3)}>Plantillas</p>
+    <p style={S.ptitle(T.text3)}>{t(lang,"sesions.plantillas")}</p>
     <div style={{display:"flex",flexDirection:"column",gap:"0.6rem"}}>
       {PLANTILLAS.map(p=>(<button key={p.id} onClick={()=>load(p)} style={{...S.panel,cursor:"pointer",textAlign:"left",width:"100%",border:`1.5px solid ${T.border}`}}>
         <div style={{fontWeight:700,marginBottom:"0.2rem",color:T.text}}>{p.nombre}</div>

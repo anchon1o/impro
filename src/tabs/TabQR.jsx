@@ -4,12 +4,13 @@
 // ============================================================
 
 import { useState, useEffect, useRef } from 'react';
-import { useAuth, useTheme, UID, ls, mkS, QRCode, FONT_UI } from '../core.jsx';
+import { useAuth, useTheme, UID, ls, mkS, QRCode, FONT_UI, useLang, t} from '../core.jsx';
 import { cerrarSala, enviarProposta, getPropostas, subscribeToPropostas, getHistorialSalas } from '../db.js';
 import { supabase as sb } from '../supabase.js';
 
 export function TabQR(){
-  const {T}=useTheme();const S=mkS(T);
+  const {T}=useTheme();
+  const {lang}=useLang()||{};const S=mkS(T);
   const {logueado,pedirLogin}=useAuth();
   const [mode,setMode]=useState("idle"); // idle | config | open | send
   const [salaCode,setSalaCode]=useState("");
@@ -234,7 +235,7 @@ export function TabQR(){
         {PREGUNTAS_PRESET.map(p=><button key={p.id} onClick={()=>setPreguntas(prev=>prev.find(x=>x.pregunta===p.pregunta)?prev:[...prev,{...p,id:UID()}])} style={{background:preguntas.find(x=>x.pregunta===p.pregunta)?T.accent+"22":T.bg3,border:`1.5px solid ${preguntas.find(x=>x.pregunta===p.pregunta)?T.accent:T.border}`,color:preguntas.find(x=>x.pregunta===p.pregunta)?T.accent:T.text3,borderRadius:8,padding:"0.3rem 0.7rem",cursor:"pointer",fontSize:"0.78rem",fontFamily:"inherit"}}>{p.pregunta}</button>)}
       </div>
       <div style={{display:"flex",gap:"0.5rem",marginBottom:"1rem"}}>
-        <input value={newPregunta} onChange={e=>setNewPregunta(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addPregunta()} placeholder="Escribe una pregunta personalizada..." style={{...S.input,flex:1}}/>
+        <input value={newPregunta} onChange={e=>setNewPregunta(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addPregunta()} placeholder={t(lang,'qr.preguntaPersonalizada')} style={{...S.input,flex:1}}/>
         <button onClick={addPregunta} style={S.btn(T.accent)}>+</button>
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
