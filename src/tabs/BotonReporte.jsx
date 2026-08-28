@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useTheme, mkS } from '../core.jsx';
+import { useTheme, mkS, useLang, t} from '../core.jsx';
 import { TIPOS_REPORTE, contextoActual, enviarReporte } from '../reportes.js';
 
 // 🐛 Botón flotante de reporte.
@@ -9,6 +9,7 @@ import { TIPOS_REPORTE, contextoActual, enviarReporte } from '../reportes.js';
 // falta despois nun reporte e xa non hai forma de recuperar.
 
 export function BotonReporte({onde}){
+  const {lang}=useLang()||{};
   const {T}=useTheme();const S=mkS(T);
   const [aberto,setAberto]=useState(false);
   const [tipo,setTipo]=useState('bug');
@@ -22,18 +23,18 @@ export function BotonReporte({onde}){
   const ctx=contextoActual(onde);
 
   const enviar=async()=>{
-    if(!titulo.trim()){setErro('Fai falta un título.');return;}
+    if(!titulo.trim()){setErro(t(lang,'reporte.faltaTitulo'));return;}
     setEnviando(true);setErro('');
     const r=await enviarReporte({tipo,titulo,detalle,contacto,ctx});
     setEnviando(false);
     if(r.ok){setFeito(true);setTitulo('');setDetalle('');}
-    else setErro(r.erro?.includes('Demasiados')?r.erro:'Non se puido enviar. Téntao de novo.');
+    else setErro(r.erro?.includes('Demasiados')?r.erro:t(lang,'reporte.nonSePuido'));
   };
 
   const pechar=()=>{setAberto(false);setFeito(false);setErro('');};
 
   return(<>
-    <button onClick={()=>setAberto(true)} title="Informar dun fallo ou propoñer unha mellora"
+    <button onClick={()=>setAberto(true)} title={t(lang,"reporte.titulo")}
       style={{position:"fixed",right:14,bottom:14,zIndex:190,width:44,height:44,borderRadius:22,
         background:T.bg2,borderStyle:"solid",borderWidth:1,borderColor:T.border,color:T.text2,
         fontSize:"1.15rem",cursor:"pointer",boxShadow:"0 2px 10px rgba(0,0,0,0.25)",
@@ -45,11 +46,11 @@ export function BotonReporte({onde}){
 
         {feito?<div style={{textAlign:"center",padding:"1rem 0"}}>
           <p style={{fontSize:"2rem",margin:"0 0 0.4rem"}}>✓</p>
-          <p style={{color:T.ok,fontWeight:700,margin:"0 0 0.3rem"}}>Recibido, grazas!</p>
-          <p style={{...S.caption,margin:"0 0 1rem"}}>Queda no rexistro para revisalo.</p>
+          <p style={{color:T.ok,fontWeight:700,margin:"0 0 0.3rem"}}>{t(lang,"reporte.recibido")}</p>
+          <p style={{...S.caption,margin:"0 0 1rem"}}>{t(lang,"reporte.quedaNoRexistro")}</p>
           <div style={{display:"flex",gap:"0.4rem",justifyContent:"center",flexWrap:"wrap"}}>
-            <button onClick={()=>setFeito(false)} style={S.btn(T.bg3,T.text2)}>Enviar outro</button>
-            <button onClick={pechar} style={S.btn(T.accent)}>Pechar</button>
+            <button onClick={()=>setFeito(false)} style={S.btn(T.bg3,T.text2)}>{t(lang,"reporte.enviarOutro")}</button>
+            <button onClick={pechar} style={S.btn(T.accent)}>{t(lang,"comun.pechar")}</button>
           </div>
         </div>:<>
 
@@ -68,15 +69,15 @@ export function BotonReporte({onde}){
         <p style={{...S.caption,marginBottom:"0.7rem"}}>{TIPOS_REPORTE.find(t=>t.id===tipo)?.axuda}</p>
 
         <input value={titulo} onChange={e=>setTitulo(e.target.value)} maxLength={120}
-          placeholder="En poucas palabras, que pasa?" style={{...S.input,marginBottom:"0.5rem"}}/>
+          placeholder={t(lang,"reporte.queSePasa")} style={{...S.input,marginBottom:"0.5rem"}}/>
         <textarea value={detalle} onChange={e=>setDetalle(e.target.value)}
-          placeholder={tipo==='bug'?"Que fixeches xusto antes? Que agardabas que pasase?":"Cóntame a idea."}
+          placeholder={tipo==='bug'?t(lang,"reporte.detalleFallo"):t(lang,"reporte.detalleIdea")}
           style={{...S.input,minHeight:96,resize:"vertical",marginBottom:"0.5rem"}}/>
         <input value={contacto} onChange={e=>setContacto(e.target.value)}
-          placeholder="Correo (opcional, por se fai falta preguntarche)" style={{...S.input,marginBottom:"0.7rem"}}/>
+          placeholder={t(lang,"reporte.correo")} style={{...S.input,marginBottom:"0.7rem"}}/>
 
         <details style={{marginBottom:"0.8rem"}}>
-          <summary style={{color:T.text4,fontSize:"0.74rem",cursor:"pointer"}}>Que se envía ademais</summary>
+          <summary style={{color:T.text4,fontSize:"0.74rem",cursor:"pointer"}}>{t(lang,"reporte.queSeEnvia")}</summary>
           <p style={{color:T.text4,fontSize:"0.72rem",margin:"0.4rem 0 0",fontFamily:"monospace",lineHeight:1.6}}>
             onde: {ctx.onde||"—"}<br/>pantalla: {ctx.pantalla}<br/>tema: {ctx.tema}<br/>
             navegador: {(ctx.navegador||"").slice(0,60)}…
@@ -87,8 +88,8 @@ export function BotonReporte({onde}){
 
         <div style={{display:"flex",gap:"0.4rem"}}>
           <button onClick={enviar} disabled={enviando} style={{...S.btn(T.accent),opacity:enviando?0.6:1}}>
-            {enviando?"Enviando…":"Enviar"}</button>
-          <button onClick={pechar} style={S.btn(T.bg3,T.text2)}>Cancelar</button>
+            {enviando?t(lang,"reporte.enviando"):t(lang,"reporte.enviar")}</button>
+          <button onClick={pechar} style={S.btn(T.bg3,T.text2)}>{t(lang,"comun.cancelar")}</button>
         </div>
         </>}
       </div>

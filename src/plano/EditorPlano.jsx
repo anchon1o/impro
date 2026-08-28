@@ -28,7 +28,7 @@ import {
   camposDe, normalizarMeta, seguinteCanle, listaDeCanles,
   NOMES_SUBCAPA, listaComoTexto, resumoTecnico,
 } from './tecnico.js';
-import { nomesSimbolos, SIMBOLOS } from './iconosPlano.jsx';
+import { nomesSimbolos, SIMBOLOS, EMOJIS_OBXECTO, limparEmoji } from './iconosPlano.jsx';
 import { IconaPlano } from './iconosUI.jsx';
 import * as H from './historial.js';
 import * as anim from './animador.js';
@@ -41,7 +41,7 @@ import { listarSimbolos, gardarSimbolo } from './almacen.js';
 import {
   validar, novoElemento, engadirElemento, borrarElemento, establecerColocacion,
   colocacionDe, elementoPorId, seguinteCorActor, seguinteNumeroActor,
-  CORES_ACTOR, POSTURAS, elementosDaCapa,
+  CORES_ACTOR, NOMES_COR_ACTOR, POSTURAS, elementosDaCapa,
   engadirRecorrido, borrarRecorrido, mudarRecorrido, recorridoPorId, ESTILOS_LINA,
   novoMomento, borrarMomento, indiceMomento, TIPOS_TRANSICION, diferenzas,
   moverMomento, mudarMomento, momentoPorId,
@@ -58,10 +58,21 @@ const K_POSTURA = { 'de-pe': 'editor.dePe', sentado: 'editor.sentado', agachado:
 
 // As oito direccións. Sen isto hai que arrastrar un control para poñer
 // «mira ao público», que é o 80 % dos casos.
-const MIRADAS = [
-  ['↑', 270], ['↗', 315], ['→', 0], ['↘', 45],
-  ['↓', 90], ['↙', 135], ['←', 180], ['↖', 225],
+// ⚠️ REIXA 3×3, co CENTRO como «sen mirada».
+//
+// Antes eran oito botóns nunha fila de catro máis un de «ao público»:
+// nove controis para escoller unha dirección, cando a dirección xa TEN
+// unha forma natural que todo o mundo entende. Nun 3×3 non hai que ler
+// nada, e o centro —o único oco que sobra— é exactamente o que faltaba:
+// poder dicir «sen mirada definida» sen mentir cun ángulo.
+//
+// A orde é a da pantalla, non a dos graos: arriba é o público.
+const REIXA_MIRADA = [
+  225, 270, 315,
+  180, null, 0,
+  135, 90, 45,
 ];
+const FRECHA_MIRADA = { 225: '↖', 270: '↑', 315: '↗', 180: '←', 0: '→', 135: '↙', 90: '↓', 45: '↘' };
 
 // ⚠️ Un só botón para todo o editor. Antes cada control levaba un
 // carácter solto (✥ ✎ ▦ ↔ ↶) e non pegaban entre eles: son de
@@ -170,6 +181,35 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   }, [plano, selRec]);
 
   // ── Oco para o escenario ─────────────────────────────────────────
+  // ⚠️ MÍDESE O CONTEDOR REAL, NON A XANELA.
+  //
+  // Isto era o bug de «o plano superponse ao menú lateral nalgunhas
+  // resolucións». O ancho calculábase restándolle á XANELA o rail e o
+  // inspector… pero o editor vive dentro dun `<main>` con `maxWidth:
+  // 1100` e as súas marxes. Entre 1180 e 1400 px de xanela, a conta
+  // daba máis ancho do que hai de verdade, e o escenario metíase
+  // debaixo do panel da dereita.
+  //
+  // Non é un caso raro: é xusto o rango dun portátil normal. E non
+  // había forma de dar con el mirando o código, porque as dúas contas
+  // son correctas por separado.
+  const refZona = useRef(null);
+  const [anchoReal, setAnchoReal] = useState(0);
+  useEffect(() => {
+    const medir = () => {
+      const n = refZona.current;
+      if (n && n.getBoundingClientRect) {
+        const r = n.getBoundingClientRect();
+        if (r.width > 0) setAnchoReal(r.width);
+      }
+    };
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+    // Remídese tamén ao cambiar de vista ou de panel, que é cando muda
+    // o oco sen que cambie a xanela.
+  }, [vista, expAberto, sel, selRec, v.w, v.h]);
+
   // ⚠️ `window.innerHeight` pode ser undefined nalgunhas webviews: sen
   // o `|| 800` todo o cálculo dá NaN e non se debuxa nada.
   const alto = (v.h || 800);
@@ -177,8 +217,16 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   const inspAncho = v.esEscritorio ? 290 : v.esTabletH ? 250 : 0;
   const barraAlto = v.esMovil ? 54 : 0;
   const cabeceira = 46;
+  // O medido manda; a conta pola xanela só é a rede para o primeiro
+  // render, antes de que haxa nada que medir.
+  const anchoCalculado = (v.w || 900) - railAncho - inspAncho - (v.esMovil ? 16 : 28);
+  // ⚠️ O MENOR DOS DOUS, sempre. Ningún deles pode ser maior có oco
+  // real: o calculado pode pasarse cando hai un `maxWidth` por riba
+  // —era o bug—, e o medido pode pasarse mentres o navegador aínda non
+  // recolocou tras un cambio de orientación. Collendo o menor, os dous
+  // erros son inofensivos.
   const dispo = {
-    ancho: Math.max(120, (v.w || 900) - railAncho - inspAncho - (v.esMovil ? 16 : 28)),
+    ancho: Math.max(120, anchoReal > 0 ? Math.min(anchoReal, anchoCalculado) : anchoCalculado),
     alto: Math.max(120, alto - cabeceira - barraAlto - 44 - (v.esMovil ? 90 : 40)),
   };
   const caixa = caixaEscenario({ x: 0, y: 0, ...dispo }, plano.escenario);
@@ -705,122 +753,49 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
 
       <div>
         <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.cor')}</p>
-        <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', alignItems: 'center' }}>
           {CORES_ACTOR.map((c) => (
             <button
-              key={c} type="button" onClick={() => mudarElemento({ cor: c })} title={c}
+              key={c} type="button" onClick={() => mudarElemento({ cor: c })}
+              title={NOMES_COR_ACTOR[c] || c}
               style={{
-                width: 30, height: 30, borderRadius: '50%', cursor: 'pointer',
-                background: corTok(paleta, c),
+                width: 30, height: 30, borderRadius: '50%', cursor: 'pointer', background: c,
                 borderStyle: 'solid', borderWidth: elSel.cor === c ? 3 : 1,
-                borderColor: elSel.cor === c ? T.text : T.border,
+                borderColor: elSel.cor === c ? T.text : T.border2,
               }}
             />
           ))}
+          {/* ⚠️ E unha propia. Con nove cores, o décimo actor repite;
+              nun grupo grande iso é xusto o que rompe a lectura do
+              plano. O selector nativo é feo pero é o único que dá unha
+              roda de cor de verdade sen escribir unha. */}
+          <input
+            type="color" value={/^#[0-9a-fA-F]{6}$/.test(elSel.cor) ? elSel.cor : '#888888'}
+            onChange={(e) => mudarElemento({ cor: e.target.value })}
+            title={tt('editor.corPropia')}
+            style={{
+              width: 30, height: 30, padding: 0, borderRadius: '50%', cursor: 'pointer',
+              borderStyle: 'solid', borderWidth: 1, borderColor: T.border2, background: 'none',
+            }}
+          />
         </div>
       </div>
 
       {/* ⚠️ MIRADA E MOVEMENTO SON COUSAS DISTINTAS. Isto xira sen mover. */}
       <div>
         <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.mirada')}</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '0.25rem' }}>
-          {MIRADAS.map(([f, g]) => (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 40px)', gap: 3, justifyContent: 'start' }}>
+          {REIXA_MIRADA.map((g, i) => (
             <Boton
-              key={g} T={T} activo={cSel && normalizarAngulo(cSel.mirada) === g}
-              onClick={() => mudar({ mirada: g })} title={`${g}°`}
-            >
-              {f}
-            </Boton>
+              key={i} T={T}
+              activo={cSel && (g === null ? cSel.mirada === null : normalizarAngulo(cSel.mirada) === g)}
+              onClick={() => mudar({ mirada: g })}
+              title={g === null ? tt('editor.senMirada') : `${g}°`}
+              etiqueta={g === null ? '·' : FRECHA_MIRADA[g]}
+            />
           ))}
         </div>
-        <Boton
-          T={T} onClick={() => mudar({ mirada: MIRADA_PUBLICO })}
-          activo={!!(cSel && normalizarAngulo(cSel.mirada) === MIRADA_PUBLICO)}
-          etiqueta={tt('editor.aoPublico')} style={{ marginTop: '0.3rem', width: '100%' }}
-        />
       </div>
-
-      {elSel.tipo === 'actor' && (() => {
-        const fi = normalizarFigura(elSel.figura || figuraBaleira());
-        const mudarFig = (parcial) => mudarElemento({ figura: { ...fi, ...parcial } });
-        const fila = (lista, clave, claves) => (
-          <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
-            {lista.map((x, i) => (
-              <Boton key={x} T={T} activo={fi[clave] === x} onClick={() => mudarFig({ [clave]: x })}
-                etiqueta={tt(claves[i])}
-              />
-            ))}
-          </div>
-        );
-        return (
-          <div style={{ display: 'grid', gap: '0.5rem' }}>
-            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-              {/* A mostra en vivo: sen ela hai que ir á vista de público
-                  para ver o efecto de cada cambio. */}
-              <svg viewBox="0 0 100 200" width="46" height="92" style={{ display: 'block', flexShrink: 0 }}>
-                <FiguraModular figura={fi} cor={corTok(paleta, elSel.cor)} />
-              </svg>
-              <div style={{ display: 'grid', gap: '0.35rem', flex: 1, minWidth: 0 }}>
-                <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.pel')}</p>
-                <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-                  {PELES.map((c, i) => (
-                    <button key={c} type="button" onClick={() => mudarFig({ pel: i })} title={`Pel ${i + 1}`}
-                      style={{
-                        width: 26, height: 26, borderRadius: '50%', background: c, cursor: 'pointer',
-                        borderStyle: 'solid', borderWidth: fi.pel === i ? 3 : 1,
-                        borderColor: fi.pel === i ? T.text : T.border,
-                      }}
-                    />
-                  ))}
-                </div>
-                <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.corDoPelo')}</p>
-                <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-                  {PELOS.map((c, i) => (
-                    <button key={c} type="button" onClick={() => mudarFig({ corPelo: i })} title={`Pelo ${i + 1}`}
-                      style={{
-                        width: 26, height: 26, borderRadius: '50%', background: c, cursor: 'pointer',
-                        borderStyle: 'solid', borderWidth: fi.corPelo === i ? 3 : 1,
-                        borderColor: fi.corPelo === i ? T.text : T.border,
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-            <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.pelo')}</p>
-            {fila(CABELOS, 'cabelo', ['editor.curto', 'editor.longo', 'editor.recollido', 'editor.rapado', 'editor.gorro'])}
-            <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.arriba')}</p>
-            {fila(ARRIBA, 'arriba', ['editor.camiseta', 'editor.camisa', 'editor.chaqueta', 'editor.vestido'])}
-            {/* ⚠️ Co vestido non hai peza de abaixo: pintala asomaría por
-                debaixo da saia como se fose un pantalón curto. */}
-            {fi.arriba !== 'vestido' && <>
-              <p style={{ ...S.ptitle(T.text3), margin: 0 }}>{tt('editor.abaixo')}</p>
-              {fila(ABAIXO, 'abaixo', ['editor.pantalon', 'editor.saia', 'editor.curtoAbaixo'])}
-            </>}
-            {/* ⚠️ Non hai selector de cor de roupa a propósito: o torso
-                leva sempre a cor do elemento. Se a roupa fose libre, dous
-                actores poderían acabar vestidos igual e o plano deixaría
-                de dicir quen é quen. */}
-            <p style={{ ...S.ptitle(T.text3), margin: '0.3rem 0 0' }}>{tt('editor.postura')}</p>
-            <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
-              {POSTURAS.map((p) => (
-                <Boton key={p} T={T} activo={cSel && cSel.postura === p} onClick={() => mudar({ postura: p })}
-                  etiqueta={tt(K_POSTURA[p])}
-                />
-              ))}
-            </div>
-            {/* ⚠️ Só hai pezas para a figura de pé. Facer cada peza en
-                cada postura son cinco veces o traballo de debuxo para
-                que o plano non gañe nada: nesas posturas o que importa
-                é a silueta. */}
-            {cSel && cSel.postura !== 'de-pe' && (
-              <p style={{ color: T.text4, fontSize: '0.72rem', margin: 0 }}>
-                {tt('editor.foraDePe')}
-              </p>
-            )}
-          </div>
-        );
-      })()}
 
       {/* ── Metadatos técnicos ──────────────────────────────────────
           ⚠️ O que se manda a unha sala non é o debuxo: é a lista. E a
@@ -832,7 +807,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           <p style={{ ...S.ptitle(T.info), margin: 0 }}>{NOMES_SUBCAPA[elSel.subcapa] || tt('editor.tecnicoTitulo')}</p>
           {camposDe(elSel.subcapa).map((c) => {
             const val = (elSel.meta || {})[c.clave];
-            const poñer = (v) => mudarElemento({ meta: normalizarMeta(elSel.subcapa, { ...elSel.meta, [c.clave]: v }) });
+            const poñer = (v2) => mudarElemento({ meta: normalizarMeta(elSel.subcapa, { ...elSel.meta, [c.clave]: v2 }) });
             if (c.tipo === 'bool') {
               return (
                 <Boton key={c.clave} T={T} activo={!!val} cor={T.warn} etiqueta={c.etiqueta}
@@ -879,6 +854,75 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
         </div>
       )}
 
+      {/* ⚠️ FÓRA PEL, PELO E ROUPA.
+          Eran cinco filas de botóns e dúas de cores para decidir o
+          aspecto dun boneco que na planta é un círculo. Todo iso
+          ocupaba máis ca escenario nunha tableta vertical, e o que se
+          le nun plano é a COR e a POSTURA, non se leva camisa. A figura
+          modular segue debuxándose na vista de público cos valores por
+          defecto; o que se quita é o panel para tocalos. */}
+      {elSel.tipo === 'actor' && (
+        <div>
+          <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.postura')}</p>
+          <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+            {POSTURAS.map((p) => (
+              <Boton key={p} T={T} activo={cSel && cSel.postura === p} onClick={() => mudar({ postura: p })}
+                etiqueta={tt(K_POSTURA[p])}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── Símbolo do obxecto ──────────────────────────────────────
+          ⚠️ Un catálogo de símbolos vectoriais nunca vai chegar: cada
+          exercicio inventa un obxecto novo, e mentres non estea
+          debuxado todo é «unha caixa». Cos emojis hai milleiros, todo o
+          mundo os recoñece, e xa son o estilo de iconos por defecto da
+          app. A grella é só un atallo: o campo de abaixo acepta
+          calquera, así que non hai que tocar código para engadir un. */}
+      {elSel.tipo !== 'actor' && elSel.capa === 'escenico' && (
+        <div>
+          <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.simbolo')}</p>
+          <div style={{
+            display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(34px, 1fr))',
+            gap: 2, maxHeight: 132, overflowY: 'auto', marginBottom: '0.35rem',
+          }}
+          >
+            <button
+              type="button" onClick={() => mudarElemento({ emoji: undefined })}
+              title={tt('editor.senEmoji')}
+              style={{
+                height: 32, borderRadius: 8, cursor: 'pointer', fontSize: '0.95rem',
+                background: !elSel.emoji ? `${T.accent}1F` : T.bg3,
+                borderStyle: 'solid', borderWidth: 1,
+                borderColor: !elSel.emoji ? T.accent : T.border, color: T.text3,
+              }}
+            >
+              ✕
+            </button>
+            {EMOJIS_OBXECTO.map((e) => (
+              <button
+                key={e} type="button" onClick={() => mudarElemento({ emoji: e })}
+                style={{
+                  height: 32, borderRadius: 8, cursor: 'pointer', fontSize: '1.05rem',
+                  background: elSel.emoji === e ? `${T.accent}1F` : T.bg3,
+                  borderStyle: 'solid', borderWidth: 1,
+                  borderColor: elSel.emoji === e ? T.accent : T.border,
+                }}
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+          <input
+            value={elSel.emoji || ''} placeholder={tt('editor.calqueraEmoji')}
+            onChange={(ev) => mudarElemento({ emoji: limparEmoji(ev.target.value) || undefined })}
+            style={{ ...S.input }}
+          />
+        </div>
+      )}
+
       {elSel.tipo !== 'actor' && (
         <div>
           <p style={{ ...S.ptitle(T.text3), margin: '0 0 0.35rem' }}>{tt('editor.xiro')}</p>
@@ -902,7 +946,10 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       </div>
 
       <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-        <Boton T={T} activo={!!(cSel && cSel.foco)} cor={T.warn} onClick={() => mudar({ foco: !(cSel && cSel.foco) })} title={tt('editor.foco')} icona="foco" etiqueta={tt('editor.foco')} />
+        {/* ⚠️ Sen texto. Un foco, un ollo e un cadeado dinse sós, e a
+            etiqueta ao lado facía que catro botóns ocupasen dúas filas
+            nun iPad vertical. O `title` segue aí para o escritorio. */}
+        <Boton T={T} activo={!!(cSel && cSel.foco)} cor={T.warn} onClick={() => mudar({ foco: !(cSel && cSel.foco) })} title={tt('editor.foco')} icona="foco" />
         <Boton
           T={T} activo={!!(cSel && !cSel.visible)} onClick={() => mudar({ visible: !(cSel && cSel.visible) })}
           title={tt(cSel && cSel.visible ? 'editor.enEscena' : 'editor.foraDeEscena')}
@@ -1159,7 +1206,7 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
           </div>
         )}
 
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <div ref={refZona} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           {lenzo}
           {barraVistas}
           {plano.momentos.length > 1 && panelTransicion}

@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { useTheme, useAuth, useViewport, mkS, TAB_LABELS, TYPE } from './core.jsx';
+import { useState, useEffect} from 'react';
+import { useTheme, useAuth, useViewport, mkS, TAB_LABELS, TYPE, useLang, t} from './core.jsx';
+// A orde da botonera pode fixala quen administra desde o panel.
+import { aplicarOrde, ordeGardada, cargar as cargarAxustes } from './axustesGlobais.js';
 import { Icona } from './iconos.jsx';
 
 // IM-M02 — Pantalla de inicio tipo botonera.
@@ -76,6 +78,18 @@ export const DESCS={
       axenda:"Corsi, laboratori e spettacoli. Proponi i tuoi.",
       manual:"Come funziona ogni parte dell’applicazione.",
       ajustes:"Tema, icone, lingua, backup e statistiche."},
+  ca:{
+      generar:"Estímuls per categoria, escenes, reptes amb exercici i plantilles teves.",
+      plano:"Dibuixa l’escenari: qui és on, cap a on mira i com es mou.",
+      guia:"Biblioteca d’exercicis amb passos, objectiu i variants.",
+      sesiones:"Escaletes per estructura, per a assaig o espectacle.",
+      sonido:"Taula de so tàctil per al directe, amb capes i escenes.",
+      grupos:"El grup actiu filtra escaletes, taules i escenes.",
+      qr:"Obre una sala i recull propostes del públic en directe.",
+      universo:"Directori col·laboratiu de grups, escoles i persones.",
+      axenda:"Cursos, tallers i espectacles. Proposa els teus.",
+      manual:"Com funciona cada part de l’aplicació.",
+      ajustes:"Tema, icones, idioma, còpia de seguretat i estadístiques."},
 };
 
 // Sen emojis: cada área ten un icono do set, e a cor sae do tema.
@@ -113,6 +127,14 @@ export function Inicio({onIr,lang}){
   // Resolve o token de cor da área contra o tema activo.
   const corDe=a=>T[a.cor]||T.accent;
   const visibles=AREAS;
+  // ⚠️ Cárgase da caché primeiro e refréscase por detrás. A botonera é o
+  // PRIMEIRO que se pinta: agardar por unha consulta faría que se vise
+  // un salto de orde en cada arranque.
+  const [orde,setOrde]=useState(()=>ordeGardada());
+  useEffect(()=>{let vivo=true;cargarAxustes().then(()=>{if(vivo)setOrde(ordeGardada());});return()=>{vivo=false;};},[]);
+  // ⚠️ Ordénase DESPOIS de filtrar, e nunca se filtra pola orde: unha
+  // área que non estea na lista gardada iría ao final, non
+  // desaparecería. Ver `axustesGlobais.js`.
   // Columnas fixadas en vez de auto-fit. Con auto-fit e un minmax por
   // franxa aparecía unha descontinuidade: a 900px baixaba a 2 columnas e
   // volvía a 3 a partir de 1024, é dicir, a grella empeoraba ao agrandar a
@@ -133,8 +155,9 @@ export function Inicio({onIr,lang}){
   };
 
   const cols=w<340?2:w<560?3:w<900?4:5;
-  const filas=Math.ceil(visibles.length/cols);
-  const oco=cols*filas-visibles.length;   // ocos na última fila
+  const ordenadas=aplicarOrde(visibles,orde);
+  const filas=Math.ceil(ordenadas.length/cols);
+  const oco=cols*filas-ordenadas.length;   // ocos na última fila
 
   // A reixa enche a pantalla: calcúlase o alto dispoñible e repártese
   // entre as filas, en vez de fixar un alto e deixar media pantalla
@@ -156,7 +179,7 @@ export function Inicio({onIr,lang}){
     <div style={{animation:"slideUp 0.3s ease"}}>
       <div style={{display:"flex",alignItems:"flex-start",gap:"0.6rem",marginBottom:esMovil?"1.1rem":"1.5rem"}}>
         <div style={{flex:1,minWidth:0}}>
-          <h1 style={{...S.h1,margin:0}}>Que queres facer?</h1>
+          <h1 style={{...S.h1,margin:0}}>{t(lang,"inicio.queQueresFacer")}</h1>
           {!logueado&&<p style={{...S.caption,marginTop:"0.35rem"}}>Podes usar case todo sen conta. As áreas marcadas precisan iniciar sesión para gardar.</p>}
         </div>
         <button onClick={()=>setAxuda(v=>!v)}
@@ -175,7 +198,7 @@ export function Inicio({onIr,lang}){
       </div>
 
       <div style={{display:"grid",gridTemplateColumns:`repeat(${cols},minmax(0,1fr))`,gap:GAP}}>
-        {visibles.map((a,idx)=>{
+        {ordenadas.map((a,idx)=>{
           const bloqueada=a.conta&&!logueado;
           const cor=corDe(a);
           return(
@@ -186,7 +209,7 @@ export function Inicio({onIr,lang}){
                 // As once áreas non enchen a última fila (con 4 columnas
                 // quedan 4+4+3). En vez de deixar o oco á dereita,
                 // céntranse: unha fila descentrada lese como un erro.
-                gridColumn:(oco&&idx===visibles.length-(visibles.length%cols||cols))
+                gridColumn:(oco&&idx===ordenadas.length-(ordenadas.length%cols||cols))
                   ?`${Math.floor(oco/2)+1} / span 1`:undefined,
                 // ⚠️ Só propiedades longas, nunca a abreviatura `border`:
                 // mesturalas rompe ao cambiar de tema, porque React só
@@ -216,7 +239,7 @@ export function Inicio({onIr,lang}){
                 position:"absolute",top:6,right:6,...TYPE.caption,fontSize:"0.58rem",
                 color:T.text4,borderStyle:"solid",borderWidth:1,borderColor:T.border,
                 borderRadius:20,padding:"0.05rem 0.35rem",whiteSpace:"nowrap",
-              }}>conta</span>}
+              }}>{t(lang,"inicio.conta")}</span>}
 
               {/* O icono é o protagonista: é o que se recoñece de lonxe e
                   sen ler. A 52 px aproveita a grella de 24 moito mellor

@@ -70,6 +70,19 @@ const BANDEIRAS = {
     </>
   ),
 
+  // ⚠️ Catalán · a senyera: catro barras vermellas sobre amarelo. As
+  // proporcións reais son nove franxas (5 amarelas, 4 vermellas), non
+  // catro raias soltas: a 16 px de alto iso son franxas de 1,78, e por
+  // iso van con `height` fraccionario en vez de redondeado.
+  ca: (
+    <>
+      <rect x="0" y="0" width={W} height={H} fill="#fcdd09" />
+      {[1, 3, 5, 7].map((i) => (
+        <rect key={i} x="0" y={(H / 9) * i} width={W} height={H / 9} fill="#da121a" />
+      ))}
+    </>
+  ),
+
   // Italiano · verde, branca e vermella en vertical.
   it: (
     <>

@@ -23,6 +23,7 @@ import {
   cargarEscaletas, gardarEscaleta, borrarEscaleta, filtrarPorGrupo,
   TIPOS_ESCALETA,
 } from '../escaleta.js';
+import { tramos, duracionLexible } from '../lineaTempo.js';
 
 export function EditorEscaleta({ grupoActivo }) {
   const { T } = useTheme();
@@ -176,11 +177,16 @@ export function EditorEscaleta({ grupoActivo }) {
 
       {msg && <p style={{ ...TYPE.caption, color: T.info, margin: '0 0 0.6rem' }}>{msg}</p>}
 
-      <div style={{ ...S.panel, marginBottom: '0.8rem' }}>
-        <input value={actual.nome} onChange={(e) => editar((a) => ({ ...a, nome: e.target.value }))}
-          placeholder="Nome da escaleta" aria-label="Nome da escaleta"
-          style={{ ...S.input, width: '100%', fontWeight: 700, marginBottom: '0.45rem' }} />
+      {/* ⚠️ A cabeceira, MÁIS COMPACTA. O nome ía nunha liña enteira para
+          el só e os tres campos noutra: catro filas de alto para tres
+          datos curtos. Nunha pantalla ancha o nome comparte fila; nunha
+          estreita segue baixando el só, porque aí si fai falta o ancho.
+          O que se gaña vai ao que importa, que son os bloques. */}
+      <div style={{ ...S.panel, marginBottom: '0.8rem', padding: '0.6rem 0.75rem' }}>
         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+          <input value={actual.nome} onChange={(e) => editar((a) => ({ ...a, nome: e.target.value }))}
+            placeholder="Nome da escaleta" aria-label="Nome da escaleta"
+            style={{ ...S.input, fontWeight: 700, flex: '3 1 220px', width: 'auto' }} />
           <select value={actual.tipo} onChange={(e) => editar((a) => ({ ...a, tipo: e.target.value }))}
             aria-label="Tipo de escaleta"
             style={{ ...S.input, width: 'auto', flex: '0 0 auto' }}>
@@ -201,8 +207,41 @@ export function EditorEscaleta({ grupoActivo }) {
             </select>
           )}
         </div>
-        <p style={{ ...TYPE.caption, color: T.text3, margin: '0.55rem 0 0' }}>
-          {r.bloques} bloques · {r.itens} dinámicas · <b>{r.minutos} min</b>
+        {/* ⚠️ A LIÑA DE TEMPO, ARRIBA E NA CABECEIRA.
+            É a forma da sesión: cinco quecementos de dous minutos e un
+            formato de corenta non se parecen en nada, e lendo unha
+            lista de bloques iso non se ve — hai que sumar mentalmente.
+            Aquí vese dun golpe, e vese mentres se edita.
+
+            ⚠️ E usa o MESMO módulo cá barra do modo ensaio
+            (`lineaTempo.js`) e as MESMAS cores dos tipos. Se cada unha
+            fixese as súas contas, a mesma escaleta tería unha forma no
+            editor e outra no ensaio. */}
+        {actual.bloques.length > 0 && (() => {
+          const liña = tramos(actual.bloques.map((b) => ({ ...b, m: minutosBloque(b) })));
+          return (
+            <div style={{ marginTop: '0.6rem' }}>
+              <div style={{ display: 'flex', height: 12, borderRadius: 6, overflow: 'hidden', background: T.bg3 }}>
+                {liña.tramos.map((t) => (
+                  <div
+                    key={t.i}
+                    title={`${t.b.nome || (tipos.find((x) => x.id === t.b.tipoId) || {}).nome || ''} · ${t.senTempo ? '—' : `${t.min} min`}`}
+                    style={{
+                      width: `${t.pct}%`,
+                      background: colorTipo(T, t.b.tipoId) || T.accent,
+                      // ⚠️ Raiado se aínda non ten tempo: é un bloque a
+                      // medio montar, non un oco.
+                      backgroundImage: t.senTempo ? `repeating-linear-gradient(45deg,transparent 0 4px,${T.bg}55 4px 8px)` : undefined,
+                      borderRightStyle: 'solid', borderRightWidth: 1, borderRightColor: T.bg,
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+        <p style={{ ...TYPE.caption, color: T.text3, margin: '0.4rem 0 0' }}>
+          {r.bloques} bloques · {r.itens} dinámicas · <b>{duracionLexible(r.minutos)}</b>
           {r.senContido.length > 0 && (
             <span style={{ color: T.warn }}> · {r.senContido.length} sen contido</span>
           )}

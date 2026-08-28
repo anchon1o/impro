@@ -84,7 +84,10 @@ export function FiguraPlanta({ r = 26, postura = 'de-pe' }) {
     return (<><circle cx="0" cy="0" r={r} fill="currentColor" /><rect x={-r * 0.95} y={r * 0.35} width={r * 1.9} height={r * 0.42} rx={r * 0.2} fill="currentColor" opacity="0.55" /></>);
   }
   if (postura === 'agachado') return <circle cx="0" cy="0" r={r * 0.74} fill="currentColor" />;
-  if (postura === 'deitado') return <ellipse cx="0" cy="0" rx={r * 1.35} ry={r * 0.6} fill="currentColor" />;
+  // ⚠️ Deitado ocupa MÁIS ca de pé, non menos: unha persoa tombada mide
+  // case dous metros de longo. Antes era apenas máis ancha ca un
+  // círculo e no plano non se distinguía de alguén agachado.
+  if (postura === 'deitado') return <ellipse cx="0" cy="0" rx={r * 2.1} ry={r * 0.66} fill="currentColor" />;
   if (postura === 'elevado') {
     return (<><circle cx="0" cy="0" r={r} fill="currentColor" /><circle cx="0" cy="0" r={r * 1.35} fill="none" stroke="currentColor" strokeWidth={r * 0.16} opacity="0.5" /></>);
   }
@@ -169,4 +172,43 @@ export function VolumeAlzado({ ancho = 100, alto = 60 }) {
       <rect x="0" y={-alto} width={ancho} height={alto} fill="currentColor" opacity="0.85" />
     </g>
   );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// EMOJIS PARA OBXECTOS
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ Un catálogo de símbolos vectoriais nunca vai chegar. Un plano de
+// impro precisa unha cafeteira, un paraugas, un teléfono, unha maleta,
+// un can… e cada exercicio inventa un obxecto novo. Debuxar cada un é
+// traballo sen fin, e mentres tanto todo é «unha caixa».
+//
+// Os emojis resólveno de golpe: hai milleiros, todo o mundo os
+// recoñece, e ademais **xa son o estilo de iconos por defecto da app**,
+// así que non desentoan.
+//
+// ⚠️ E o importante: a lista de abaixo é só un ATALLO. O campo acepta
+// calquera emoji escrito ou pegado, así que non hai que tocar código
+// para engadir un obxecto novo. Un catálogo pechado sería o mesmo
+// problema outra vez, só que con emojis.
+
+export const EMOJIS_OBXECTO = [
+  '🪑', '🛋️', '🚪', '🪟', '🛏️', '🚽', '🪜', '📦', '🧳', '🎁',
+  '☕', '🍷', '🍽️', '🍕', '🎂', '🧴', '🪣', '🧹',
+  '📞', '📱', '💻', '📺', '📻', '🎥', '📷', '🔦', '🕯️', '💡',
+  '📚', '📖', '📰', '✏️', '🗞️', '💼', '💰', '🔑', '🗝️',
+  '☂️', '👜', '🎩', '👓', '⌚', '💍', '🧸', '🎈', '🎸', '🥁',
+  '🚲', '🛒', '🧺', '🌂', '🪴', '🌳', '🪞', '🖼️', '⏰', '🔔',
+  '🐕', '🐈', '🐦', '🦴', '⚽', '🎾', '🏀', '🎲', '🃏', '🎭',
+  '🔪', '🔨', '🪚', '🧰', '🩺', '💊', '🧪', '🔬', '⚗️', '🗿',
+];
+
+// ⚠️ Un emoji pode ocupar varios puntos de código (bandeiras, ZWJ,
+// selectores de variante). `slice(0,2)` partiríao pola metade e
+// deixaría un caracter roto que se pinta como un cadrado. Córtase por
+// símbolos completos.
+export function limparEmoji(v) {
+  const t = String(v || '').trim();
+  if (!t) return '';
+  const simbolos = Array.from(t);
+  return simbolos.slice(0, 3).join('');
 }

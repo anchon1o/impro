@@ -70,6 +70,15 @@ const SO_GALEGO = [
 // `usuario`, `aquí`, `buscar`, `mostrar`, `dispositivo`, `antes de`,
 // `pantalla completa`. Ante a dúbida, non se marca.
 
+// Palabras que só existen en CATALÁN. Comparte moito co castelán e co
+// galego, así que a lista é curta a propósito: só as que non poden
+// aparecer en ningún dos outros dous.
+const SO_CATALAN = [
+  'amb', 'aquest', 'aquesta', 'però', 'també', 'què', 'això', 'seva',
+  'teva', 'meva', 'nom√©s', 'només', 'cap a', 'fer', 'desa', 'tanca',
+  'esborra', 'tria', 'afegeix',
+];
+
 // Sinais ibéricos que non deberían aparecer nunha cadea inglesa.
 const NON_INGLES = ['ción', 'ñ', 'unha', 'máis', 'ao ', 'está', 'qué'];
 
@@ -105,6 +114,13 @@ function revisar(nome, taboa) {
       if (i === 'es') {
         const m = contén(v, SO_GALEGO);
         if (m.length) mesturas.push(`${nome}.es.${k} → galego: ${m.join(',')}`);
+      }
+      if (i === 'ca') {
+        // ⚠️ Só se comproba o revés: que non se coase galego. Buscar
+        // castelán no catalán daría falsos positivos a esgalla, porque
+        // comparten centos de palabras.
+        const m = contén(v, ['unha', 'ao', 'aos', 'máis', 'moi', 'xa', 'nin', 'non', 'ficheiro', 'aparello', 'gardar', 'pechar', 'engadir', 'escoller']);
+        if (m.length) mesturas.push(`${nome}.ca.${k} → galego: ${m.join(',')}`);
       }
       if (i === 'en') {
         const m = NON_INGLES.filter((w) => String(v).toLowerCase().includes(w));

@@ -14,6 +14,7 @@ import { AdminStats, AdminConfig } from './AdminSistema.jsx';
 import { AdminAxenda } from './AdminAxenda.jsx';
 import { AdminSonidos } from '../sonido/AdminSonidos.jsx';
 import { AdminReportes } from './AdminReportes.jsx';
+import { AdminAreas } from './AdminAreas.jsx';
 
 export const ADMIN_PIN = "1234";
 
@@ -40,6 +41,7 @@ export function TabAdmin(){
     {id:"reportes",emoji:"🐛",label:"Reportes"},
     {id:"grupos",emoji:"👥",label:"Grupos"},
     {id:"stats",emoji:"📊",label:"Stats"},
+    {id:"areas",emoji:"🔲",label:"Inicio"},
     {id:"config",emoji:"⚙️",label:"Config"},
   ];
 
@@ -68,7 +70,8 @@ export function TabAdmin(){
     {adminTab==="reportes"&&<AdminReportes/>}
     {adminTab==="grupos"&&<AdminGrupos T={T} S={S}/>}
     {adminTab==="stats"&&<AdminStats T={T} S={S}/>}
-    {adminTab==="config"&&<AdminConfig T={T} S={S}/>}
+    {adminTab==="areas"&&<AdminAreas/>}
+      {adminTab==="config"&&<AdminConfig T={T} S={S}/>}
     </LimiteErro>
   </div>);
 }

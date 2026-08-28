@@ -81,9 +81,35 @@ export const SUBCAPAS_TECNICAS = ['audio', 'iluminacion', 'video', 'escenografia
 
 export const POSTURAS = ['de-pe', 'sentado', 'agachado', 'deitado', 'elevado'];
 
-// Cores por token semántico, NUNCA hexadecimais: así seguen os catro
-// temas sen tocar nada. É a orde en que se reparten aos actores novos.
-export const CORES_ACTOR = ['ok', 'accent', 'warn', 'info', 'alt', 'danger'];
+// ⚠️ CORES FIXAS, NON TOKENS DO TEMA. E é un cambio a propósito.
+//
+// Eran tokens (`ok`, `accent`, `warn`…) para que seguisen os catro
+// temas. Pero a cor dun actor **é a súa identidade**: é o que fai que
+// se lea «o dous cruza por detrás do un», e é o que asocia cor con nome
+// na lenda dunha tarxeta impresa. Se cambia co tema, o mesmo plano
+// dille cousas distintas a dúas persoas mirándoo á vez en dous iPads
+// configurados distinto.
+//
+// Ademais, os tokens semánticos non dan un vocabulario de cores: dan
+// cinco cores que casan entre si. Ninguén di «ponte no actor accent».
+// Isto son cores con nome.
+export const CORES_ACTOR = [
+  '#e53935', // vermello
+  '#1e88e5', // azul
+  '#43a047', // verde
+  '#fdd835', // amarelo
+  '#fb8c00', // laranxa
+  '#8e24aa', // morado
+  '#795548', // marrón
+  '#1a1a1a', // negro
+  '#fafafa', // branco
+];
+
+export const NOMES_COR_ACTOR = {
+  '#e53935': 'Vermello', '#1e88e5': 'Azul', '#43a047': 'Verde',
+  '#fdd835': 'Amarelo', '#fb8c00': 'Laranxa', '#8e24aa': 'Morado',
+  '#795548': 'Marrón', '#1a1a1a': 'Negro', '#fafafa': 'Branco',
+};
 
 export const ESCENARIO_DEFECTO = {
   anchoM: 6,
@@ -135,7 +161,12 @@ export function normalizarColocacion(c) {
   return {
     x: p.x,
     y: p.y,
-    mirada: normalizarAngulo(o.mirada !== undefined ? o.mirada : MIRADA_PUBLICO),
+    // ⚠️ `null` é «sen mirada definida», e non é o mesmo que 0°. Un
+    // actor que non mira a ningures concreto é un caso real —está de
+    // costas, ou aínda non decidiches— e antes había que poñerlle un
+    // ángulo igual, que mentía.
+    mirada: o.mirada === null ? null
+      : normalizarAngulo(o.mirada !== undefined ? o.mirada : MIRADA_PUBLICO),
     rotacion: normalizarAngulo(o.rotacion),
     postura: POSTURAS.includes(o.postura) ? o.postura : 'de-pe',
     foco: !!o.foco,
@@ -200,7 +231,7 @@ export function novoElemento(tipo = 'actor', extra = {}) {
     fixo: base.fixo,
     nome: '',
     numero: null,
-    cor: 'accent',
+    cor: CORES_ACTOR[0],
     simbolo: t === 'actor' ? null : 'caixa',
     ancho: base.ancho,
     alto: base.alto,
@@ -230,13 +261,18 @@ export function normalizarElemento(e) {
     fixo,
     nome: texto(o.nome),
     numero: typeof o.numero === 'number' && Number.isFinite(o.numero) ? o.numero : null,
-    cor: texto(o.cor, 'accent'),
+    cor: texto(o.cor, CORES_ACTOR[0]),
     simbolo: o.simbolo === null ? null : texto(o.simbolo) || null,
     ancho: clamp(num(o.ancho, base.ancho), 0.005, 1),
     alto: clamp(num(o.alto, base.alto), 0.005, 1),
     bloqueado: !!o.bloqueado,
     grupo: texto(o.grupo) || null,
   };
+  // ⚠️ Un emoji pode ter varios puntos de código: córtase por símbolos
+  // completos, non por caracteres, ou queda un cadrado roto.
+  if (typeof o.emoji === 'string' && o.emoji.trim()) {
+    el.emoji = Array.from(o.emoji.trim()).slice(0, 3).join('');
+  }
   if (fixo) el.pos = normalizarColocacion(o.pos);
   if (tipo === 'zona') el.puntos = lista(o.puntos).map((p) => punto(p && p.x, p && p.y));
   if (tipo === 'actor' && o.figura && typeof o.figura === 'object') el.figura = { ...o.figura };
@@ -603,7 +639,8 @@ export function diferenzas(plano, deId, aId) {
     if (!a.visible && b.visible) { out[el.id] = { accion: 'aparece', desde: a, ata: b }; return; }
     const cambios = [];
     if (Math.abs(a.x - b.x) > 1e-4 || Math.abs(a.y - b.y) > 1e-4) cambios.push('move');
-    if (Math.abs(a.mirada - b.mirada) > 0.5) cambios.push('mirada');
+    if (a.mirada !== b.mirada
+      && (a.mirada === null || b.mirada === null || Math.abs(a.mirada - b.mirada) > 0.5)) cambios.push('mirada');
     if (Math.abs(a.rotacion - b.rotacion) > 0.5) cambios.push('rotacion');
     if (a.postura !== b.postura) cambios.push('postura');
     if (a.foco !== b.foco) cambios.push('foco');
@@ -624,7 +661,11 @@ export function interpolar(desde, ata, t, opcions = {}) {
   const p = opcions.punto || interpolarPunto(desde, ata, f);
   return {
     x: p.x, y: p.y,
-    mirada: interpolarAngulo(desde.mirada, ata.mirada, f),
+    // Se algún dos dous non ten mirada, non hai ángulo que interpolar:
+    // colle o que exista, ou ningún.
+    mirada: (desde.mirada === null || ata.mirada === null)
+      ? (f < 0.5 ? desde.mirada : ata.mirada)
+      : interpolarAngulo(desde.mirada, ata.mirada, f),
     rotacion: interpolarAngulo(desde.rotacion, ata.rotacion, f),
     postura: f < 0.5 ? desde.postura : ata.postura,
     foco: f < 0.5 ? desde.foco : ata.foco,

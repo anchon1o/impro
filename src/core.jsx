@@ -39,6 +39,7 @@ export const UI_STRINGS = {
   en:{generar:"Generate",reto:"Challenge",plano:"Stage plan",sesiones:"Sessions",guia:"Guide",sonido:"Sound",grupos:"Groups",qr:"QR",ajustes:"Settings",manual:"Manual",admin:"Admin",universo:"Universe",axenda:"Calendar"},
   pt:{generar:"Gerar",plano:"Planta",reto:"Desafio",sesiones:"Sessões",guia:"Guia",sonido:"Som",grupos:"Grupos",qr:"QR",ajustes:"Definições",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda"},
   it:{generar:"Genera",plano:"Pianta",reto:"Sfida",sesiones:"Sessioni",guia:"Guida",sonido:"Suono",grupos:"Gruppi",qr:"QR",ajustes:"Impostazioni",manual:"Manuale",admin:"Admin",universo:"Universo",axenda:"Agenda"},
+  ca:{generar:"Genera",plano:"Planta",reto:"Repte",sesiones:"Sessions",guia:"Guia",sonido:"So",grupos:"Grups",qr:"QR",ajustes:"Configuració",manual:"Manual",admin:"Admin",universo:"Univers",axenda:"Agenda"},
 };
 
 // ⚠️ O último `|| key` é unha rede de seguridade, non unha tradución: se
@@ -88,6 +89,7 @@ export const LANGS = [
   {id:"en",label:"Inglés",    nativo:"English",    uiCompleta:true},
   {id:"pt",label:"Portugués", nativo:"Português",  uiCompleta:true},
   {id:"it",label:"Italiano",  nativo:"Italiano",   uiCompleta:true},
+  {id:"ca",label:"Catalán",   nativo:"Català",     uiCompleta:true},
 ];
 
 // ⚠️ Sae de `LANGS`, non dunha lista escrita a man. Cando se engadiron

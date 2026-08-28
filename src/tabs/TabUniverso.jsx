@@ -61,6 +61,10 @@ export function TabUniverso(){
     const dat=sel.datos||{};
     const conValor=opcionais.filter(c=>{
       const v=c.columna?sel[c.id==="data_inicio"?"dataInicio":c.id==="data_fin"?"dataFin":c.id]:dat[c.id];
+      // ⚠️ Un `false` non é un dato: é a ausencia dun. «accesible: non»
+      // enche a ficha de negacións que ninguén preguntou. Só se pintan
+      // as marcas que están postas.
+      if(v===false) return false;
       return !(v===undefined||v===null||v===""||(Array.isArray(v)&&!v.length));
     });
     const valor=c=>c.columna?sel[c.id==="data_inicio"?"dataInicio":c.id==="data_fin"?"dataFin":c.id]:dat[c.id];
@@ -101,9 +105,15 @@ export function TabUniverso(){
             const v=valor(c);
             return(<div key={c.id}>
               <p style={{color:T.text4,fontSize:"0.68rem",fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase",margin:"0 0 0.2rem"}}>{c.label}</p>
+              {/* ⚠️ Un booleano NON se imprime tal cal. Saía «estado
+                  true» na ficha: `String(true)` é «true», que non é
+                  unha palabra que lle diga nada a ninguén. Unha marca
+                  posta dise cun ✓ e o seu nome, que xa está enriba. */}
               {Array.isArray(v)
                 ?<p style={{color:T.text2,fontSize:"0.83rem",margin:0,lineHeight:1.5}}>{v.join(" · ")}</p>
-                :<p style={{color:T.text2,fontSize:"0.83rem",margin:0,lineHeight:1.5}}>{String(v)}</p>}
+                :typeof v==="boolean"
+                  ?<p style={{color:T.ok,fontSize:"0.83rem",margin:0,lineHeight:1.5}}>✓</p>
+                  :<p style={{color:T.text2,fontSize:"0.83rem",margin:0,lineHeight:1.5}}>{String(v)}</p>}
             </div>);
           })}
         </div>}

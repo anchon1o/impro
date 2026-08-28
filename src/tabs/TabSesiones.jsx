@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { t, useTheme, UID, FMT, ls, mkS, colorTipo, useLang} from '../core.jsx';
+import { tramos, posicion, duracionLexible } from '../lineaTempo.js';
 import { POMO_PRESETS, PLANTILLAS } from '../datos.js';
 import { getSesiones, saveSesion, trackMinsSupa, cargarTiposDinamica, aoCambiarTipos } from '../db.js';
 import { EditorEscaleta } from './EditorEscaleta.jsx';
@@ -40,6 +41,11 @@ export function ModoPomodoroImpro({onClose,audio}){
   const skip=()=>{setRunning(false);const n=ci+1;if(n>=bloques.length){setDone(true);return;}setCi(n);setDisplay(bloques[n].m*60);};
   const loadPreset=i=>{setPi(i);setRunning(false);setDone(false);setCi(0);const bs=POMO_PRESETS[i].bloques.map((b,j)=>({...b,id:j}));setBloques(bs);setDisplay(bs[0]?.m*60||0);};
   const total=bloques.reduce((a,b)=>a+b.m,0);
+  // ⚠️ As proporcións e a marca calcúlanse en `lineaTempo.js`, non aquí:
+  // os casos raros —un bloque sen duración, unha sesión enteira sen
+  // duracións— non se ven pintando a barra, vense cun ensaio real.
+  const liña=tramos(bloques);
+  const marca=posicion(liña,ci,display);
   const pct=cb?((cb.m*60-display)/(cb.m*60))*100:0;
 
   return(<div style={{position:"fixed",inset:0,zIndex:1500,background:T.bg,display:"flex",flexDirection:"column"}}>
@@ -50,8 +56,39 @@ export function ModoPomodoroImpro({onClose,audio}){
     <div style={{display:"flex",gap:"0.4rem",padding:"0.6rem 1rem",borderBottom:`1px solid ${T.border}`,flexShrink:0}}>
       {POMO_PRESETS.map((p,i)=><button key={i} onClick={()=>loadPreset(i)} style={{...S.btn(pi===i?T.accent:T.bg3,pi===i?"#fff":T.text2),flex:1,fontSize:"0.8rem"}}>{p.label}</button>)}
     </div>
+
+    {/* ⚠️ A BARRA DAS PROPORCIÓNS. Un cronómetro di canto queda deste
+        bloque; isto di onde estás na sesión enteira, que é o que fai
+        falta para decidir se hai que acurtar algo. As cores son as
+        mesmas dos tipos de dinámica, para que a barra e a escaleta se
+        lean igual. */}
+    <div style={{padding:"0 1rem 0.7rem"}}>
+      <div style={{display:"flex",height:14,borderRadius:7,overflow:"hidden",background:T.bg3,position:"relative"}}>
+        {liña.tramos.map(t=>(
+          <div key={t.i} title={`${t.b.nombre||t.b.tipo||""} · ${t.senTempo?"—":`${t.min} min`}`}
+            style={{
+              width:`${t.pct}%`,
+              background:colorTipo(T,t.b.tipo)||T.accent,
+              // Sen tempo vai raiado: é información real, non un oco.
+              backgroundImage:t.senTempo?`repeating-linear-gradient(45deg,transparent 0 4px,${T.bg}55 4px 8px)`:undefined,
+              opacity:t.i===ci?1:0.45,
+              borderRightStyle:"solid",borderRightWidth:1,borderRightColor:T.bg,
+            }}/>
+        ))}
+        {/* A marca de onde estamos. */}
+        <div style={{
+          position:"absolute",top:-2,bottom:-2,left:`${marca.pct}%`,
+          width:2,background:T.text,borderRadius:2,pointerEvents:"none",
+        }}/>
+      </div>
+      <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
+        <span style={{color:T.text4,fontSize:"0.68rem"}}>{cb?.nombre||""}</span>
+        <span style={{color:T.text4,fontSize:"0.68rem"}}>{duracionLexible(total)}</span>
+      </div>
+    </div>
     <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"1.5rem",gap:"1.25rem"}}>
-      {done?(<div style={{textAlign:"center"}}><p style={{fontSize:"3rem",margin:"0 0 0.75rem"}}>🎉</p><h2 style={{color:T.text,fontWeight:900,margin:"0 0 0.5rem"}}>{t(lang,"sesions.completado")}</h2><p style={{color:T.text3,margin:"0 0 1.5rem"}}>{total}min</p><button onClick={reset} style={{...S.btn(col),padding:"0.65rem 2rem"}}>↺</button></div>):(<>
+      {done?(<div style={{textAlign:"center"}}><p style={{fontSize:"3rem",margin:"0 0 0.75rem"}}>🎉</p><h2 style={{color:T.text,fontWeight:900,margin:"0 0 0.5rem"}}>{t(lang,"sesions.completado")}</h2><p style={{color:T.text3,margin:"0 0 1.5rem"}}>{total}min</p><button onClick={reset} style={{...S.btn(col),padding:"0.65rem 2rem"}}>↺</button>
+    </div>):(<>
         <div style={{textAlign:"center"}}>
           <div style={{...S.tag(col),fontSize:"0.78rem",display:"inline-block",marginBottom:"0.5rem",padding:"0.2rem 0.65rem"}}>{cb?.t?.toUpperCase()}</div>
           <p style={{color:T.text,fontWeight:900,fontSize:"clamp(1.1rem,4vw,1.8rem)",margin:"0 0 0.2rem"}}>{cb?.n}</p>

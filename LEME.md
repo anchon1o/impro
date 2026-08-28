@@ -1,66 +1,73 @@
-# ImproApp · `src/` completo — Son traducido, e a raíz da mestura
+# ImproApp · `src/` completo — a escaleta, coa súa forma á vista
 
-Entrega completa. **Fusionar, nunca substituír.** Sen SQL novo e sen
-nada que borrar. Leva tamén a carpeta **`.github/`**.
-
----
-
-## 1 · Atopei a raíz da mestura que reportaches
-
-⚠️ **O idioma de reserva de `t()` era o castelán.**
-
-```js
-UI_STRINGS[lang]?.[key] || UI_STRINGS.es[key] || key
-//                         ↑ isto
-```
-
-Era `es` porque a interface naceu en castelán, e quedou así. O efecto:
-**calquera compoñente que renderice fóra do contexto de idioma —ou
-calquera clave que falte nun idioma— sae en castelán no medio dunha app
-galega.** Sen dar erro ningún.
-
-Iso non era unha cadea despistada: era o mecanismo que **producía**
-mestura de forma sistemática, e ía seguir producíndoa con cada cadea
-nova que traducísemos.
-
-Agora o galego é o idioma de referencia —é o que sempre está completo e
-o que se escribe primeiro— e é aí onde cae todo. Con proba.
-
-Descubriuse porque unha proba de Sonido esperaba «Preparar a mesa» e
-recibía «Preparar la mesa». Sen ela, este cambio pasaría desapercibido
-outros seis meses.
+Entrega completa. **Fusionar, nunca substituír.**
 
 ---
 
-## 2 · Sonido traducido enteiro
+# ⚠️ O QUE TES QUE FACER, POR ORDE
 
-29 cadeas nos cinco idiomas, repartidas por **seis ficheiros**:
-`Sonido.jsx`, `TabSonido.jsx`, `Reprodutor.jsx`, `Explorar.jsx`,
-`AdminSonidos.jsx` e `pezas.jsx`.
+Segues sen aplicar nada, así que aquí vai todo outra vez. **Con este zip
+vale: contén todo o dos anteriores.**
 
-Fíxeno dunha vez a propósito: como as cadeas están repartidas, facelo
-ficheiro a ficheiro deixaría media mesa nun idioma e media noutro.
+**1 · Os dous SQL**, que van no zip. Idempotentes: repetilos non fai
+dano.
+- `supabase_planos.sql` *(este xa mo dixeches que o correras)*
+- `supabase_axustes.sql` **← novo, o da orde da botonera**
 
-O medidor pasa de 204 a **233 cadeas**:
+**2 · Arrastra o contido sobre o repo e FUSIONA**, nunca substitúas.
 
-```
-comun 18 · plano 18 · grupos 2 · xerar 33 · sesions 16 ·
-guia 12 · qr 1 · editor 95 · axustes 9 · son 29
-```
+**3 · Antes do commit**, comproba:
+- que **`src/supabase.js` non está en vermello** *(se o está: botón
+  dereito → Discard changes)*
+- que a carpeta **`.github/`** quedou na raíz, ao carón de `src/`
+
+**4 · Commit → Push.** Ao minuto sae unha marca verde ou vermella.
+
+**5 · Non hai nada que borrar a man.**
+
+---
+
+## O de hoxe: a escaleta amosa a súa forma
+
+Do teu listado: *«pode haber unha liña temporal xeral arriba… engadiría
+número de bloques e duración»*.
+
+Está na cabeceira do editor, e é a mesma que a do modo ensaio.
+
+⚠️ **É a forma da sesión.** Cinco quecementos de dous minutos e un
+formato de corenta non se parecen en nada, pero lendo unha lista de
+bloques iso non se ve: hai que sumar mentalmente. Aquí vese dun golpe, e
+**mentres se edita**.
+
+⚠️ E usa o **mesmo módulo** cá barra do modo ensaio —`lineaTempo.js`,
+que entregou onte— coas **mesmas cores dos tipos**. Se cada unha fixese
+as súas contas, a mesma escaleta tería unha forma no editor e outra no
+ensaio, e ninguén sabería cal crer. É o mesmo criterio que xa se aplicou
+coas dúas vistas do plano.
+
+Os bloques que aínda non teñen dinámicas van **raiados**: é un bloque a
+medio montar, non un oco.
+
+### E a cabeceira, máis compacta
+
+O nome ía nunha liña enteira para el só e os tres campos noutra: **catro
+filas de alto para tres datos curtos**. Agora nunha pantalla ancha o
+nome comparte fila; nunha estreita segue baixando el só, porque aí si
+fai falta o ancho. O que se gaña vai aos bloques, que é o que se mira.
+
+A duración total dise agora en «1 h 25 min» en vez de «85 min».
 
 ---
 
 ## Verificación
 
 - `npx eslint src` → **0**
-- **1.671 casos** en 32 ficheiros · **0 con fallos**
-- Cobertura `es · gl · en · pt · it` ao 100 % · castelán a fío: 0 ·
-  claves inventadas: 0.
+- **1.773 casos** en 36 ficheiros · **0 con fallos**
 
 ---
 
 ## Seguinte
 
-`TabUniverso` · `TabAxenda` · `TabQR` · `ModoShow` · `TabManual` ·
-`PantallaPublica`. Xa é o final de I02 para as pantallas; despois quedan
-os paneis de Admin, que só ve ti.
+Do teu listado quedan os **hashtags da Guía** —con busca por filtros e
+nos distintos idiomas— e o **esquema resumido despregable á dereita** da
+escaleta para tableta e PC.

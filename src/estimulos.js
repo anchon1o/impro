@@ -5,8 +5,24 @@
 
 import { supabase } from './supabase.js';
 
-const CACHE_KEY = 'impro_estimulos_cache';
+// ⚠️ UNHA CACHÉ POR IDIOMA.
+//
+// Antes había unha soa (`impro_estimulos_cache`) compartida por todos,
+// e ese era o bug: se a carga fallaba —rede lenta, offline, un erro de
+// Supabase— devolvíase a caché tal cal, **fose do idioma que fose**.
+//
+// O síntoma exacto: tes o castelán escollido, a frase constrúese en
+// castelán porque vén de `t()`, e os estímulos saen en portugués,
+// porque é o último idioma que se cargou. Non daba erro: daba unha
+// mestura que parecía cousa da tradución.
+//
+// A regra: **antes ningún estímulo que un estímulo noutro idioma.** Un
+// oco vese e pregúntase; unha palabra en portugués no medio dunha
+// escena en castelán dise en voz alta diante do público.
+const CACHE_BASE = 'impro_estimulos_cache';
 const CACHE_META = 'impro_estimulos_meta';
+const claveCache = (lang) => `${CACHE_BASE}_${lang || 'es'}`;
+const IDS_IDIOMA = ['es', 'gl', 'en', 'pt', 'it', 'ca'];
 const CACHE_TTL = 1000 * 60 * 60 * 24; // 24 h
 
 const ls = {
@@ -38,7 +54,7 @@ export async function cargarEstimulos(lang = 'es', { forzar = false } = {}) {
   const fresco = meta && meta.lang === lang && (Date.now() - meta.ts) < CACHE_TTL;
 
   if (!forzar && fresco) {
-    const cache = ls.get(CACHE_KEY, null);
+    const cache = ls.get(claveCache(lang), null);
     if (cache) return cache;
   }
 
@@ -75,12 +91,16 @@ export async function cargarEstimulos(lang = 'es', { forzar = false } = {}) {
       else out[f.cat].plus.push(texto);
     }
 
-    ls.set(CACHE_KEY, out);
+    ls.set(claveCache(lang), out);
     ls.set(CACHE_META, { lang, ts: Date.now(), n: filas.length });
     return out;
   } catch (e) {
-    console.warn('[estimulos] fallo na carga, uso caché:', e?.message);
-    return ls.get(CACHE_KEY, null) || {};
+    console.warn('[estimulos] fallo na carga:', e?.message);
+    // ⚠️ SÓ a caché DESTE idioma. Devolver a doutro é o bug de arriba.
+    // Se non hai, devólvese baleiro: a pantalla xa sabe dicir que non
+    // hai contido, e iso é preferible a dar unha palabra na lingua
+    // equivocada.
+    return ls.get(claveCache(lang), null) || {};
   }
 }
 
@@ -151,7 +171,25 @@ export async function borrarEstimulo(id) {
 }
 
 export function invalidarCache() {
-  try { localStorage.removeItem(CACHE_META); } catch {}
+  try {
+    localStorage.removeItem(CACHE_META);
+    // ⚠️ Bórranse TODAS as caches de idioma, non só a activa. Se se
+    // engade ou corrixe un estímulo, a versión vella queda gardada nos
+    // outros idiomas e reaparece ao cambiar de lingua.
+    IDS_IDIOMA.forEach((l) => { try { localStorage.removeItem(claveCache(l)); } catch { /* ignórase */ } });
+    localStorage.removeItem(CACHE_BASE);   // a caché vella, dunha soa
+  } catch { /* ignórase */ }
+}
+
+// Cantos estímulos hai gardados de cada idioma. Serve para diagnosticar
+// exactamente o caso deste bug sen ter que adiviñar.
+export function estadoCache() {
+  const out = {};
+  IDS_IDIOMA.forEach((l) => {
+    const c = ls.get(claveCache(l), null);
+    out[l] = c ? Object.values(c).reduce((n, x) => n + (x.plus ? x.plus.length : 0), 0) : 0;
+  });
+  return out;
 }
 
 // ─────────────────────────────────────────────

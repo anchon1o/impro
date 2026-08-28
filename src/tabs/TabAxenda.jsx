@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useTheme, useAuth, mkS, useLang} from '../core.jsx';
+import { useTheme, useAuth, mkS, useLang, t} from '../core.jsx';
 import { TIPOS_EVENTO, tipoEvento, listarEventos, gardarEvento, borrarEvento,
          formatarData, agruparPorMes, hoxeISO,
          semanasDoMes, eventosDoDia, meses as nomesMes, diasSemana } from '../eventos.js';
@@ -57,15 +57,36 @@ export function TabAxenda({ entradas: entradasProp }) {
 
   const ficha=id=>(entradas||[]).find(e=>e.id===id);
   const porTipo=eventos.filter(e=>filtro==='todos'||e.tipo===filtro);
-  // ⚠️ A LISTA amosa só os próximos salvo que se marque a casa; o
-  // CALENDARIO amosa sempre todos. Un mes con ocos onde houbo cousas
-  // sería enganoso, e é o que facía que un evento pasado parecese
-  // perdido.
+  // ⚠️ O COMENTARIO DE AQUÍ DICÍA UNHA COUSA E O CÓDIGO FACÍA OUTRA.
+  //
+  // Dicía «o calendario amosa sempre todos», e a nota da pantalla
+  // repetíao. Pero o calendario usaba a MESMA lista filtrada cá lista,
+  // así que cos pasados sen marcar desaparecían tamén do calendario. E
+  // a casa para marcalos só se vía na vista de lista, así que desde o
+  // calendario —que é a vista por defecto— non había forma nin de velos
+  // nin de saber que existía a opción.
+  //
+  // Agora:
+  //   · o CALENDARIO amosa sempre todos; os pasados van atenuados se a
+  //     casa está sen marcar. Un mes con ocos onde houbo cousas segue
+  //     sen ter sentido, que era o argumento bo do comentario vello.
+  //   · a LISTA si os agocha, porque unha lista de cousas que xa
+  //     pasaron non é o que se vai mirar.
+  //   · e a casa vese nas DÚAS vistas.
+  //
   // ⚠️ `hoxeISO` xa vén de eventos.js e é unha FUNCIÓN. Declarar aquí
   // unha constante co mesmo nome tapábaa e rompía o resto do ficheiro.
   const dataDe=e=>e.dataInicio||e.data_inicio||e.data||e.fecha||'';
-  const lista=pasados?porTipo:porTipo.filter(e=>dataDe(e)>=hoxeISO());
-  const meses=agruparPorMes(lista);
+  // ⚠️ Sen data NON conta como pasado. Unha cadea baleira é menor que
+  // calquera data, así que `''<hoxe` daba `true` e un evento ao que lle
+  // faltase a data desaparecía da lista **en silencio**: nin erro, nin
+  // aviso, nin forma de atopalo. Mellor que se vexa e se note que lle
+  // falta algo.
+  const xaPasou=e=>{const d=dataDe(e);return !!d&&d<hoxeISO();};
+  const lista=pasados?porTipo:porTipo.filter(e=>!xaPasou(e));
+  // O calendario non filtra nunca.
+  const listaCal=porTipo;
+  const meses=agruparPorMes(vista==='calendario'?listaCal:lista);
   const podeEditar=e=>esAdmin||(user&&e.userId===user.id);
 
   const BALEIRO={titulo:'',tipo:'obradoiro',desc:'',dataInicio:hoxeISO(),dataFin:'',
@@ -111,13 +132,14 @@ export function TabAxenda({ entradas: entradasProp }) {
         <button key={id} onClick={()=>setVista(id)} style={{...S.btn(vista===id?T.bg2:'transparent',vista===id?T.text:T.text3),borderRadius:8,padding:'0.32rem 0.8rem',fontSize:'0.78rem'}}>{lab}</button>))}
     </div>
 
-    {vista==='lista'&&<label style={{display:'flex',alignItems:'center',gap:'0.4rem',color:T.text4,fontSize:'0.76rem',marginBottom:'0.8rem',cursor:'pointer'}}>
+    {/* ⚠️ A casa vai nas DÚAS vistas. Estando só na lista, desde o
+        calendario —que é a vista por defecto— non había forma de saber
+        que existía a opción. */}
+    <label style={{display:'flex',alignItems:'center',gap:'0.4rem',color:T.text4,fontSize:'0.76rem',marginBottom:'0.8rem',cursor:'pointer'}}>
       <input type="checkbox" checked={pasados} onChange={e=>setPasados(e.target.checked)}/>
-      Amosar tamén os que xa pasaron
-    </label>}
-    {vista==='calendario'&&<p style={{color:T.text4,fontSize:'0.72rem',margin:'0 0 0.8rem'}}>
-      No calendario vense todos os eventos, tamén os pasados.
-    </p>}
+      {t(lang,'axenda.amosarPasados')}
+      {vista==='calendario'&&<span style={{opacity:0.7}}> · {t(lang,'axenda.noCalendarioAtenuados')}</span>}
+    </label>
 
     {erro&&<div style={{background:T.danger+'12',borderStyle:'solid',borderWidth:1,borderColor:T.danger+'44',borderRadius:8,padding:'0.8rem',marginBottom:'0.8rem'}}>
       <p style={{color:T.danger,fontWeight:700,fontSize:'0.82rem',margin:'0 0 0.25rem'}}>Non se puido cargar a axenda</p>
@@ -212,11 +234,15 @@ export function TabAxenda({ entradas: entradasProp }) {
 
       <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:2}}>
         {semanasDoMes(mes.ano,mes.mes).flat().map(d=>{
-          const evs=eventosDoDia(lista,d.iso);
+          const evs=eventosDoDia(vista==='calendario'?listaCal:lista,d.iso);
+          // ⚠️ Atenuado, non agochado: o día segue tendo marca, así que
+          // vese que alí houbo algo aínda sen marcar a casa.
+          const pasadoAtenuado=vista==='calendario'&&!pasados&&d.iso<hoxeISO();
           const esHoxe=d.iso===hoxeISO();
           const sel=diaSel===d.iso;
           return(
             <button key={d.iso} onClick={()=>setDiaSel(sel?null:d.iso)} style={{
+              opacity:pasadoAtenuado?0.45:1,
               background:sel?T.accent+'22':(esHoxe?T.bg4:T.bg2),
               borderStyle:'solid',borderWidth:1,
               borderColor:sel?T.accent:(esHoxe?T.accent+'55':T.border),
@@ -237,10 +263,10 @@ export function TabAxenda({ entradas: entradasProp }) {
       {diaSel&&<div style={{marginTop:'0.8rem'}}>
         <p style={{color:T.text4,fontSize:'0.72rem',fontWeight:700,letterSpacing:'0.06em',
           textTransform:'uppercase',margin:'0 0 0.4rem'}}>{formatarData(diaSel)}</p>
-        {eventosDoDia(lista,diaSel).length===0
+        {eventosDoDia(vista==='calendario'?listaCal:lista,diaSel).length===0
           ?<p style={{...S.caption,margin:0}}>Sen eventos este día.</p>
           :<div style={{display:'flex',flexDirection:'column',gap:'0.35rem'}}>
-            {eventosDoDia(lista,diaSel).map(e=>{
+            {eventosDoDia(vista==='calendario'?listaCal:lista,diaSel).map(e=>{
               const tp=tipoEvento(e.tipo); const org=ficha(e.organizaId), lug=ficha(e.lugarId);
               return(<div key={e.id} style={{...S.panel,padding:'0.6rem 0.7rem',
                 borderStyle:'solid',borderWidth:'1px 1px 1px 3px',borderColor:T.border,

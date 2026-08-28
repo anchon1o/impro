@@ -94,9 +94,11 @@ export function VistaPublico({
           {/* ⚠️ A mirada tamén se espella: se non, alguén que na planta
               mira á dereita aparécelle á butaca mirando á dereita
               tamén, cando en realidade mira ao outro lado. */}
-          <g transform={`translate(${p.x} ${p.y}) rotate(${miradaEspellada(c.mirada)}) scale(1 0.42)`}>
-            <path d={`M${alto * 0.13} 0 L${alto * 0.30} ${-alto * 0.075} L${alto * 0.30} ${alto * 0.075} Z`} fill={corEl} opacity="0.85" />
-          </g>
+          {c.mirada !== null && (
+            <g transform={`translate(${p.x} ${p.y}) rotate(${miradaEspellada(c.mirada)}) scale(1 0.42)`}>
+              <path d={`M${alto * 0.13} 0 L${alto * 0.30} ${-alto * 0.075} L${alto * 0.30} ${alto * 0.075} Z`} fill={corEl} opacity="0.85" />
+            </g>
+          )}
           <g transform={`translate(${p.x - 50 * k} ${p.y - 200 * k}) scale(${k})`} color={corEl}>
             {/* ⚠️ O torso leva SEMPRE a cor do elemento. A cor nun plano
                 non é decoración, é a identidade: toda a lectura —«o dous
@@ -139,7 +141,9 @@ export function VistaPublico({
     return (
       <g key={el.id} opacity={opac}>
         <ellipse cx={p.x} cy={p.y} rx={w * 0.55} ry={h * 0.14} fill={paleta.sombra === 'none' ? 'none' : '#000'} opacity={paleta.sombra === 'none' ? 0 : 0.2} />
-        <g transform={`translate(${p.x - w / 2} ${p.y})`} color={corEl}><VolumeAlzado ancho={w} alto={h} /></g>
+        {el.emoji
+          ? <text x={p.x} y={p.y - h * 0.45} fontSize={Math.max(12, h * 1.5)} textAnchor="middle" dominantBaseline="central">{el.emoji}</text>
+          : <g transform={`translate(${p.x - w / 2} ${p.y})`} color={corEl}><VolumeAlzado ancho={w} alto={h} /></g>}
         {el.nome && (
           <text
             x={p.x} y={p.y + h * 0.42} fill={paleta.textoTenue} fontSize={Math.max(10, ALTO * 0.022)}
@@ -160,10 +164,28 @@ export function VistaPublico({
     >
       {paleta.fondo && <rect x="0" y="0" width={ANCHO} height={ALTO} fill={paleta.fondo} />}
 
-      {/* Fondo escénico: o que hai por riba do horizonte. Non é «a
-          parede»: é a caixa escénica, e por iso é máis escura que o
-          chan en calquera paleta. */}
-      {paleta.chan && <rect x="0" y="0" width={ANCHO} height={horizonte} fill={conAlfa(paleta.chanBorde, 0.22)} />}
+      {/* ⚠️ A PAREDE DE FONDO TEN O ANCHO DO FORO, non o do lenzo.
+          Antes ocupaba todo o alto por riba do horizonte e de lado a
+          lado: víase enorme e non parecía unha parede, parecía o ceo.
+          Unha parede está AO FONDO DO ESCENARIO, así que ten
+          exactamente o ancho do bordo de atrás do chan —o lado curto do
+          trapecio— e sobe desde el.
+
+          O que queda aos lados é a caixa escénica, que si vai máis
+          escura: é o que non se ve. */}
+      {paleta.chan && <rect x="0" y="0" width={ANCHO} height={horizonte} fill={conAlfa(paleta.chanBorde, 0.10)} />}
+      {/* ⚠️ `Math.min` e `Math.abs`, non unha resta. A vista de público
+          vai ESPELLADA, así que o vértice «esquerdo» do foro cae á
+          DEREITA no lenzo: `trap[1].x - trap[0].x` daba negativo e a
+          parede quedaba nun píxel de ancho. */}
+      {paleta.chan && (
+        <rect
+          x={Math.min(trap[0].x, trap[1].x)} y={Math.max(0, horizonte - ALTO * 0.30)}
+          width={Math.max(1, Math.abs(trap[1].x - trap[0].x))}
+          height={horizonte - Math.max(0, horizonte - ALTO * 0.30)}
+          fill={conAlfa(paleta.chanBorde, 0.30)}
+        />
+      )}
       {paleta.chan && <path d={dChan} fill={paleta.chan} />}
 
       {/* Reixa proxectada. As liñas de fondo son as horizontais do

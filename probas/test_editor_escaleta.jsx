@@ -112,5 +112,28 @@ ok('⚠️ sen Guía dío en vez de amosar unha lista baleira muda',
    texto(r.toJSON()).includes('non cargou'), texto(r.toJSON()).slice(0,300));
 await act(async()=>{ r.unmount(); });
 
+// ── A liña de tempo na cabeceira ──────────────────────────────────
+// ⚠️ Usa o MESMO módulo cá barra do modo ensaio. Se cada unha fixese as
+// súas contas, a mesma escaleta tería unha forma no editor e outra no
+// ensaio, e ninguén sabería cal crer.
+import { tramos } from '/home/claude/impro/impro/src/lineaTempo.js';
+import { minutosBloque } from '/home/claude/impro/impro/src/escaleta.js';
+
+{
+  const bloques = [
+    { id: 'a', tipoId: 't1', itens: [{ minutos: 10 }] },
+    { id: 'b', tipoId: 't2', itens: [{ minutos: 30 }] },
+    { id: 'c', tipoId: 't3', itens: [] },
+  ];
+  const liña = tramos(bloques.map((b) => ({ ...b, m: minutosBloque(b) })));
+  ok('a escaleta xera tres tramos', liña.tramos.length === 3, liña.tramos.length);
+  ok('coas proporcións reais', liña.tramos[1].pct > liña.tramos[0].pct * 2,
+    `${liña.tramos[0].pct.toFixed(1)} / ${liña.tramos[1].pct.toFixed(1)}`);
+  // ⚠️ Un bloque sen dinámicas aínda non ten tempo: ten que verse igual,
+  // porque é un bloque a medio montar, non un oco.
+  ok('⚠️ un bloque baleiro segue véndose', liña.tramos[2].pct > 0 && liña.tramos[2].senTempo === true);
+  ok('e a barra chega a 100', liña.tramos[2].ata === 100, liña.tramos[2].ata);
+}
+
 console.log(f?`\n${f} FALLOS`:'\n✓ Os 22 casos do editor pasan');
 process.exit(f?1:0);

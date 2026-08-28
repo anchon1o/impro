@@ -320,6 +320,40 @@ ok('⚠️ en móbil a vista doble apílase', !!fila);
 await act(async () => { rm.unmount(); });
 window.innerWidth = 1024; window.innerHeight = 768;
 
+// ── O escenario non pode saírse do seu oco ────────────────────────
+// ⚠️ Este era o bug de «o plano superponse ao menú lateral nalgunhas
+// resolucións». O ancho calculábase restándolle á XANELA o rail e o
+// inspector, pero o editor vive dentro dun `<main>` con `maxWidth:
+// 1100`. Entre 1180 e 1400 px —o rango dun portátil normal— a conta
+// daba máis ancho do que hai, e o escenario metíase debaixo do panel.
+//
+// As dúas contas son correctas por separado, que é o que fai que non se
+// vexa lendo o código.
+const mockEstreito = (ancho) => () => ({
+  getBoundingClientRect: () => ({ left: 0, top: 0, width: ancho, height: 450 }),
+  setPointerCapture() {}, setAttribute() {}, getAttribute() {}, querySelector: () => null,
+});
+
+for (const [w, h, real, nome] of [[1280, 800, 760, 'portátil'], [1440, 900, 820, 'escritorio']]) {
+  window.innerWidth = w; window.innerHeight = h;
+  let rz = null;
+  // eslint-disable-next-line no-await-in-loop
+  await act(async () => {
+    rz = TestRenderer.create(
+      marco(<EditorPlano planoInicial={Q} capa="escenico" onGardar={async () => {}} onSaír={() => {}} />),
+      { createNodeMock: mockEstreito(real) },
+    );
+  });
+  // eslint-disable-next-line no-await-in-loop
+  await cadro();
+  const caixaZ = todos(rz.toJSON(), (n) => n.props && n.props.onPointerMove)[0];
+  ok(`⚠️ ${nome} · o escenario non se sae do seu oco (${Math.round(caixaZ.props.style.width)} de ${real}px)`,
+    caixaZ.props.style.width <= real + 1, `${caixaZ.props.style.width} > ${real}`);
+  // eslint-disable-next-line no-await-in-loop
+  await act(async () => { rz.unmount(); });
+}
+window.innerWidth = 1024; window.innerHeight = 768;
+
 // ── I02 · a tradución ─────────────────────────────────────────────
 // ⚠️ Que siga igual en galego non proba nada. A proba é que CAMBIE.
 //
@@ -359,7 +393,7 @@ await cadro();
 const txtEn = texto(rpos.toJSON());
 ok('⚠️ e as posturas, que veñen dun array, non quedaron conxeladas',
   txtEn.includes('Standing') && txtEn.includes('Crouching'), txtEn.slice(0, 90));
-ok('e a roupa tampouco', txtEn.includes('T-shirt') && txtEn.includes('Trousers'));
+ok('e a postura, que é o que queda', txtEn.includes('Sitting'));
 ok('sen deixar ningunha clave crúa á vista', !/editor\.[a-z]/i.test(txtEn),
   (txtEn.match(/editor\.[a-zA-Z]+/g) || []).join(' '));
 await act(async () => { rpos.unmount(); });
@@ -545,6 +579,51 @@ await cadro();
 ok('⚠️ un segundo dedo non tira do trazo', contarLiñas() >= n0);
 await act(async () => { rq.unmount(); });
 
+// ── Emojis nos obxectos ───────────────────────────────────────────
+// ⚠️ Un catálogo de símbolos vectoriais nunca chega: cada exercicio
+// inventa un obxecto novo, e mentres non estea debuxado todo é «unha
+// caixa». A grella de emojis é un atallo; o campo libre é o que fai que
+// non haxa que tocar código para engadir un.
+import { limparEmoji, EMOJIS_OBXECTO } from '/home/claude/impro/impro/src/plano/iconosPlano.jsx';
+
+ok('hai catálogo de emojis', EMOJIS_OBXECTO.length > 40, EMOJIS_OBXECTO.length);
+// ⚠️ Un emoji pode ocupar varios puntos de código. Cortar por
+// caracteres pártelo e deixa un cadrado roto.
+ok('⚠️ limparEmoji non parte un emoji composto',
+  limparEmoji('🛋️') === '🛋️', JSON.stringify(limparEmoji('🛋️')));
+ok('recorta se se pega un parrafo', Array.from(limparEmoji('☕📞📱📺📻')).length <= 3);
+ok('limparEmoji("") dá baleiro', limparEmoji('') === '');
+ok('limparEmoji(null) non peta', limparEmoji(null) === '');
+
+let Qe = { ...Q };
+const caixa = novoElemento('obxecto', { nome: 'Cousa', emoji: '☕' });
+Qe = engadirElemento(Qe, caixa, Qe.momentos[0].id);
+let rem = null;
+await act(async () => { rem = TestRenderer.create(<VistaPlanta plano={Qe} momentoId={Qe.momentos[0].id} paleta={paleta} />); });
+ok('⚠️ o emoji píntase no escenario', texto(rem.toJSON()).includes('☕'));
+// ⚠️ Non se rota co elemento: un emoji xirado 90° lese coma un erro.
+const gEmoji = todos(rem.toJSON(), (n) => n.type === 'text' && String(n.children).includes('☕'))[0];
+ok('⚠️ e non se xira co obxecto', gEmoji && /rotate\(-?0\)/.test(gEmoji.props.transform || 'rotate(0)'),
+  gEmoji && gEmoji.props.transform);
+await act(async () => { rem.unmount(); });
+
+let remp = null;
+await act(async () => { remp = TestRenderer.create(<VistaPublico plano={Qe} momentoId={Qe.momentos[0].id} paleta={paleta} />); });
+ok('e tamén na vista de público', texto(remp.toJSON()).includes('☕'));
+await act(async () => { remp.unmount(); });
+
+// ⚠️ A parede de fondo ten o ancho do FORO, non o do lenzo. Antes
+// ocupaba de lado a lado e non parecía unha parede: parecía o ceo.
+let rpar = null;
+await act(async () => { rpar = TestRenderer.create(<VistaPublico plano={Q} momentoId={Q.momentos[0].id} paleta={PALETAS.claro} />); });
+// A parede é o rectángulo cuxo ancho coincide co lado curto do
+// trapecio: nin o do lenzo (1000) nin unha franxa a toda anchura.
+const anchos = todos(rpar.toJSON(), (n) => n.type === 'rect' && n.props.width)
+  .map((n) => Number(n.props.width));
+ok('⚠️ a parede de fondo é máis estreita có lenzo',
+  anchos.some((w) => w > 100 && w < 900), anchos.join(' '));
+await act(async () => { rpar.unmount(); });
+
 // ── Modo técnico: metadatos, filtro e lista ───────────────────────
 import { ListaCanles } from '/home/claude/impro/impro/src/plano/ListaCanles.jsx';
 import { listaDeCanles as canlesDe } from '/home/claude/impro/impro/src/plano/tecnico.js';
@@ -711,15 +790,31 @@ await act(async () => {
 await act(async () => { todos(rfi.toJSON(), (n) => n.props && n.props.onPointerMove)[0].props.onPointerUp({ pointerId: 41 }); });
 await cadro();
 const jf = rfi.toJSON();
-ok('o inspector dun actor ofrece as pezas',
-  texto(jf).includes('Chaqueta') && texto(jf).includes('Recollido'));
-// ⚠️ Non hai selector de cor de roupa a propósito.
-ok('⚠️ e NON ofrece cor de roupa', !texto(jf).includes('Cor da roupa'));
-const bVestido = todos(rfi.toJSON(), (n) => n.type === 'button' && texto(n) === 'Vestido')[0];
-await act(async () => { bVestido.props.onClick(); });
+// ⚠️ FÓRA PEL, PELO E ROUPA. Eran sete filas de controis para decidir o
+// aspecto dun boneco que na planta é un círculo, e ocupaban máis ca
+// escenario nunha tableta vertical. O que se le nun plano é a cor e a
+// postura.
+ok('⚠️ o inspector xa NON ofrece pel, pelo nin roupa',
+  !texto(jf).includes('Chaqueta') && !texto(jf).includes('Recollido') && !texto(jf).includes('Pel'),
+  texto(jf).slice(0, 90));
+ok('pero si a postura, que é o que se le', texto(jf).includes('Sentado'));
+// ⚠️ A mirada é unha reixa 3×3 co centro como «sen mirada»: nove
+// controis nunha fila eran nove cousas que ler; unha reixa non se le.
+const proas = (rr) => todos(rr.toJSON(), (n) => n.type === 'g'
+  && /^rotate\(/.test(n.props.transform || '')
+  && String(JSON.stringify(n.children || '')).includes('path'));
+const antesProas = proas(rfi).length;
+const senMirada = porTitulo(rfi.toJSON(), 'Sen mirada definida');
+ok('⚠️ hai un 3×3 de mirada co centro para «sen mirada»', !!senMirada);
+await act(async () => { senMirada.props.onClick(); });
 await cadro();
-ok('⚠️ ao poñer vestido desaparece a fila de «abaixo»',
-  !todos(rfi.toJSON(), (n) => n.type === 'button' && texto(n) === 'Pantalón').length);
+// ⚠️ Os obxectos tamén levan `rotate(...)`: mírase SÓ a proa, que é o
+// `<g rotate>` cun `<path>` triangular dentro.
+// ⚠️ Só se quitou a mirada a UN dos dous actores: o que ten que baixar
+// é o número de proas, non chegar a cero. Comparar contra cero era
+// esperar que o outro actor tamén perdese a súa.
+ok('⚠️ e sen mirada NON se debuxa a proa dese actor', proas(rfi).length < antesProas,
+  `${antesProas} → ${proas(rfi).length}`);
 await act(async () => { rfi.unmount(); });
 
 // ── Símbolos propios 32×32 ────────────────────────────────────────

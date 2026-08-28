@@ -178,5 +178,40 @@ ok('⚠️ a última fila incompleta céntrase en vez de quedar á esquerda',
 await act(async()=>{ rc.unmount(); });
 window.innerWidth=1280; window.innerHeight=900;
 
+// ── A orde da botonera, fixada por Admin ──────────────────────────
+// ⚠️ O que se comproba aquí é que unha orde gardada NON pode facer
+// desaparecer unha área. É o caso que vai pasar de verdade: gárdase
+// unha orde hoxe, engádese unha área dentro de tres meses, e esa área
+// non está na lista. Se se filtrase, desaparecería da botonera e
+// ninguén o relacionaría cunha orde gardada hai meses.
+import { aplicarOrde } from '/home/claude/impro/impro/src/axustesGlobais.js';
+import { AdminAreas } from '/home/claude/impro/impro/src/tabs/AdminAreas.jsx';
+
+localStorage.clear();
+const ordeVella = AREAS.slice(0, 3).map(a=>a.id).reverse();   // só 3 das 11
+const rr = aplicarOrde(AREAS, ordeVella);
+ok('⚠️ unha orde parcial non perde ningunha área', rr.length === AREAS.length, `${rr.length} de ${AREAS.length}`);
+ok('as nomeadas van primeiro e na súa orde',
+  rr.slice(0,3).map(a=>a.id).join() === ordeVella.join(), rr.slice(0,3).map(a=>a.id).join());
+ok('e as demais conservan a orde do código',
+  rr.slice(3).map(a=>a.id).join() === AREAS.filter(a=>!ordeVella.includes(a.id)).map(a=>a.id).join());
+
+// O panel de admin renderiza e lista todas.
+let ra=null;
+await act(async()=>{ ra=TestRenderer.create(marco(<AdminAreas/>)); });
+await act(async()=>{ await new Promise(r=>setTimeout(r,30)); });
+const txtA = (function w(n,o=[]){ if(n==null)return o;
+  if(typeof n==='string'||typeof n==='number'){o.push(String(n));return o;}
+  if(Array.isArray(n))return n.forEach(x=>w(x,o)),o; if(n.children)w(n.children,o); return o;})(ra.toJSON()).join(' ');
+ok('o panel de Admin lista as áreas', AREAS.every(a=>txtA.includes(String(UI_STRINGS.gl[a.id]))),
+  AREAS.filter(a=>!txtA.includes(String(UI_STRINGS.gl[a.id]))).map(a=>a.id).join(' '));
+// ⚠️ Sen cambios, o botón de gardar está apagado: gardar unha orde
+// idéntica escribiría na táboa que ve todo o mundo sen motivo.
+const bots=(function w(n,o=[]){ if(!n||typeof n!=='object')return o;
+  if(Array.isArray(n))return n.forEach(x=>w(x,o)),o;
+  if(n.type==='button')o.push(n); if(n.children)w(n.children,o); return o;})(ra.toJSON());
+ok('⚠️ sen cambios non se pode gardar', bots.some(b=>b.props.disabled===true));
+await act(async()=>{ ra.unmount(); });
+
 console.log(f?`\n${f} FALLOS`:'\n✓ A conexión está ben');
 process.exit(f?1:0);

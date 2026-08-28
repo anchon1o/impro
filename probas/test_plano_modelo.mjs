@@ -7,7 +7,7 @@ import {
   VERSION, CAPAS, TIPOS_ELEMENTO, CORES_ACTOR, ESCENARIO_DEFECTO, POSTURAS,
   planoBaleiro, validar, migrar, novoId, normalizarEscenario,
   novoElemento, normalizarElemento, engadirElemento, borrarElemento,
-  elementoPorId, elementosDaCapa, seguinteCorActor, seguinteNumeroActor,
+  elementoPorId, elementosDaCapa, seguinteCorActor, seguinteNumeroActor, NOMES_COR_ACTOR,
   colocacionBaleira, normalizarColocacion, colocacionDe, establecerColocacion,
   novoMomento, borrarMomento, momentoPorId, indiceMomento,
   novaTransicion, TIPOS_TRANSICION,
@@ -204,8 +204,15 @@ ok('o segundo colle a seguinte', seguinteCorActor(C) === CORES_ACTOR[1]);
 ok('e o número seguinte', seguinteNumeroActor(C) === 2);
 C = engadirElemento(C, novoElemento('actor', { cor: CORES_ACTOR[1], numero: 3 }), C.momentos[0].id);
 ok('⚠️ enche os ocos: se hai 1 e 3, o seguinte é 2', seguinteNumeroActor(C) === 2);
-ok('as cores son tokens do tema, non hexadecimais',
-  CORES_ACTOR.every((c) => !c.startsWith('#')));
+// ⚠️ CAMBIO A PROPÓSITO: eran tokens do tema para seguir os catro
+// temas. Pero a cor dun actor é a súa IDENTIDADE: se cambia co tema, o
+// mesmo plano dille cousas distintas a dúas persoas mirándoo á vez en
+// dous iPads configurados distinto. E os tokens semánticos non dan un
+// vocabulario: ninguén di «ponte no actor accent».
+ok('⚠️ as cores dos actores son fixas, non tokens do tema',
+  CORES_ACTOR.every((c) => /^#[0-9a-f]{6}$/i.test(c)), CORES_ACTOR.join(' '));
+ok('e teñen nome', CORES_ACTOR.every((c) => !!NOMES_COR_ACTOR[c]));
+ok('hai nove, incluídos negro e branco', CORES_ACTOR.length === 9);
 
 // ── NON TODO CAMBIO IMPLICA MOVEMENTO ─────────────────────────────
 let D = planoBaleiro();

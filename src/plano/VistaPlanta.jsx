@@ -69,14 +69,24 @@ function Reixa({ escenario, u, paleta }) {
       {L.horizontais.map((h) => <path key={`h${h}`} d={`M0 ${h * u.H} h${u.W}`} stroke={paleta.reixa} strokeWidth={gr} fill="none" />)}
       {R.numeracion !== 'nengunha' && Array.from({ length: R.cols * R.filas }, (_, i) => {
         const c = aUnidades(centroCela(i, R), u);
-        // ⚠️ A etiqueta vai na ESQUINA da cela, non no centro: no
-        // centro é onde se pon a xente, e o número quedaría debaixo
-        // dun actor xusto na cela que máis se usa.
+        // ⚠️ AO MEDIO DA CELA, GRANDE E AO FONDO.
+        //
+        // Estaban na esquina para que non quedasen debaixo dun actor.
+        // Pero un número de cela é un dato de FONDO —é o nome do sitio,
+        // como o nome dunha rúa nun mapa— e na esquina lese peor
+        // xustamente cando máis fai falta: de lonxe, nun ensaio, cun
+        // iPad enriba dunha mesa.
+        //
+        // Ao medio e a case tres veces o tamaño lese dun golpe, e vai
+        // por baixo de todo o demais, así que un actor tápao sen que
+        // moleste: os elementos píntanse despois.
         return (
           <text
-            key={i} x={c.x - (u.W / R.cols) * 0.36} y={c.y - (u.H / R.filas) * 0.30}
-            fill={paleta.reixaTexto} fontSize={t} fontFamily={paleta.fonte}
-            textAnchor="middle" dominantBaseline="middle"
+            key={i} x={c.x} y={c.y}
+            fill={paleta.reixaTexto} fontSize={Math.max(18, u.W * 0.058)}
+            fontFamily={paleta.fonte} fontWeight="700"
+            textAnchor="middle" dominantBaseline="central"
+            opacity="0.34"
           >
             {etiquetaCela(i, R.numeracion)}
           </text>
@@ -113,13 +123,21 @@ function Elemento({ el, c, u, paleta, seleccionado, onPointerDown, refsAnim }) {
       <g transform={`translate(${p.x} ${p.y})`} opacity={c.opacidade === undefined ? 1 : c.opacidade} ref={rexistrar(el.id)} {...manexo}>
         {foco}
         {/* A proa da mirada. Vai FÓRA do grupo xirado do corpo porque a
-            postura pode cambiar a silueta e a mirada non depende dela. */}
-        <g transform={`rotate(${c.mirada})`} ref={rexistrar(`${el.id}:mirada`)}>
-          <path
-            d={`M${r * 0.9} 0 L${r * 2.05} ${-r * 0.42} L${r * 2.05} ${r * 0.42} Z`}
-            fill={corEl} opacity="0.9"
-          />
-        </g>
+            postura pode cambiar a silueta e a mirada non depende dela.
+            ⚠️ Con `mirada: null` non se debuxa: un actor sen mirada
+            definida non pode aparecer apuntando ao leste. */}
+        {c.mirada !== null && (
+          <g transform={`rotate(${c.mirada})`} ref={rexistrar(`${el.id}:mirada`)}>
+            <path
+              d={`M${r * 0.9} 0 L${r * 2.05} ${-r * 0.42} L${r * 2.05} ${r * 0.42} Z`}
+              fill={corEl} opacity="0.9"
+            />
+          </g>
+        )}
+        {/* ⚠️ Bordo de contraste. Coas cores con nome hai un NEGRO e un
+            BRANCO: sen bordo, o negro desaparece no tema escuro e o
+            branco no claro, e é xusto o actor que máis se busca. */}
+        <circle cx={0} cy={0} r={r * 1.06} fill="none" stroke={paleta.fondo || '#ffffff'} strokeWidth={r * 0.16} opacity="0.85" />
         <g color={corEl}><FiguraPlanta r={r} postura={c.postura} /></g>
         {typeof num1 === 'number' && (
           <text
@@ -147,15 +165,28 @@ function Elemento({ el, c, u, paleta, seleccionado, onPointerDown, refsAnim }) {
   // Obxectos e técnicos: símbolo cenital escalado desde a caixa de 100.
   // ⚠️ Se o elemento trae símbolo propio, é ese e non o do catálogo: o
   // catálogo é o punto de partida, non a última palabra.
+  // ⚠️ Orde de preferencia: emoji > símbolo propio debuxado > catálogo.
+  // O que escolleu quen fixo o plano gaña sempre sobre o de serie.
   const propio = el.simboloPx && el.simboloPx.px;
   const sim = simbolo(el.simbolo);
   const k = s / 100;
   return (
     <g transform={`translate(${p.x} ${p.y}) rotate(${c.rotacion})`} opacity={c.opacidade === undefined ? 1 : c.opacidade} ref={rexistrar(el.id)} {...manexo}>
       {foco}
-      {propio
-        ? <g transform={`translate(${-s / 2} ${-s / 2}) scale(${s / 32})`}><SimboloPixel px={el.simboloPx.px} size={32} cor={corEl} /></g>
-        : <g transform={`scale(${k}) translate(-50 -50)`} color={corEl}>{sim.d}</g>}
+      {el.emoji
+        ? (
+          <text
+            x={0} y={0} fontSize={s} textAnchor="middle" dominantBaseline="central"
+            // ⚠️ Non se rota co elemento: un emoji xirado 90° lese coma
+            // un erro, non coma un obxecto de lado.
+            transform={`rotate(${-c.rotacion})`}
+          >
+            {el.emoji}
+          </text>
+        )
+        : propio
+          ? <g transform={`translate(${-s / 2} ${-s / 2}) scale(${s / 32})`}><SimboloPixel px={el.simboloPx.px} size={32} cor={corEl} /></g>
+          : <g transform={`scale(${k}) translate(-50 -50)`} color={corEl}>{sim.d}</g>}
       {el.nome && (
         <text
           x={0} y={s * 0.62 + Math.max(10, u.W * 0.026)} fill={paleta.textoTenue}
