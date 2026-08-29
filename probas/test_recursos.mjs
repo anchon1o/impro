@@ -1,7 +1,7 @@
 // Proba da capa de datos contra un stub controlable de Supabase.
 // O que importa aquí é que un fallo de rede NON deixe a mesa muda sen
 // dicir por que, e que a validación pare o erro antes de gardar.
-import * as R from '/home/claude/impro/impro/src/sonido/recursos.js';
+import * as R from '../src/sonido/recursos.js';
 import { escenario } from './supabase_stub_son.js';
 
 let f = 0;

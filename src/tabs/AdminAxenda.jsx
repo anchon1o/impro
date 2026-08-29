@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useTheme, mkS } from '../core.jsx';
+import { useTheme, mkS, t, useLang } from '../core.jsx';
 import { TIPOS_EVENTO, ESTADOS_EVENTO, tipoEvento, listarEventos,
          moderarEvento, borrarEvento, formatarData } from '../eventos.js';
 import { cargarUniverso } from '../universo.js';
@@ -12,6 +12,8 @@ import { cargarUniverso } from '../universo.js';
 
 export function AdminAxenda(){
   const {T}=useTheme(); const S=mkS(T);
+  // Os nomes dos tipos e dos estados son claves (ver eventos.js).
+  const {lang}=useLang()||{};
   const [eventos,setEventos]=useState([]);
   const [entradas,setEntradas]=useState([]);
   const [filtro,setFiltro]=useState('pendente');
@@ -80,10 +82,10 @@ export function AdminAxenda(){
           borderColor:T.border,borderLeftColor:cor(e.estado)}}>
 
           <div style={{display:'flex',gap:'0.4rem',alignItems:'center',flexWrap:'wrap',marginBottom:'0.35rem'}}>
-            <span style={{...S.tag(T[tp.cor]||T.accent),fontSize:'0.66rem'}}>{tp.emoji} {tp.label}</span>
+            <span style={{...S.tag(T[tp.cor]||T.accent),fontSize:'0.66rem'}}>{tp.emoji} {t(lang,tp.etiqueta)}</span>
             <span style={{...S.tag(cor(e.estado)),fontSize:'0.66rem'}}>{e.estado}</span>
             <span style={{color:T.text3,fontSize:'0.76rem',fontFamily:'monospace'}}>
-              {formatarData(e.dataInicio,e.dataFin)}{e.hora?` · ${e.hora}`:''}</span>
+              {formatarData(e.dataInicio,e.dataFin,lang)}{e.hora?` · ${e.hora}`:''}</span>
           </div>
 
           <p style={{color:T.text,fontWeight:700,fontSize:'0.92rem',margin:0}}>{e.titulo}</p>
@@ -106,7 +108,7 @@ export function AdminAxenda(){
             {ESTADOS_EVENTO.filter(x=>x.id!==e.estado).map(x=>(
               <button key={x.id} onClick={()=>decidir(e.id,x.id)}
                 style={{...S.btn(x.id==='publicado'?T.ok:T.bg3, x.id==='publicado'?'#000':T.text3),
-                  fontSize:'0.74rem',padding:'0.25rem 0.6rem'}}>{x.label}</button>))}
+                  fontSize:'0.74rem',padding:'0.25rem 0.6rem'}}>{t(lang,x.etiqueta)}</button>))}
             <button onClick={()=>eliminar(e)} style={{background:'none',border:'none',color:T.danger,
               cursor:'pointer',fontSize:'0.9rem',marginLeft:'auto'}}>🗑</button>
           </div>

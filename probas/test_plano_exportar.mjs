@@ -5,7 +5,7 @@
 
 import {
   nomeFicheiro, prepararSvg, medidasDe, svgABlob, compartirOuDescargar, serializar,
-} from '/home/claude/impro/impro/src/plano/exportar.js';
+} from '../src/plano/exportar.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

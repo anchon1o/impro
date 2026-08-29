@@ -1,6 +1,6 @@
 // O metrónomo vello usaba setInterval e derivaba. Estas probas miden
 // que os pulsos caen onde deben no reloxo de audio, non no do sistema.
-import { crearMetronomo, beatsOf, COMPASES } from '/home/claude/impro/impro/src/audio/metronomo.js';
+import { crearMetronomo, beatsOf, COMPASES } from '../src/audio/metronomo.js';
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 
 let reloxo = 0;

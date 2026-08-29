@@ -13,8 +13,8 @@ import {
   novaTransicion, TIPOS_TRANSICION,
   novoRecorrido,
   secuencia, diferenzas, interpolar, paraReproducir, duracionTotal, resumo,
-} from '/home/claude/impro/impro/src/plano/modelo.js';
-import { MIRADA_PUBLICO } from '/home/claude/impro/impro/src/plano/xeometria.js';
+} from '../src/plano/modelo.js';
+import { MIRADA_PUBLICO } from '../src/plano/xeometria.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };
@@ -328,7 +328,7 @@ ok('colocacionBaleira mira ao público', colocacionBaleira().mirada === MIRADA_P
 // ── Recorridos ────────────────────────────────────────────────────
 import {
   engadirRecorrido, borrarRecorrido, mudarRecorrido, recorridoPorId, recorridosDe,
-} from '/home/claude/impro/impro/src/plano/modelo.js';
+} from '../src/plano/modelo.js';
 
 let RC = planoBaleiro();
 const rcActor = novoElemento('actor', { nome: 'Ana' });
@@ -358,7 +358,7 @@ ok('⚠️ borrar o dono desasigna o recorrido, non o borra',
 // TRANSICIÓNS. Reordenar o array sen tocalas deixa a lista noutra orde
 // e a reprodución exactamente igual — o peor resultado posible, porque
 // parece que funcionou.
-import { moverMomento, reordenarMomentos, mudarMomento } from '/home/claude/impro/impro/src/plano/modelo.js';
+import { moverMomento, reordenarMomentos, mudarMomento } from '../src/plano/modelo.js';
 
 let OR = planoBaleiro();
 OR = novoMomento(OR); OR = novoMomento(OR); OR = novoMomento(OR);

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useTheme, mkS, UID } from '../core.jsx';
+import { useTheme, mkS, UID, t as trad, useLang } from '../core.jsx';
 import { CAMPOS_COMUNS, LIGAZONS, camposDeCategoria, validarFicha, listaDesdeTexto, textoDesdeLista } from '../universoModelo.js';
 import { listarTodoUniverso, cargarCategorias, gardarLoteUniverso, borrarUniverso } from '../universo.js';
 
@@ -27,6 +27,10 @@ const desdeCela=(txt,tipo)=>{
 
 export function AdminTablaMasiva(){
   const {T}=useTheme();const S=mkS(T);
+  // As etiquetas das columnas e as mensaxes de erro son claves
+  // (ver universoModelo.js): resólvense aquí, ao pintar.
+  const {lang}=useLang()||{};
+  const msx=e=>trad(lang,e.clave,{campo:trad(lang,e.campoClave)});
   const [cats,setCats]=useState([]);
   const [tipo,setTipo]=useState("");
   const [orixinais,setOrixinais]=useState({});   // id → snapshot para detectar cambios
@@ -73,7 +77,7 @@ export function AdminTablaMasiva(){
   // Columnas: comúns (agás `tipo`, que é a propia categoría) + ligazóns + plantilla
   const cols=useMemo(()=>[
     ...CAMPOS_COMUNS.filter(c=>c.id!=="tipo").map(c=>({...c,onde:"raiz"})),
-    ...LIGAZONS.map(L=>({id:L.id,label:L.label,tipo:"url",onde:"ligazons"})),
+    ...LIGAZONS.map(L=>({id:L.id,etiqueta:L.etiqueta,tipo:"url",onde:"ligazons"})),
     ...opcionais.map(c=>({...c,onde:"datos"})),
   ],[opcionais]);
 
@@ -214,7 +218,7 @@ export function AdminTablaMasiva(){
           <tr style={{background:T.bg3}}>
             <th style={{padding:"0.45rem 0.3rem",width:26}}/>
             {cols.map(c=><th key={c.id+c.onde} style={{padding:"0.45rem",textAlign:"left",color:T.text3,fontWeight:700,fontSize:"0.7rem",whiteSpace:"nowrap",borderBottom:`1px solid ${T.border}`,minWidth:c.tipo==="texto_longo"?200:120}}>
-              {c.label}{c.obrigatorio&&<span style={{color:T.danger}}> *</span>}
+              {trad(lang,c.etiqueta)}{c.obrigatorio&&<span style={{color:T.danger}}> *</span>}
               <span style={{color:T.text4,fontWeight:400,fontSize:"0.62rem",marginLeft:4}}>{c.onde==="ligazons"?"🔗":c.onde==="datos"?"◇":""}</span>
             </th>)}
             <th style={{padding:"0.45rem",width:70}}/>
@@ -241,7 +245,7 @@ export function AdminTablaMasiva(){
                     }}
                     onFocus={()=>{foco.current={fila:i,col:j};}}
                     onPaste={e=>pegar(e,i,j)}
-                    title={err?err.msg:undefined}
+                    title={err?msx(err):undefined}
                     placeholder={c.tipo==="lista"?"a, b, c":c.tipo==="url"?"https://…":""}
                     style={{...celaBase,color:err?T.danger:T.text2}}/>
                 </td>);
@@ -259,7 +263,7 @@ export function AdminTablaMasiva(){
     {conErros.length>0&&<div style={{marginTop:"0.7rem",background:T.danger+"12",border:`1px solid ${T.danger}33`,borderRadius:8,padding:"0.7rem"}}>
       <p style={{color:T.danger,fontSize:"0.78rem",fontWeight:700,margin:"0 0 0.3rem"}}>{conErros.length} filas con erros</p>
       {conErros.slice(0,6).map(f=><p key={f._k} style={{color:T.text3,fontSize:"0.74rem",margin:"0.1rem 0"}}>
-        {f.nome||"(sen nome)"} — {errosFila(f).map(e=>e.msg).join("; ")}
+        {f.nome||"(sen nome)"} — {errosFila(f).map(msx).join("; ")}
       </p>)}
     </div>}
   </div>);

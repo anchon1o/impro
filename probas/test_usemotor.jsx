@@ -3,8 +3,8 @@
 // iOS e limpeza ao desmontar.
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { useMotor, useWakeLock, useReloxo } from '/home/claude/impro/impro/src/sonido/useMotor.js';
-import { useViewport, BP } from '/home/claude/impro/impro/src/core.jsx';
+import { useMotor, useWakeLock, useReloxo } from '../src/sonido/useMotor.js';
+import { useViewport, BP } from '../src/core.jsx';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

@@ -5,10 +5,10 @@
 import {
   NOMES_SUBCAPA, SOPORTES, CAMPOS, camposDe, normalizarMeta,
   tecnicosDe, listaDeCanles, seguinteCanle, resumoTecnico, listaComoTexto,
-} from '/home/claude/impro/impro/src/plano/tecnico.js';
+} from '../src/plano/tecnico.js';
 import {
   planoBaleiro, novoElemento, engadirElemento, SUBCAPAS_TECNICAS,
-} from '/home/claude/impro/impro/src/plano/modelo.js';
+} from '../src/plano/modelo.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

@@ -1,9 +1,9 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Sonido } from '/home/claude/impro/impro/src/sonido/Sonido.jsx';
+import { Sonido } from '../src/sonido/Sonido.jsx';
 import {
   ThemeCtx, TEMAS, completarTema, avisosContraste,
-} from '/home/claude/impro/impro/src/core.jsx';
+} from '../src/core.jsx';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

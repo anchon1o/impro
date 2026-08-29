@@ -19,8 +19,9 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const RAIZ = '/home/claude/impro/impro/src';
+const RAIZ = fileURLToPath(new URL('../src', import.meta.url));
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };
@@ -179,9 +180,9 @@ ok('⚠️ ningunha credencial de Supabase escrita a fío',
 // ═══════════════════════════════════════════════════════════════════
 // ⚠️ `t()` remata en `|| key`, así que unha clave que falta NON peta:
 // amosa o identificador cru en minúscula, e iso pásase á produción.
-const { AREAS, DESCS } = await import('/home/claude/impro/impro/src/Inicio.jsx');
-const { UI_STRINGS } = await import('/home/claude/impro/impro/src/core.jsx');
-const { TABS } = await import('/home/claude/impro/impro/src/ImproApp.jsx');
+const { AREAS, DESCS } = await import('../src/Inicio.jsx');
+const { UI_STRINGS } = await import('../src/core.jsx');
+const { TABS } = await import('../src/ImproApp.jsx');
 
 const idiomas = ['es', 'gl', 'en'];
 const senEtiqueta = [];
@@ -234,7 +235,7 @@ ok('⚠️ toda área da botonera é tamén pestana', semRuta.length === 0, semR
 // ═══════════════════════════════════════════════════════════════════
 // 9 · I02 · AS CADEAS TRADUCIDAS
 // ═══════════════════════════════════════════════════════════════════
-const { TEXTOS, bloques } = await import('/home/claude/impro/impro/src/textos.js');
+const { TEXTOS, bloques } = await import('../src/textos.js');
 
 // ⚠️ Unha clave que só está nun idioma non peta: `t()` cae a castelán
 // e, se tampouco está, amosa o identificador cru en minúscula. Iso
@@ -270,6 +271,39 @@ ok('⚠️ e os ocos {n} cadran nos tres idiomas', descadradas.length === 0, des
 const b = bloques('gl');
 console.log(`   I02 · ${claves.size} cadeas en ${Object.keys(b).length} bloques: `
   + Object.entries(b).map(([k, n]) => `${k} ${n}`).join(' · '));
+
+// ═══════════════════════════════════════════════════════════════════
+// 10 · AS PROBAS CORREN EN CALQUERA MÁQUINA
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ Isto xa pasou, e é a peor forma de que pase: os 36 ficheiros de
+// probas importaban por ruta absoluta —`/home/…/impro/src/wiki.js`—,
+// que é o cartafol dunha máquina concreta. Nesa máquina os 1.773 casos
+// pasaban. En calquera outra, e en GitHub Actions, os 36 ficheiros
+// petan con `ERR_MODULE_NOT_FOUND` ANTES de correr un só caso.
+//
+// E non o colle nada máis: `eslint.config.js` só mira `src/**` e o
+// `build` non toca `probas/`. Ou sexa que a rede que ten que avisar de
+// que algo rompeu era xusto o que estaba roto, e en silencio.
+//
+// Os módulos van relativos (`../src/…`) e as rutas de disco derívanse
+// de `import.meta.url`.
+const AQUI = fileURLToPath(new URL('.', import.meta.url));
+// Construído por anacos a propósito: escrito enteiro, este ficheiro
+// atoparíase a si mesmo.
+const rutaDeMaquina = new RegExp(`['"\`]/(${['home', 'Users', 'mnt', 'var', 'tmp'].join('|')})/`);
+const atadas = [];
+readdirSync(AQUI)
+  .filter((n) => /\.(mjs|jsx|js|sh)$/.test(n))
+  .forEach((n) => {
+    // Só liñas de código, coma no resto do ficheiro: unha ruta citada
+    // nun comentario non rompe nada — este mesmo bloque cita a que
+    // había.
+    codigo(readFileSync(join(AQUI, n), 'utf8')).forEach(({ n: liña, l }) => {
+      if (rutaDeMaquina.test(l)) atadas.push(`${n}:${liña}`);
+    });
+  });
+ok('⚠️ ningunha proba atada ao cartafol dunha máquina',
+  atadas.length === 0, atadas.slice(0, 10).join(' '));
 
 console.log(f ? `\n${f} FALLOS` : '\n✓ Todos os invariantes do proxecto pasan');
 process.exit(f ? 1 : 0);

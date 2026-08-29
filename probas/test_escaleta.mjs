@@ -1,4 +1,4 @@
-import * as E from '/home/claude/impro/impro/src/escaleta.js';
+import * as E from '../src/escaleta.js';
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 
 const DIN = {id:'d1',nombre:'Estatuas',tipo:'juego',duracion:5};
@@ -103,7 +103,7 @@ localStorage.setItem('impro_escaletas_v1','{roto');
 ok('JSON corrupto non impide abrir', (await E.cargarEscaletas(null)).escaletas.length===0);
 
 // ── Converter a rundown de En directo ────────────────────────────
-const { aRundown } = await import('/home/claude/impro/impro/src/tabs/SelectorEscaleta.jsx');
+const { aRundown } = await import('../src/tabs/SelectorEscaleta.jsx');
 const pl = E.paraDirecto(e2);
 const rd = aRundown(pl);
 // ⚠️ Un bloque CON dinámicas non entra: o que se «fai» son as

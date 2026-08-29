@@ -16,14 +16,15 @@
 // unha palabra do outro idioma (nomes propios, citas).
 // ═══════════════════════════════════════════════════════════════════
 
-import { UI_STRINGS } from '/home/claude/impro/impro/src/core.jsx';
-import { TEXTOS } from '/home/claude/impro/impro/src/textos.js';
-import { DESCS, AREAS } from '/home/claude/impro/impro/src/Inicio.jsx';
+import { UI_STRINGS } from '../src/core.jsx';
+import { TEXTOS } from '../src/textos.js';
+import { DESCS, AREAS } from '../src/Inicio.jsx';
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const RAIZ = '/home/claude/impro/impro/src';
+const RAIZ = fileURLToPath(new URL('../src', import.meta.url));
 const fich = (dir, out = []) => {
   for (const n of readdirSync(dir)) {
     const q = join(dir, n);
@@ -147,7 +148,7 @@ ok('as excepcións teñen razón escrita',
 // ⚠️ Un idioma marcado como completo que non o está é peor que un
 // marcado como incompleto: quen o escolle non entende por que a metade
 // da app segue noutra lingua.
-const { LANGS } = await import('/home/claude/impro/impro/src/core.jsx');
+const { LANGS } = await import('../src/core.jsx');
 const completos = LANGS.filter((l) => l.uiCompleta).map((l) => l.id);
 const clavesGl = Object.keys(TEXTOS.gl);
 const faltas = [];
@@ -168,7 +169,7 @@ ok(`⚠️ os idiomas marcados como completos (${completos.join(', ')}) éno de 
 // engadiron o portugués e o italiano quedou nunha lista de tres escrita
 // a man. As cadeas estaban, `t()` non as vía, e non avisaba nada porque
 // cae a castelán en silencio.
-const { t: trad } = await import('/home/claude/impro/impro/src/core.jsx');
+const { t: trad } = await import('../src/core.jsx');
 const nonChegan = [];
 LANGS.filter((l) => l.uiCompleta).forEach((l) => {
   clavesGl.slice(0, 40).forEach((k) => {
@@ -264,7 +265,7 @@ console.log(`   I02 · pendente por ficheiro: ${porFicheiro.slice(0, 10).map((x)
 // calquera compoñente que renderice fóra do contexto de idioma —ou
 // calquera clave que falte nun idioma— saía en castelán no medio dunha
 // app galega, sen dar erro ningún.
-const { IDIOMA_RESERVA } = await import('/home/claude/impro/impro/src/core.jsx');
+const { IDIOMA_RESERVA } = await import('../src/core.jsx');
 ok('⚠️ o idioma de reserva é o galego, non o castelán', IDIOMA_RESERVA === 'gl', IDIOMA_RESERVA);
 ok('⚠️ sen idioma, `t()` responde en galego',
   trad(undefined, 'son.prepararMesa') === TEXTOS.gl['son.prepararMesa'],
@@ -280,7 +281,7 @@ ok('unha clave inexistente devolve a propia clave', trad('gl', 'non.existe') ===
 // bandeira. Por iso se debuxan.
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Bandeira, NOMES_BANDEIRA } from '/home/claude/impro/impro/src/bandeiras.jsx';
+import { Bandeira, NOMES_BANDEIRA } from '../src/bandeiras.jsx';
 
 const nodos = (n, out = []) => {
   if (!n || typeof n !== 'object') return out;

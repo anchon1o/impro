@@ -5,7 +5,7 @@
 // o castelán escollido, a frase construíase en castelán —vén de `t()`—
 // e os estímulos saían en portugués.
 
-import { cargarEstimulos, invalidarCache, estadoCache } from '/home/claude/impro/impro/src/estimulos.js';
+import { cargarEstimulos, invalidarCache, estadoCache } from '../src/estimulos.js';
 import { escenario } from './supabase_stub_son.js';
 
 let f = 0;

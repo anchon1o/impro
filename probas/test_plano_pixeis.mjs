@@ -7,7 +7,7 @@ import {
   LADO, PALETA_PIXEL, matrizBaleira, pintar, liña, encher, estaBaleira,
   codificar, descodificar, rectangulos, porCor, camiñoDe,
   novoSimbolo, normalizarSimbolo,
-} from '/home/claude/impro/impro/src/plano/pixeis.js';
+} from '../src/plano/pixeis.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

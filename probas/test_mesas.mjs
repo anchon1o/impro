@@ -1,6 +1,6 @@
 // Mesas: gardar, resolver e sobrevivir a datos raros.
-import * as M from '/home/claude/impro/impro/src/sonido/mesas.js';
-import { crearContador, segundos } from '/home/claude/impro/impro/src/sonido/contadores.js';
+import * as M from '../src/sonido/mesas.js';
+import { crearContador, segundos } from '../src/sonido/contadores.js';
 
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 

@@ -1,7 +1,7 @@
 import {
   crearContador, segundos, alternar, reiniciar, aviso,
   formatar, serializar, deserializar, marcarHito,
-} from '/home/claude/impro/impro/src/sonido/contadores.js';
+} from '../src/sonido/contadores.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

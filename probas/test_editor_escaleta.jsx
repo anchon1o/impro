@@ -1,7 +1,7 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { EditorEscaleta } from '/home/claude/impro/impro/src/tabs/EditorEscaleta.jsx';
-import { ThemeCtx, AuthCtx, LangCtx, TEMAS, completarTema } from '/home/claude/impro/impro/src/core.jsx';
+import { EditorEscaleta } from '../src/tabs/EditorEscaleta.jsx';
+import { ThemeCtx, AuthCtx, LangCtx, TEMAS, completarTema } from '../src/core.jsx';
 import { escenario } from './supabase_stub_son.js';
 
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
@@ -116,8 +116,8 @@ await act(async()=>{ r.unmount(); });
 // ⚠️ Usa o MESMO módulo cá barra do modo ensaio. Se cada unha fixese as
 // súas contas, a mesma escaleta tería unha forma no editor e outra no
 // ensaio, e ninguén sabería cal crer.
-import { tramos } from '/home/claude/impro/impro/src/lineaTempo.js';
-import { minutosBloque } from '/home/claude/impro/impro/src/escaleta.js';
+import { tramos } from '../src/lineaTempo.js';
+import { minutosBloque } from '../src/escaleta.js';
 
 {
   const bloques = [

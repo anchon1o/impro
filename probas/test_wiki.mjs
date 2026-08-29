@@ -6,7 +6,7 @@
 import {
   url, wikiDe, paxinaDe, serve, limpar,
   gardar, seguinte, cantos, baleirar, repoñer, tomar, LIMIARES,
-} from '/home/claude/impro/impro/src/wiki.js';
+} from '../src/wiki.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

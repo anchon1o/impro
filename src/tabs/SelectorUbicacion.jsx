@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useTheme, mkS } from '../core.jsx';
+import { useTheme, mkS, t, useLang } from '../core.jsx';
 import { buscarCoordenadas } from '../universo.js';
 
 // Selector de ubicación por pin.
@@ -27,7 +27,7 @@ function cargarLeaflet() {
     const s = document.createElement('script');
     s.src = JS; s.async = true;
     s.onload = () => res(window.L);
-    s.onerror = () => rej(new Error('Non se puido cargar o mapa'));
+    s.onerror = () => rej(new Error('universo.mapaErro'));
     document.head.appendChild(s);
   });
   return window.__leafletPromise;
@@ -35,6 +35,7 @@ function cargarLeaflet() {
 
 export function SelectorUbicacion({ valor, onCambiar, emoji = '📍', pista = '' }) {
   const { T } = useTheme(); const S = mkS(T);
+  const { lang } = useLang() || {};
   const cont = useRef(null);
   const mapa = useRef(null);
   const marca = useRef(null);
@@ -89,10 +90,11 @@ export function SelectorUbicacion({ valor, onCambiar, emoji = '📍', pista = ''
     setBuscando(true); setAviso('');
     const r = await buscarCoordenadas(busca);
     setBuscando(false);
+    // `r.erro` é unha clave, non unha frase: resólvese ao pintar.
     if (r.erro) { setAviso(r.erro); return; }
     const p = r.resultados[0];
     onCambiar({ lat: p.lat, lon: p.lon });
-    if (r.resultados.length > 1) setAviso('Se non é aí, move o pin ou pincha no mapa.');
+    if (r.resultados.length > 1) setAviso('universo.moveOPin');
   };
 
   return (
@@ -100,35 +102,35 @@ export function SelectorUbicacion({ valor, onCambiar, emoji = '📍', pista = ''
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.4rem', marginBottom: '0.4rem' }}>
         <input value={busca} onChange={e => setBusca(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); buscar(); } }}
-          placeholder={pista || 'Busca unha cidade ou enderezo'}
+          placeholder={pista || t(lang, 'universo.buscaPista')}
           style={{ ...S.input, marginBottom: 0 }} />
         <button onClick={buscar} disabled={buscando}
           style={{ ...S.btn(T.bg3, T.text2), whiteSpace: 'nowrap', opacity: buscando ? 0.6 : 1 }}>
-          {buscando ? 'Buscando…' : 'Buscar'}</button>
+          {t(lang, buscando ? 'universo.buscando' : 'universo.buscarAccion')}</button>
       </div>
 
       {estado === 'erro'
         ? <p style={{ color: T.warn, fontSize: '0.78rem', margin: 0 }}>
-            Non se puido cargar o mapa. Precisa conexión a internet.
+            {t(lang, 'universo.mapaErro')}. {t(lang, 'universo.mapaSenRede')}
           </p>
         : <div style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', borderStyle: 'solid', borderWidth: 1, borderColor: T.border }}>
             <div ref={cont} style={{ height: 220, width: '100%', background: T.bg3 }} />
             {estado === 'cargando' &&
               <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: T.bg3 }}>
-                <p style={{ color: T.text3, fontSize: '0.8rem' }}>Cargando o mapa…</p>
+                <p style={{ color: T.text3, fontSize: '0.8rem' }}>{t(lang, 'universo.mapaCargando')}</p>
               </div>}
           </div>}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.4rem' }}>
         {lat != null
           ? <>
-              <span style={{ color: T.ok, fontSize: '0.76rem' }}>📍 Situado</span>
+              <span style={{ color: T.ok, fontSize: '0.76rem' }}>📍 {t(lang, 'universo.situado')}</span>
               <button onClick={() => onCambiar({ lat: null, lon: null })}
                 style={{ background: 'none', border: 'none', color: T.text4, cursor: 'pointer', fontSize: '0.74rem', textDecoration: 'underline', fontFamily: 'inherit' }}>
-                quitar o pin</button>
+                {t(lang, 'universo.quitarPin')}</button>
             </>
-          : <span style={{ color: T.text4, fontSize: '0.76rem' }}>Pincha no mapa para situalo. Sen pin non aparece no mapa xeral.</span>}
-        {aviso && <span style={{ color: T.warn, fontSize: '0.74rem' }}>{aviso}</span>}
+          : <span style={{ color: T.text4, fontSize: '0.76rem' }}>{t(lang, 'universo.pinchaNoMapa')}</span>}
+        {aviso && <span style={{ color: T.warn, fontSize: '0.74rem' }}>{t(lang, aviso)}</span>}
       </div>
     </div>
   );

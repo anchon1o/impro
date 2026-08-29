@@ -1,7 +1,7 @@
 // Proba do motor cun AudioContext falso. Non mide son (iso só o di o
 // iPad), mide a LÓXICA: buses, fades, recuperación e o bug do
 // rearranque que atopamos na proba real.
-import { crearMotor, BUSES } from '/home/claude/impro/impro/src/audio/motor.js';
+import { crearMotor, BUSES } from '../src/audio/motor.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

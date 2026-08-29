@@ -6,7 +6,7 @@
 // desaparecían tamén do calendario, e a casa para marcalos só se vía na
 // vista de lista — que non é a vista por defecto.
 
-import { hoxeISO } from '/home/claude/impro/impro/src/eventos.js';
+import { hoxeISO } from '../src/eventos.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

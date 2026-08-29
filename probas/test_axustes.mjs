@@ -7,7 +7,7 @@
 // cunha orde gardada hai meses: parecería que a actualización rompeu
 // algo.
 
-import { aplicarOrde, mover, ordeGardada, CLAVE_ORDE } from '/home/claude/impro/impro/src/axustesGlobais.js';
+import { aplicarOrde, mover, ordeGardada, CLAVE_ORDE } from '../src/axustesGlobais.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

@@ -3,7 +3,7 @@
 // casos raros, e ningún se ve pintando a barra: vense cando alguén abre
 // a app cun ensaio real.
 
-import { tramos, posicion, duracionLexible, MINIMO_PCT } from '/home/claude/impro/impro/src/lineaTempo.js';
+import { tramos, posicion, duracionLexible, MINIMO_PCT } from '../src/lineaTempo.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

@@ -1,6 +1,6 @@
 // Persistencia da mesa. O caso que importa: pechar a app e volver.
-import { cargarMesa, gardarMesa, baleirarMesa } from '/home/claude/impro/impro/src/sonido/mesa.js';
-import { crearContador, segundos, alternar } from '/home/claude/impro/impro/src/sonido/contadores.js';
+import { cargarMesa, gardarMesa, baleirarMesa } from '../src/sonido/mesa.js';
+import { crearContador, segundos, alternar } from '../src/sonido/contadores.js';
 
 const _s = new Map();
 globalThis.localStorage = {

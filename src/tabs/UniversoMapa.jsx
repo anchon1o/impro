@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useTheme, mkS } from '../core.jsx';
+import { useTheme, mkS, t, useLang } from '../core.jsx';
 
 // Mapa de Universo.
 //
@@ -25,7 +25,9 @@ function cargarLeaflet() {
     const s = document.createElement('script');
     s.src = JS; s.async = true;
     s.onload = () => res(window.L);
-    s.onerror = () => rej(new Error('Non se puido cargar o mapa'));
+    // ⚠️ A mensaxe é unha clave: quen a pinta está dentro do contexto
+    // de idioma, esta función non.
+    s.onerror = () => rej(new Error('universo.mapaErro'));
     document.head.appendChild(s);
   });
   return window.__leafletPromise;
@@ -33,11 +35,11 @@ function cargarLeaflet() {
 
 export function UniversoMapa({ entradas, cats, onAbrir }) {
   const { T } = useTheme(); const S = mkS(T);
+  const { lang } = useLang() || {};
   const cont = useRef(null);
   const mapa = useRef(null);
   const capa = useRef(null);
   const [estado, setEstado] = useState('cargando');
-  const [erro, setErro] = useState('');
 
   const conCoords = (entradas || []).filter(e => e.lat != null && e.lon != null);
 
@@ -55,7 +57,7 @@ export function UniversoMapa({ entradas, cats, onAbrir }) {
       }
       setEstado('listo');
     }).catch(e => {
-      if (vivo) { setEstado('erro'); setErro(e.message); }
+      if (vivo) setEstado('erro');
     });
     return () => { vivo = false; };
   }, []);
@@ -92,18 +94,18 @@ export function UniversoMapa({ entradas, cats, onAbrir }) {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
         <p style={{ ...S.caption, margin: 0 }}>
-          {conCoords.length} de {(entradas || []).length} entradas teñen ubicación.
+          {t(lang, 'universo.mapaConUbicacion', { n: conCoords.length, total: (entradas || []).length })}
         </p>
         {conCoords.length < (entradas || []).length &&
           <p style={{ ...S.caption, margin: 0, color: T.text4 }}>
-            As demais poden situarse editando a súa ficha.
+            {t(lang, 'universo.mapaResto')}
           </p>}
       </div>
 
       {estado === 'erro' && (
         <div style={{ ...S.panel, borderStyle: 'solid', borderWidth: 1, borderColor: T.danger + '44' }}>
-          <p style={{ color: T.danger, fontWeight: 700, fontSize: '0.85rem', margin: '0 0 0.3rem' }}>Non se puido cargar o mapa</p>
-          <p style={{ color: T.text3, fontSize: '0.8rem', margin: 0 }}>{erro}. Precisa conexión a internet.</p>
+          <p style={{ color: T.danger, fontWeight: 700, fontSize: '0.85rem', margin: '0 0 0.3rem' }}>{t(lang, 'universo.mapaErro')}</p>
+          <p style={{ color: T.text3, fontSize: '0.8rem', margin: 0 }}>{t(lang, 'universo.mapaSenRede')}</p>
         </div>
       )}
 
@@ -111,15 +113,14 @@ export function UniversoMapa({ entradas, cats, onAbrir }) {
         <div ref={cont} style={{ height: 420, width: '100%', background: T.bg3 }} />
         {estado === 'cargando' && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: T.bg3 }}>
-            <p style={{ color: T.text3, fontSize: '0.85rem' }}>Cargando o mapa…</p>
+            <p style={{ color: T.text3, fontSize: '0.85rem' }}>{t(lang, 'universo.mapaCargando')}</p>
           </div>
         )}
       </div>
 
       {conCoords.length === 0 && estado === 'listo' && (
         <p style={{ ...S.caption, marginTop: '0.6rem' }}>
-          Aínda non hai ningunha entrada con ubicación. Edita unha ficha e usa
-          o buscador de enderezo para situala.
+          {t(lang, 'universo.mapaBaleiro')}
         </p>
       )}
     </div>

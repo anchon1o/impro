@@ -2,10 +2,10 @@
 // Esta proba percorre AREAS e TABS e falla se algún queda sen icono.
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Icona, NOMES_ICONA, hayIcona, ESTILOS, ICONOS_NECESARIOS, cobertura, setEstilo, estiloActual } from '/home/claude/impro/impro/src/iconos.jsx';
-import { AREAS } from '/home/claude/impro/impro/src/Inicio.jsx';
-import { TABS } from '/home/claude/impro/impro/src/ImproApp.jsx';
-import { TEMAS, completarTema } from '/home/claude/impro/impro/src/core.jsx';
+import { Icona, NOMES_ICONA, hayIcona, ESTILOS, ICONOS_NECESARIOS, cobertura, setEstilo, estiloActual } from '../src/iconos.jsx';
+import { AREAS } from '../src/Inicio.jsx';
+import { TABS } from '../src/ImproApp.jsx';
+import { TEMAS, completarTema } from '../src/core.jsx';
 
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 function todos(j,p,a=[]){if(!j||typeof j!=='object')return a;if(Array.isArray(j)){j.forEach(n=>todos(n,p,a));return a;}if(p(j))a.push(j);(j.children||[]).forEach(n=>todos(n,p,a));return a;}

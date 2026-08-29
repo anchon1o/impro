@@ -6,16 +6,16 @@
 
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { ThemeCtx, AuthCtx, LangCtx, TEMAS, completarTema } from '/home/claude/impro/impro/src/core.jsx';
-import { EditorPlano } from '/home/claude/impro/impro/src/plano/EditorPlano.jsx';
-import { VistaPlanta } from '/home/claude/impro/impro/src/plano/VistaPlanta.jsx';
-import { VistaPublico } from '/home/claude/impro/impro/src/plano/VistaPublico.jsx';
-import { proxectar25D } from '/home/claude/impro/impro/src/plano/xeometria.js';
-import { paletaDesdeTema, PALETAS } from '/home/claude/impro/impro/src/plano/paleta.js';
-import { Tarxeta, envolver } from '/home/claude/impro/impro/src/plano/Tarxeta.jsx';
+import { ThemeCtx, AuthCtx, LangCtx, TEMAS, completarTema } from '../src/core.jsx';
+import { EditorPlano } from '../src/plano/EditorPlano.jsx';
+import { VistaPlanta } from '../src/plano/VistaPlanta.jsx';
+import { VistaPublico } from '../src/plano/VistaPublico.jsx';
+import { proxectar25D } from '../src/plano/xeometria.js';
+import { paletaDesdeTema, PALETAS } from '../src/plano/paleta.js';
+import { Tarxeta, envolver } from '../src/plano/Tarxeta.jsx';
 import {
   planoBaleiro, novoElemento, engadirElemento, establecerColocacion, novoMomento,
-} from '/home/claude/impro/impro/src/plano/modelo.js';
+} from '../src/plano/modelo.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };
@@ -403,7 +403,7 @@ await act(async () => { rpos.unmount(); });
 // entre eles —familias tipográficas distintas, tamaños ópticos
 // distintos— e algúns nin existen en iOS, onde saen como cadrado
 // baleiro ou como emoji a cor.
-import { NOMES_ICONA_PLANO, IconaPlano } from '/home/claude/impro/impro/src/plano/iconosUI.jsx';
+import { NOMES_ICONA_PLANO, IconaPlano } from '../src/plano/iconosUI.jsx';
 
 let ri = null;
 window.innerWidth = 1024; window.innerHeight = 768;
@@ -584,7 +584,7 @@ await act(async () => { rq.unmount(); });
 // inventa un obxecto novo, e mentres non estea debuxado todo é «unha
 // caixa». A grella de emojis é un atallo; o campo libre é o que fai que
 // non haxa que tocar código para engadir un.
-import { limparEmoji, EMOJIS_OBXECTO } from '/home/claude/impro/impro/src/plano/iconosPlano.jsx';
+import { limparEmoji, EMOJIS_OBXECTO } from '../src/plano/iconosPlano.jsx';
 
 ok('hai catálogo de emojis', EMOJIS_OBXECTO.length > 40, EMOJIS_OBXECTO.length);
 // ⚠️ Un emoji pode ocupar varios puntos de código. Cortar por
@@ -625,8 +625,8 @@ ok('⚠️ a parede de fondo é máis estreita có lenzo',
 await act(async () => { rpar.unmount(); });
 
 // ── Modo técnico: metadatos, filtro e lista ───────────────────────
-import { ListaCanles } from '/home/claude/impro/impro/src/plano/ListaCanles.jsx';
-import { listaDeCanles as canlesDe } from '/home/claude/impro/impro/src/plano/tecnico.js';
+import { ListaCanles } from '../src/plano/ListaCanles.jsx';
+import { listaDeCanles as canlesDe } from '../src/plano/tecnico.js';
 
 let PT = planoBaleiro('Rider');
 const micro = (nome, meta) => novoElemento('tecnico', { nome, simbolo: 'micro', subcapa: 'audio', meta });
@@ -722,7 +722,7 @@ await act(async () => { resc.unmount(); });
 import {
   FiguraModular, normalizarFigura, figuraBaleira, shade,
   CABELOS, ARRIBA, ABAIXO, PELES, PELOS,
-} from '/home/claude/impro/impro/src/plano/figura.jsx';
+} from '../src/plano/figura.jsx';
 
 ok('a figura por defecto é válida', normalizarFigura(figuraBaleira()).cabelo === 'curto');
 ok('normalizar null non peta', !!normalizarFigura(null).arriba);
@@ -818,8 +818,8 @@ ok('⚠️ e sen mirada NON se debuxa a proa dese actor', proas(rfi).length < an
 await act(async () => { rfi.unmount(); });
 
 // ── Símbolos propios 32×32 ────────────────────────────────────────
-import { EditorIcona, SimboloPixel } from '/home/claude/impro/impro/src/plano/EditorIcona.jsx';
-import { descodificar, estaBaleira as pxBaleira } from '/home/claude/impro/impro/src/plano/pixeis.js';
+import { EditorIcona, SimboloPixel } from '../src/plano/EditorIcona.jsx';
+import { descodificar, estaBaleira as pxBaleira } from '../src/plano/pixeis.js';
 
 localStorage.clear();
 let gardadoSim = null;

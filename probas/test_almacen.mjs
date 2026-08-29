@@ -1,11 +1,11 @@
 // Probas do almacén local contra unha IndexedDB de verdade
 // (fake-indexeddb implementa a especificación, non é un stub meu).
 // O que importa: que un son gardado siga aí DESPOIS de recargar.
-import '/home/claude/impro/impro/node_modules/fake-indexeddb/auto/index.mjs';
+import 'fake-indexeddb/auto';
 import {
   dispoñible, gardarFicheiro, listarFicheiros, borrarFicheiro,
   actualizarMeta, formatarBytes,
-} from '/home/claude/impro/impro/src/audio/almacen.js';
+} from '../src/audio/almacen.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };
@@ -55,7 +55,7 @@ ok('NON devolve o blob (non fai falta na lista)', lista.every((r) => r.blob === 
 // Simúlase descartando todo o estado do módulo e volvendo importar.
 // Se os ficheiros dependesen de URLs de obxecto ou de memoria, aquí
 // desaparecerían: é exactamente o que pasaba antes.
-const mod = await import('/home/claude/impro/impro/src/audio/almacen.js?recarga=1');
+const mod = await import('../src/audio/almacen.js?recarga=1');
 const trasRecargar = await mod.listarFicheiros();
 ok('⚠️ os tres sons seguen aí tras recargar', trasRecargar.length === 3, trasRecargar.length);
 ok('e seguen sendo reproducibles', trasRecargar.every((r) => r.url));

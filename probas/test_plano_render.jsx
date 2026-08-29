@@ -4,9 +4,9 @@
 
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { ThemeCtx, AuthCtx, LangCtx, TEMAS, completarTema } from '/home/claude/impro/impro/src/core.jsx';
-import { TabPlano } from '/home/claude/impro/impro/src/tabs/TabPlano.jsx';
-import * as almacen from '/home/claude/impro/impro/src/plano/almacen.js';
+import { ThemeCtx, AuthCtx, LangCtx, TEMAS, completarTema } from '../src/core.jsx';
+import { TabPlano } from '../src/tabs/TabPlano.jsx';
+import * as almacen from '../src/plano/almacen.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

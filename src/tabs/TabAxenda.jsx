@@ -86,27 +86,27 @@ export function TabAxenda({ entradas: entradasProp }) {
   const lista=pasados?porTipo:porTipo.filter(e=>!xaPasou(e));
   // O calendario non filtra nunca.
   const listaCal=porTipo;
-  const meses=agruparPorMes(vista==='calendario'?listaCal:lista);
+  const meses=agruparPorMes(vista==='calendario'?listaCal:lista,lang);
   const podeEditar=e=>esAdmin||(user&&e.userId===user.id);
 
   const BALEIRO={titulo:'',tipo:'obradoiro',desc:'',dataInicio:hoxeISO(),dataFin:'',
     hora:'',organizaId:'',lugarId:'',cidade:'',url:'',prezo:'',estado:'publicado'};
 
   const gardar=async()=>{
-    if(!edit.titulo.trim()){setMsg('Fai falta un título.');return;}
-    if(!edit.dataInicio){setMsg('Fai falta a data.');return;}
+    if(!edit.titulo.trim()){setMsg(t(lang,'axenda.faltaTitulo'));return;}
+    if(!edit.dataInicio){setMsg(t(lang,'axenda.faltaData'));return;}
     const r=await gardarEvento(edit,{admin:esAdmin});
     if(r.ok){
       setEdit(null);
-      setMsg(esAdmin?'':'Recibido. O evento aparecerá cando sexa revisado.');
+      setMsg(esAdmin?'':t(lang,'axenda.recibido'));
       setTimeout(()=>setMsg(''),5000);
       cargar();
     }
-    else setMsg(r.erro||'Non se puido gardar.');
+    else setMsg(r.erro||t(lang,'axenda.erroGardar'));
   };
 
   const eliminar=async e=>{
-    if(!confirm(`Borrar «${e.titulo}»?`))return;
+    if(!confirm(t(lang,'axenda.confirmarBorrar',{titulo:e.titulo})))return;
     if(await borrarEvento(e.id))cargar();
   };
 
@@ -116,19 +116,19 @@ export function TabAxenda({ entradas: entradasProp }) {
   return(<div>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'0.5rem',flexWrap:'wrap',marginBottom:'0.7rem'}}>
       <div style={{display:'flex',gap:'0.3rem',flexWrap:'wrap'}}>
-        {[{id:'todos',emoji:'📅',label:'Todo'},...TIPOS_EVENTO].map(t=>(
-          <button key={t.id} onClick={()=>setFiltro(t.id)} style={{
-            background:filtro===t.id?T.accent:T.bg3,color:filtro===t.id?'#000':T.text3,
+        {[{id:'todos',emoji:'📅',etiqueta:'axenda.todo'},...TIPOS_EVENTO].map(tp=>(
+          <button key={tp.id} onClick={()=>setFiltro(tp.id)} style={{
+            background:filtro===tp.id?T.accent:T.bg3,color:filtro===tp.id?'#000':T.text3,
             border:'none',borderRadius:20,padding:'0.28rem 0.7rem',fontSize:'0.74rem',
-            fontWeight:filtro===t.id?700:400,cursor:'pointer',fontFamily:'inherit'}}>
-            {t.emoji} {t.label}</button>))}
+            fontWeight:filtro===tp.id?700:400,cursor:'pointer',fontFamily:'inherit'}}>
+            {tp.emoji} {t(lang,tp.etiqueta)}</button>))}
       </div>
       {logueado&&!edit&&<button onClick={()=>setEdit({...BALEIRO})} style={S.btn(T.accent)}>
-        {esAdmin?'+ Novo evento':'+ Suxerir evento'}</button>}
+        {'+ '+t(lang,esAdmin?'axenda.novoEvento':'axenda.suxerirEvento')}</button>}
     </div>
 
     <div style={{display:'flex',gap:2,background:T.bg3,borderRadius:10,padding:3,marginBottom:'0.7rem',width:'fit-content'}}>
-      {[['calendario','🗓 Calendario'],['lista','Lista']].map(([id,lab])=>(
+      {[['calendario','🗓 '+t(lang,'axenda.calendario')],['lista',t(lang,'axenda.lista')]].map(([id,lab])=>(
         <button key={id} onClick={()=>setVista(id)} style={{...S.btn(vista===id?T.bg2:'transparent',vista===id?T.text:T.text3),borderRadius:8,padding:'0.32rem 0.8rem',fontSize:'0.78rem'}}>{lab}</button>))}
     </div>
 
@@ -142,79 +142,79 @@ export function TabAxenda({ entradas: entradasProp }) {
     </label>
 
     {erro&&<div style={{background:T.danger+'12',borderStyle:'solid',borderWidth:1,borderColor:T.danger+'44',borderRadius:8,padding:'0.8rem',marginBottom:'0.8rem'}}>
-      <p style={{color:T.danger,fontWeight:700,fontSize:'0.82rem',margin:'0 0 0.25rem'}}>Non se puido cargar a axenda</p>
+      <p style={{color:T.danger,fontWeight:700,fontSize:'0.82rem',margin:'0 0 0.25rem'}}>{t(lang,'axenda.erroCargar')}</p>
       <p style={{color:T.text3,fontSize:'0.76rem',margin:0,fontFamily:'monospace'}}>{erro}</p>
-      <p style={{color:T.text3,fontSize:'0.76rem',margin:'0.5rem 0 0'}}>Se pon «does not exist» ou «permission denied», executa <code>supabase_eventos.sql</code>.</p>
+      <p style={{color:T.text3,fontSize:'0.76rem',margin:'0.5rem 0 0'}}>{t(lang,'axenda.erroDetalle')} <code>supabase_eventos.sql</code></p>
     </div>}
 
     {/* Editor */}
     {edit&&<div style={{...S.panel,marginBottom:'1rem',borderStyle:'solid',borderWidth:1,borderColor:T.accent+'44'}}>
-      <p style={S.ptitle(T.accent)}>{edit.id?'Editar evento':(esAdmin?'Novo evento':'Suxerir un evento')}</p>
+      <p style={S.ptitle(T.accent)}>{t(lang,edit.id?'axenda.editarEvento':(esAdmin?'axenda.novoEvento':'axenda.suxerirUnEvento'))}</p>
       {!esAdmin&&<p style={{...S.caption,marginBottom:'0.7rem'}}>
-        A túa suxestión revisarase antes de publicarse. Mentres tanto poderás vela e editala ti.
+        {t(lang,'axenda.revisarase')}
       </p>}
 
       <div style={{display:'grid',gridTemplateColumns:'1fr 130px',gap:'0.4rem',marginBottom:'0.4rem'}}>
-        <input value={edit.titulo} onChange={e=>setEdit(x=>({...x,titulo:e.target.value}))} placeholder="Título *" style={inp}/>
+        <input value={edit.titulo} onChange={e=>setEdit(x=>({...x,titulo:e.target.value}))} placeholder={t(lang,"axenda.titulo")} style={inp}/>
         <select value={edit.tipo} onChange={e=>setEdit(x=>({...x,tipo:e.target.value}))} style={inp}>
-          {TIPOS_EVENTO.map(t=><option key={t.id} value={t.id}>{t.emoji} {t.label}</option>)}
+          {TIPOS_EVENTO.map(tp=><option key={tp.id} value={tp.id}>{tp.emoji} {t(lang,tp.etiqueta)}</option>)}
         </select>
       </div>
 
       <div style={{...fila(120),marginBottom:'0.4rem'}}>
-        <div><p style={{color:T.text4,fontSize:'0.68rem',margin:'0 0 0.15rem'}}>Comeza *</p>
+        <div><p style={{color:T.text4,fontSize:'0.68rem',margin:'0 0 0.15rem'}}>{t(lang,'axenda.comeza')}</p>
           <input type="date" value={edit.dataInicio} onChange={e=>setEdit(x=>({...x,dataInicio:e.target.value}))} style={inp}/></div>
-        <div><p style={{color:T.text4,fontSize:'0.68rem',margin:'0 0 0.15rem'}}>Remata</p>
+        <div><p style={{color:T.text4,fontSize:'0.68rem',margin:'0 0 0.15rem'}}>{t(lang,'axenda.remata')}</p>
           <input type="date" value={edit.dataFin||''} onChange={e=>setEdit(x=>({...x,dataFin:e.target.value}))} style={inp}/></div>
-        <div><p style={{color:T.text4,fontSize:'0.68rem',margin:'0 0 0.15rem'}}>Hora</p>
+        <div><p style={{color:T.text4,fontSize:'0.68rem',margin:'0 0 0.15rem'}}>{t(lang,'axenda.hora')}</p>
           <input value={edit.hora} onChange={e=>setEdit(x=>({...x,hora:e.target.value}))} placeholder="20:30" style={inp}/></div>
       </div>
 
       <textarea value={edit.desc} onChange={e=>setEdit(x=>({...x,desc:e.target.value}))}
-        placeholder="Descrición" style={{...inp,minHeight:52,resize:'vertical',marginBottom:'0.4rem'}}/>
+        placeholder={t(lang,"axenda.descricion")} style={{...inp,minHeight:52,resize:'vertical',marginBottom:'0.4rem'}}/>
 
       {/* Vínculos con Universo: é o que fai que a axenda non sexa unha lista solta */}
       <div style={{...fila(150),marginBottom:'0.4rem'}}>
-        <div><p style={{color:T.text4,fontSize:'0.68rem',margin:'0 0 0.15rem'}}>Organiza</p>
+        <div><p style={{color:T.text4,fontSize:'0.68rem',margin:'0 0 0.15rem'}}>{t(lang,'axenda.organiza')}</p>
           <select value={edit.organizaId||''} onChange={e=>setEdit(x=>({...x,organizaId:e.target.value}))} style={inp}>
-            <option value="">— sen especificar —</option>
+            <option value="">{t(lang,'axenda.senEspecificar')}</option>
             {(entradas||[]).map(u=><option key={u.id} value={u.id}>{u.logo} {u.nome}</option>)}
           </select></div>
-        <div><p style={{color:T.text4,fontSize:'0.68rem',margin:'0 0 0.15rem'}}>Onde</p>
+        <div><p style={{color:T.text4,fontSize:'0.68rem',margin:'0 0 0.15rem'}}>{t(lang,'axenda.onde')}</p>
           <select value={edit.lugarId||''} onChange={e=>setEdit(x=>({...x,lugarId:e.target.value}))} style={inp}>
-            <option value="">— sen especificar —</option>
+            <option value="">{t(lang,'axenda.senEspecificar')}</option>
             {(entradas||[]).map(u=><option key={u.id} value={u.id}>{u.logo} {u.nome}</option>)}
           </select></div>
       </div>
 
       <div style={{...fila(130),marginBottom:'0.4rem'}}>
-        <input value={edit.cidade} onChange={e=>setEdit(x=>({...x,cidade:e.target.value}))} placeholder="Cidade" style={inp}/>
-        <input value={edit.prezo} onChange={e=>setEdit(x=>({...x,prezo:e.target.value}))} placeholder="Prezo: 25 €, de balde…" style={inp}/>
+        <input value={edit.cidade} onChange={e=>setEdit(x=>({...x,cidade:e.target.value}))} placeholder={t(lang,"axenda.cidade")} style={inp}/>
+        <input value={edit.prezo} onChange={e=>setEdit(x=>({...x,prezo:e.target.value}))} placeholder={t(lang,"axenda.prezo")} style={inp}/>
       </div>
-      <input value={edit.url} onChange={e=>setEdit(x=>({...x,url:e.target.value}))} placeholder="Ligazón de inscrición ou info" style={{...inp,marginBottom:'0.4rem'}}/>
+      <input value={edit.url} onChange={e=>setEdit(x=>({...x,url:e.target.value}))} placeholder={t(lang,"axenda.ligazon")} style={{...inp,marginBottom:'0.4rem'}}/>
 
       {esAdmin&&<div style={{display:'flex',gap:'0.25rem',marginBottom:'0.6rem'}}>
-        {[['publicado','Publicado'],['borrador','Borrador'],['cancelado','Cancelado']].map(([id,lab])=>(
+        {[['publicado','axenda.estado.publicado'],['borrador','axenda.estado.borrador'],['cancelado','axenda.estado.cancelado']].map(([id,lab])=>(
           <button key={id} onClick={()=>setEdit(x=>({...x,estado:id}))} style={{
             background:edit.estado===id?T.accent+'22':T.bg3,borderStyle:'solid',borderWidth:1,
             borderColor:edit.estado===id?T.accent:T.border,color:edit.estado===id?T.accent:T.text4,
-            borderRadius:20,padding:'0.2rem 0.55rem',fontSize:'0.7rem',cursor:'pointer',fontFamily:'inherit'}}>{lab}</button>))}
+            borderRadius:20,padding:'0.2rem 0.55rem',fontSize:'0.7rem',cursor:'pointer',fontFamily:'inherit'}}>{t(lang,lab)}</button>))}
       </div>}
 
       {msg&&<p style={{color:T.danger,fontSize:'0.78rem',margin:'0 0 0.5rem'}}>{msg}</p>}
       <div style={{display:'flex',gap:'0.4rem',flexWrap:'wrap'}}>
-        <button onClick={gardar} style={S.btn(T.accent)}>{edit.id?'Gardar cambios':'Crear evento'}</button>
-        <button onClick={()=>{setEdit(null);setMsg('');}} style={S.btn(T.bg3,T.text2)}>Cancelar</button>
+        <button onClick={gardar} style={S.btn(T.accent)}>{t(lang,edit.id?'axenda.gardarCambios':'axenda.crearEvento')}</button>
+        <button onClick={()=>{setEdit(null);setMsg('');}} style={S.btn(T.bg3,T.text2)}>{t(lang,'comun.cancelar')}</button>
       </div>
     </div>}
 
-    {cargando&&<p style={S.caption}>Cargando…</p>}
+    {cargando&&<p style={S.caption}>{t(lang,'axenda.cargando')}</p>}
     {!cargando&&!erro&&lista.length===0&&<div style={{...S.panel,textAlign:'center',padding:'2rem'}}>
       <p style={{fontSize:'1.8rem',margin:'0 0 0.4rem'}}>📅</p>
       <p style={{color:T.text4,fontSize:'0.86rem',margin:0}}>
-        {pasados?'Sen eventos nesta vista.':'Non hai eventos próximos.'}
+        {t(lang,pasados?'axenda.senEventosVista':'axenda.senProximos')}
       </p>
-      {!logueado&&<p style={{...S.caption,marginTop:'0.5rem'}}>Inicia sesión para suxerir eventos.</p>}
+      {!logueado&&<p style={{...S.caption,marginTop:'0.5rem'}}>{t(lang,'axenda.iniciaSesion')}</p>}
     </div>}
 
     {/* Vista de calendario: unha grella mensual. Os eventos de varios días
@@ -262,9 +262,9 @@ export function TabAxenda({ entradas: entradasProp }) {
       {/* Detalle do día escollido */}
       {diaSel&&<div style={{marginTop:'0.8rem'}}>
         <p style={{color:T.text4,fontSize:'0.72rem',fontWeight:700,letterSpacing:'0.06em',
-          textTransform:'uppercase',margin:'0 0 0.4rem'}}>{formatarData(diaSel)}</p>
+          textTransform:'uppercase',margin:'0 0 0.4rem'}}>{formatarData(diaSel,null,lang)}</p>
         {eventosDoDia(vista==='calendario'?listaCal:lista,diaSel).length===0
-          ?<p style={{...S.caption,margin:0}}>Sen eventos este día.</p>
+          ?<p style={{...S.caption,margin:0}}>{t(lang,'axenda.senEventos')}</p>
           :<div style={{display:'flex',flexDirection:'column',gap:'0.35rem'}}>
             {eventosDoDia(vista==='calendario'?listaCal:lista,diaSel).map(e=>{
               const tp=tipoEvento(e.tipo); const org=ficha(e.organizaId), lug=ficha(e.lugarId);
@@ -272,7 +272,7 @@ export function TabAxenda({ entradas: entradasProp }) {
                 borderStyle:'solid',borderWidth:'1px 1px 1px 3px',borderColor:T.border,
                 borderLeftColor:T[tp.cor]||T.accent}}>
                 <div style={{display:'flex',gap:'0.4rem',alignItems:'center',flexWrap:'wrap'}}>
-                  <span style={{...S.tag(T[tp.cor]||T.accent),fontSize:'0.64rem'}}>{tp.emoji} {tp.label}</span>
+                  <span style={{...S.tag(T[tp.cor]||T.accent),fontSize:'0.64rem'}}>{tp.emoji} {t(lang,tp.etiqueta)}</span>
                   {e.hora&&<span style={{color:T.text4,fontSize:'0.72rem',fontFamily:'monospace'}}>{e.hora}</span>}
                 </div>
                 <p style={{color:T.text,fontWeight:700,fontSize:'0.86rem',margin:'0.2rem 0 0'}}>{e.titulo}</p>
@@ -303,17 +303,17 @@ export function TabAxenda({ entradas: entradasProp }) {
             <div style={{display:'flex',gap:'0.6rem',alignItems:'flex-start',flexWrap:'wrap'}}>
               <div style={{minWidth:70}}>
                 <p style={{color:T[tp.cor]||T.accent,fontWeight:800,fontSize:'0.82rem',margin:0,fontFamily:'monospace'}}>
-                  {formatarData(e.dataInicio,e.dataFin)}</p>
+                  {formatarData(e.dataInicio,e.dataFin,lang)}</p>
                 {e.hora&&<p style={{color:T.text4,fontSize:'0.74rem',margin:'0.1rem 0 0',fontFamily:'monospace'}}>{e.hora}</p>}
               </div>
 
               <div style={{flex:1,minWidth:160}}>
                 <div style={{display:'flex',gap:'0.4rem',alignItems:'center',flexWrap:'wrap'}}>
-                  <span style={{...S.tag(T[tp.cor]||T.accent),fontSize:'0.66rem'}}>{tp.emoji} {tp.label}</span>
-                  {e.estado==='cancelado'&&<span style={{...S.tag(T.danger),fontSize:'0.66rem'}}>cancelado</span>}
-                  {e.estado==='borrador'&&<span style={{...S.tag(T.muted),fontSize:'0.66rem'}}>borrador</span>}
-                  {e.estado==='pendente'&&<span style={{...S.tag(T.warn),fontSize:'0.66rem'}}>agarda revisión</span>}
-                  {e.estado==='rexeitado'&&<span style={{...S.tag(T.danger),fontSize:'0.66rem'}}>non aceptado</span>}
+                  <span style={{...S.tag(T[tp.cor]||T.accent),fontSize:'0.66rem'}}>{tp.emoji} {t(lang,tp.etiqueta)}</span>
+                  {e.estado==='cancelado'&&<span style={{...S.tag(T.danger),fontSize:'0.66rem'}}>{t(lang,'axenda.cancelado')}</span>}
+                  {e.estado==='borrador'&&<span style={{...S.tag(T.muted),fontSize:'0.66rem'}}>{t(lang,'axenda.borrador')}</span>}
+                  {e.estado==='pendente'&&<span style={{...S.tag(T.warn),fontSize:'0.66rem'}}>{t(lang,'axenda.agardaRevision')}</span>}
+                  {e.estado==='rexeitado'&&<span style={{...S.tag(T.danger),fontSize:'0.66rem'}}>{t(lang,'axenda.nonAceptado')}</span>}
                 </div>
                 <p style={{color:T.text,fontWeight:700,fontSize:'0.92rem',margin:'0.25rem 0 0'}}>{e.titulo}</p>
                 {e.desc&&<p style={{color:T.text3,fontSize:'0.8rem',margin:'0.2rem 0 0',lineHeight:1.5}}>{e.desc}</p>}
@@ -326,11 +326,11 @@ export function TabAxenda({ entradas: entradasProp }) {
                 </p>
 
                 {e.url&&<a href={e.url.startsWith('http')?e.url:`https://${e.url}`} target="_blank" rel="noopener noreferrer"
-                  style={{color:T.info,fontSize:'0.78rem',display:'inline-block',marginTop:'0.3rem'}}>Máis información ↗</a>}
+                  style={{color:T.info,fontSize:'0.78rem',display:'inline-block',marginTop:'0.3rem'}}>{t(lang,'axenda.maisInfo')}</a>}
               </div>
 
               {podeEditar(e)&&<div style={{display:'flex',gap:'0.2rem',flexShrink:0}}>
-                <button onClick={()=>setEdit({...e,dataFin:e.dataFin||''})} style={{...S.btn(T.bg3,T.text3),fontSize:'0.72rem',padding:'0.25rem 0.5rem'}}>Editar</button>
+                <button onClick={()=>setEdit({...e,dataFin:e.dataFin||''})} style={{...S.btn(T.bg3,T.text3),fontSize:'0.72rem',padding:'0.25rem 0.5rem'}}>{t(lang,'axenda.editar')}</button>
                 <button onClick={()=>eliminar(e)} style={{background:'none',border:'none',color:T.danger,cursor:'pointer',fontSize:'0.85rem',padding:'0.25rem'}}>🗑</button>
               </div>}
             </div>

@@ -3,11 +3,11 @@
 import {
   paletaDesdeTema, PALETAS, cor, conAlfa, textoSobre, TOKENS_COR,
   paletaExportacion, FONTE_PLANO,
-} from '/home/claude/impro/impro/src/plano/paleta.js';
-import * as H from '/home/claude/impro/impro/src/plano/historial.js';
-import * as A from '/home/claude/impro/impro/src/plano/almacen.js';
-import { planoBaleiro, novoElemento, engadirElemento, novoMomento } from '/home/claude/impro/impro/src/plano/modelo.js';
-import { TEMAS, completarTema } from '/home/claude/impro/impro/src/core.jsx';
+} from '../src/plano/paleta.js';
+import * as H from '../src/plano/historial.js';
+import * as A from '../src/plano/almacen.js';
+import { planoBaleiro, novoElemento, engadirElemento, novoMomento } from '../src/plano/modelo.js';
+import { TEMAS, completarTema } from '../src/core.jsx';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

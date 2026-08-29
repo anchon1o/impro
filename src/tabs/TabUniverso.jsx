@@ -5,7 +5,7 @@
 // ============================================================
 
 import { useState, useEffect } from 'react';
-import { useTheme, mkS, useAuth, UID } from '../core.jsx';
+import { useTheme, mkS, useAuth, UID, t, useLang } from '../core.jsx';
 import { UNIVERSO_DATA, UNIVERSO_TIPOS } from '../datos.js';
 import { LIGAZONS, camposDeCategoria, urlLigazon, etiquetaLigazon } from '../universoModelo.js';
 import { UniversoForm } from './UniversoForm.jsx';
@@ -14,13 +14,14 @@ import { cargarUniverso, engadirUniverso, cargarCategorias } from '../universo.j
 
 export function TabUniverso(){
   const {T}=useTheme();const S=mkS(T);
+  const {lang}=useLang()||{};
   const {logueado,pedirLogin,user}=useAuth();
   const [filtro,setFiltro]=useState("todos");
   const [modo,setModo]=useState("lista");   // lista | mapa
   const [search,setSearch]=useState("");
   const [sel,setSel]=useState(null);
   // Categorías desde BD (M07); se aínda non hai táboa, cae á constante do código.
-  const [cats,setCats]=useState(()=>UNIVERSO_TIPOS.filter(t=>t.id!=="todos").map(t=>({id:t.id,nome:t.label,emoji:t.emoji,plantilla:"entidade"})));
+  const [cats,setCats]=useState(()=>UNIVERSO_TIPOS.filter(x=>x.id!=="todos").map(x=>({id:x.id,nome:x.label,emoji:x.emoji,plantilla:"entidade"})));
   useEffect(()=>{cargarCategorias().then(r=>{const c=Array.isArray(r)?r:(r?.cats||[]);if(c.length)setCats(c.filter(x=>x.activa!==false));});},[]);
   const [datos,setDatos]=useState(UNIVERSO_DATA);
   const [cargando,setCargando]=useState(true);
@@ -33,7 +34,7 @@ export function TabUniverso(){
     cargarUniverso(UNIVERSO_DATA).then(d=>{setDatos(d);setCargando(false);});
   },[]);
 
-  const lista=datos.filter(x=>(filtro==="todos"||x.tipo===filtro)&&(!search||x.nome.toLowerCase().includes(search.toLowerCase())||x.desc.toLowerCase().includes(search.toLowerCase())||(x.tags||[]).some(t=>t.toLowerCase().includes(search.toLowerCase()))));
+  const lista=datos.filter(x=>(filtro==="todos"||x.tipo===filtro)&&(!search||x.nome.toLowerCase().includes(search.toLowerCase())||x.desc.toLowerCase().includes(search.toLowerCase())||(x.tags||[]).some(g=>g.toLowerCase().includes(search.toLowerCase()))));
 
   const TIPO_COL={"compañía":T.accent,festival:T.warn,escola:T.info,persoa:T.ok,proxecto:T.danger};
 
@@ -43,7 +44,7 @@ export function TabUniverso(){
 
   const enviarEntrada=async(ficha)=>{
     const nova=await engadirUniverso(ficha,user?.id);
-    if(!nova){setErroEnvio("Non se puido enviar. Se xa enviaches varias propostas hai pouco, agarda un anaco.");return;}
+    if(!nova){setErroEnvio("universo.erroEnviar");return;}
     setErroEnvio("");
     // Non se engade á lista: queda pendente e non debe verse como publicada.
     // A quen ten conta si lla mostra a política RLS ao recargar.
@@ -70,7 +71,7 @@ export function TabUniverso(){
     const valor=c=>c.columna?sel[c.id==="data_inicio"?"dataInicio":c.id==="data_fin"?"dataFin":c.id]:dat[c.id];
 
     return(<div>
-      <button onClick={()=>setSel(null)} style={{...S.btn(T.bg3,T.text2),marginBottom:"1rem"}}>← Universo Impro</button>
+      <button onClick={()=>setSel(null)} style={{...S.btn(T.bg3,T.text2),marginBottom:"1rem"}}>{t(lang,"universo.volver")}</button>
       <div style={{...S.panel,border:`1.5px solid ${cor}33`,borderTop:`4px solid ${cor}`}}>
 
         <div style={{display:"flex",gap:"1rem",alignItems:"flex-start",marginBottom:"1rem",flexWrap:"wrap"}}>
@@ -82,9 +83,9 @@ export function TabUniverso(){
             <div style={{display:"flex",gap:"0.5rem",alignItems:"center",flexWrap:"wrap",marginBottom:"0.3rem"}}>
               <span style={S.tag(cor)}>{cat?`${cat.emoji} ${cat.nome}`:sel.tipo}</span>
               {(sel.pais||sel.cidade)&&<span style={{color:T.text3,fontSize:"0.82rem"}}>{sel.pais} {sel.cidade}</span>}
-              {sel.estado==="pendente"&&<span style={S.tag(T.warn)}>pendente de revisión</span>}
-              {sel.estado==="rexeitada"&&<span style={S.tag(T.danger)}>rexeitada</span>}
-              {sel.activo===false&&<span style={{...S.tag(T.text4),background:T.bg3}}>inactiva</span>}
+              {sel.estado==="pendente"&&<span style={S.tag(T.warn)}>{t(lang,"universo.pendente")}</span>}
+              {sel.estado==="rexeitada"&&<span style={S.tag(T.danger)}>{t(lang,"universo.rexeitada")}</span>}
+              {sel.activo===false&&<span style={{...S.tag(T.text4),background:T.bg3}}>{t(lang,"universo.inactiva")}</span>}
             </div>
             <h2 style={{color:T.text,fontWeight:900,fontSize:"1.3rem",margin:"0 0 0.5rem"}}>{sel.nome}</h2>
             <p style={{color:T.text2,fontSize:"0.88rem",lineHeight:1.6,margin:0}}>{sel.desc}</p>
@@ -92,7 +93,7 @@ export function TabUniverso(){
         </div>
 
         {(sel.dataInicio||sel.dataFin)&&<p style={{color:T.text3,fontSize:"0.8rem",margin:"0 0 0.8rem"}}>
-          🗓 {sel.dataInicio||"?"}{sel.dataFin?` — ${sel.dataFin}`:" — en activo"}
+          🗓 {sel.dataInicio||"?"}{sel.dataFin?` — ${sel.dataFin}`:` — ${t(lang,"universo.enActivo")}`}
         </p>}
 
         {(sel.tags||[]).length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:"0.3rem",marginBottom:"1rem"}}>
@@ -104,7 +105,7 @@ export function TabUniverso(){
           {conValor.map(c=>{
             const v=valor(c);
             return(<div key={c.id}>
-              <p style={{color:T.text4,fontSize:"0.68rem",fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase",margin:"0 0 0.2rem"}}>{c.label}</p>
+              <p style={{color:T.text4,fontSize:"0.68rem",fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase",margin:"0 0 0.2rem"}}>{t(lang,c.etiqueta)}</p>
               {/* ⚠️ Un booleano NON se imprime tal cal. Saía «estado
                   true» na ficha: `String(true)` é «true», que non é
                   unha palabra que lle diga nada a ninguén. Unha marca
@@ -135,33 +136,33 @@ export function TabUniverso(){
 
   return(<div>
     <div style={{...S.panel,marginBottom:"1rem",background:T.accent+"08",border:`1.5px solid ${T.accent}22`}}>
-      <p style={{color:T.text,fontWeight:700,margin:"0 0 0.2rem",fontSize:"0.95rem"}}>🌍 Universo Impro</p>
-      <p style={{color:T.text3,fontSize:"0.82rem",margin:0}}>Compañías, festivais, escolas e persoas reais que fan o impro. Datos verificados manualmente. Coñeces algunha máis? Engádea ti.</p>
+      <p style={{color:T.text,fontWeight:700,margin:"0 0 0.2rem",fontSize:"0.95rem"}}>{t(lang,"universo.titulo")}</p>
+      <p style={{color:T.text3,fontSize:"0.82rem",margin:0}}>{t(lang,"universo.intro")}</p>
     </div>
 
     <div style={{display:"flex",gap:"0.5rem",marginBottom:"0.85rem",flexWrap:"wrap"}}>
-      <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Buscar..." style={{...S.input,flex:1,minWidth:160}}/>
-      <button onClick={abrirForm} style={{...S.btn(T.accent),flexShrink:0}}>{logueado?"+ Engadir entrada":"🔒 Engadir entrada"}</button>
+      <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t(lang,"universo.buscar")} style={{...S.input,flex:1,minWidth:160}}/>
+      <button onClick={abrirForm} style={{...S.btn(T.accent),flexShrink:0}}>{(logueado?"+ ":"🔒 ")+t(lang,"universo.engadir")}</button>
     </div>
 
     {enviado&&!showForm&&<div style={{...S.panel,marginBottom:"1rem",border:`1.5px solid ${T.ok}44`,textAlign:"center",padding:"1.1rem"}}>
       <p style={{fontSize:"1.8rem",margin:"0 0 0.35rem"}}>✓</p>
-      <p style={{color:T.ok,fontWeight:700,margin:0}}>Grazas! Queda pendente de revisión antes de ser visible.</p>
-      <button onClick={()=>setEnviado(false)} style={{...S.btn(T.bg3,T.text2),marginTop:"0.8rem"}}>Pechar</button>
+      <p style={{color:T.ok,fontWeight:700,margin:0}}>{t(lang,"universo.grazas")}</p>
+      <button onClick={()=>setEnviado(false)} style={{...S.btn(T.bg3,T.text2),marginTop:"0.8rem"}}>{t(lang,"comun.pechar")}</button>
     </div>}
 
-    {erroEnvio&&<p style={{color:T.danger,fontSize:"0.83rem",marginBottom:"0.8rem"}}>{erroEnvio}</p>}
+    {erroEnvio&&<p style={{color:T.danger,fontSize:"0.83rem",marginBottom:"0.8rem"}}>{t(lang,erroEnvio)}</p>}
 
     {showForm&&<UniversoForm cats={cats} logueado={logueado} onEnviar={enviarEntrada} onCancelar={()=>{setShowForm(false);setErroEnvio("");}}/>}
 
     <div style={{display:"flex",gap:2,background:T.bg3,borderRadius:10,padding:3,marginBottom:"0.7rem",width:"fit-content"}}>
-      {[["lista","Fichas"],["mapa","🗺 Mapa"]].map(([id,lab])=>(
+      {[["lista",t(lang,"universo.fichas")],["mapa","🗺 "+t(lang,"universo.mapa")]].map(([id,lab])=>(
         <button key={id} onClick={()=>setModo(id)} style={{...S.btn(modo===id?T.bg2:"transparent",modo===id?T.text:T.text3),borderRadius:8,padding:"0.32rem 0.8rem",fontSize:"0.78rem"}}>{lab}</button>))}
     </div>
 
     <div style={{display:"flex",gap:"0.3rem",marginBottom:"1rem",flexWrap:"wrap"}}>
-      {[{id:"todos",emoji:"🌍",nome:"Todo"},...cats].map(t=><button key={t.id} onClick={()=>setFiltro(t.id)} style={{background:filtro===t.id?(TIPO_COL[t.id]||T.accent):T.bg3,color:filtro===t.id?"#000":T.text3,border:"none",borderRadius:20,padding:"0.28rem 0.75rem",fontSize:"0.74rem",fontWeight:filtro===t.id?700:400,cursor:"pointer",fontFamily:"inherit"}}>{t.emoji} {t.nome}</button>)}
-      <span style={{color:T.text4,fontSize:"0.75rem",alignSelf:"center",marginLeft:"auto"}}>{cargando?"cargando...":`${lista.length} entradas`}</span>
+      {[{id:"todos",emoji:"🌍",nome:t(lang,"universo.todo")},...cats].map(c=><button key={c.id} onClick={()=>setFiltro(c.id)} style={{background:filtro===c.id?(TIPO_COL[c.id]||T.accent):T.bg3,color:filtro===c.id?"#000":T.text3,border:"none",borderRadius:20,padding:"0.28rem 0.75rem",fontSize:"0.74rem",fontWeight:filtro===c.id?700:400,cursor:"pointer",fontFamily:"inherit"}}>{c.emoji} {c.nome}</button>)}
+      <span style={{color:T.text4,fontSize:"0.75rem",alignSelf:"center",marginLeft:"auto"}}>{cargando?t(lang,"comun.cargando"):t(lang,"universo.entradas",{n:lista.length})}</span>
     </div>
 
     {modo==="mapa"&&<UniversoMapa entradas={lista} cats={cats} onAbrir={e=>setSel(e)}/>}
@@ -174,7 +175,7 @@ export function TabUniverso(){
             <div style={{display:"flex",gap:"0.4rem",alignItems:"center",marginBottom:"0.2rem",flexWrap:"wrap"}}>
               <span style={S.tag(TIPO_COL[item.tipo]||T.accent)}>{item.tipo}</span>
               <span style={{color:T.text3,fontSize:"0.72rem"}}>{item.pais}</span>
-              {item.verificado===false&&<span style={S.tag(T.warn)}>sen verificar</span>}
+              {item.verificado===false&&<span style={S.tag(T.warn)}>{t(lang,"universo.senVerificar")}</span>}
             </div>
             <p style={{color:T.text,fontWeight:700,margin:"0 0 0.2rem",fontSize:"0.9rem",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.nome}</p>
             <p style={{color:T.text3,fontSize:"0.78rem",margin:0,lineHeight:1.4,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{item.desc}</p>
@@ -184,7 +185,7 @@ export function TabUniverso(){
     </div>}
     {modo==="lista"&&lista.length===0&&!cargando&&<div style={{...S.panel,textAlign:"center",padding:"2.5rem 1rem"}}>
       <p style={{fontSize:"2rem",margin:"0 0 0.5rem"}}>🔍</p>
-      <p style={{color:T.text4}}>Sen resultados para "{search}"</p>
+      <p style={{color:T.text4}}>{t(lang,"universo.senResultados",{q:search})}</p>
     </div>}
   </div>);
 }

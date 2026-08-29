@@ -20,6 +20,17 @@
 // Os campos gárdanse na columna `datos` (jsonb) de `universo`. Só se
 // escriben os que teñan contido, así que a regra «na ficha só se amosan
 // os campos con contido» sae soa do modelo.
+//
+// ⚠️ I02 · AS ETIQUETAS SON CLAVES, NON TEXTO. `etiqueta`, `axuda` e
+// `pista` gardan a clave (`universo.campo.aforo`) e resólvense con
+// `t(lang, …)` ao PINTAR, non aquí. Resolvelas ao declarar conxelaría
+// as etiquetas no idioma que houbese ao cargar o módulo, e cambiar de
+// idioma non faría nada: este ficheiro avalíase unha soa vez.
+//
+// ⚠️ E por iso o campo chámase `etiqueta` e non `label`: se quedase co
+// nome vello, calquera consumidor que non se actualizase seguiría
+// pintando —a clave crúa, en minúscula, no medio da pantalla— sen dar
+// erro. Así non pinta nada e vese que falta.
 // ═══════════════════════════════════════════════════════════════════
 
 // Tipos admitidos. Cada un terá o seu editor e o seu validador.
@@ -29,14 +40,14 @@ export const TIPOS_CAMPO = ["texto","texto_longo","numero","data","url","lista"]
 // Campos comúns a TODAS as fichas. Son columnas reais de `universo`,
 // non van en `datos`.
 export const CAMPOS_COMUNS = [
-  {id:"nome",       tipo:"texto",       label:"Nome",       obrigatorio:true,  columna:true},
-  {id:"tipo",       tipo:"texto",       label:"Categoría",  obrigatorio:true,  columna:true},
-  {id:"descricion", tipo:"texto_longo", label:"Descrición", obrigatorio:true,  columna:true},
-  {id:"pais",       tipo:"texto",       label:"País",       obrigatorio:false, columna:true},
-  {id:"cidade",     tipo:"texto",       label:"Cidade",     obrigatorio:false, columna:true},
-  {id:"logo",       tipo:"texto",       label:"Emoji",      obrigatorio:false, columna:true},
-  {id:"logo_url",   tipo:"url",         label:"Logo (URL)", obrigatorio:false, columna:true},
-  {id:"tags",       tipo:"lista",       label:"Etiquetas",  obrigatorio:false, columna:true},
+  {id:"nome",       tipo:"texto",       etiqueta:"universo.campo.nome",       obrigatorio:true,  columna:true},
+  {id:"tipo",       tipo:"texto",       etiqueta:"universo.campo.tipo",  obrigatorio:true,  columna:true},
+  {id:"descricion", tipo:"texto_longo", etiqueta:"universo.campo.descricion", obrigatorio:true,  columna:true},
+  {id:"pais",       tipo:"texto",       etiqueta:"universo.campo.pais",       obrigatorio:false, columna:true},
+  {id:"cidade",     tipo:"texto",       etiqueta:"universo.campo.cidade",     obrigatorio:false, columna:true},
+  {id:"logo",       tipo:"texto",       etiqueta:"universo.campo.logo",      obrigatorio:false, columna:true},
+  {id:"logo_url",   tipo:"url",         etiqueta:"universo.campo.logoUrl", obrigatorio:false, columna:true},
+  {id:"tags",       tipo:"lista",       etiqueta:"universo.campo.tags",  obrigatorio:false, columna:true},
 ];
 
 // Ligazóns: forma pechada, columna `ligazons` (jsonb).
@@ -44,10 +55,10 @@ export const CAMPOS_COMUNS = [
 // admiten @usuario, que é como a xente os comparte; a ficha convérteos en
 // enlace completo. Quitouse Bluesky: apenas se usa no ámbito do impro.
 export const LIGAZONS = [
-  {id:"web",       label:"Web",       emoji:"🌐", placeholder:"improapp.gal"},
-  {id:"instagram", label:"Instagram", emoji:"📸", placeholder:"@usuario", base:"https://instagram.com/"},
-  {id:"youtube",   label:"YouTube",   emoji:"▶️", placeholder:"@canal",   base:"https://youtube.com/"},
-  {id:"facebook",  label:"Facebook",  emoji:"👤", placeholder:"páxina",   base:"https://facebook.com/"},
+  {id:"web",       etiqueta:"universo.lig.web",       emoji:"🌐", pista:"universo.ligPista.web"},
+  {id:"instagram", etiqueta:"universo.lig.instagram", emoji:"📸", pista:"universo.ligPista.instagram", base:"https://instagram.com/"},
+  {id:"youtube",   etiqueta:"universo.lig.youtube",   emoji:"▶️", pista:"universo.ligPista.youtube",   base:"https://youtube.com/"},
+  {id:"facebook",  etiqueta:"universo.lig.facebook",  emoji:"👤", pista:"universo.ligPista.facebook",   base:"https://facebook.com/"},
   // `outras` é un array libre: [{etiqueta, url}]
 ];
 
@@ -75,53 +86,53 @@ export function etiquetaLigazon(id, valor) {
 // Campos opcionais por plantilla. Van todos en `datos` (jsonb).
 export const PLANTILLAS = {
   entidade:{
-    label:"Entidade",
-    axuda:"Compañías, escolas, colectivos, persoas. Algo que existe de forma continuada.",
+    etiqueta:"universo.plantilla.entidade",
+    axuda:"universo.axuda.entidade",
     campos:[
-      {id:"fundadores",   tipo:"lista",  label:"Fundadores"},
-      {id:"membros",      tipo:"lista",  label:"Membros"},
-      {id:"responsables", tipo:"lista",  label:"Responsables"},
-      {id:"data_inicio",  tipo:"data",   label:"En activo desde", columna:true},
-      {id:"data_fin",     tipo:"data",   label:"Ata",             columna:true},
-      {id:"activo",       tipo:"texto",  label:"Estado",          columna:true},
-      {id:"formacion",    tipo:"texto",  label:"Imparte formación"},
+      {id:"fundadores",   tipo:"lista",  etiqueta:"universo.campo.fundadores"},
+      {id:"membros",      tipo:"lista",  etiqueta:"universo.campo.membros"},
+      {id:"responsables", tipo:"lista",  etiqueta:"universo.campo.responsables"},
+      {id:"data_inicio",  tipo:"data",   etiqueta:"universo.campo.dataInicio", columna:true},
+      {id:"data_fin",     tipo:"data",   etiqueta:"universo.campo.dataFin",             columna:true},
+      {id:"activo",       tipo:"texto",  etiqueta:"universo.campo.activo",          columna:true},
+      {id:"formacion",    tipo:"texto",  etiqueta:"universo.campo.formacion"},
     ],
   },
   proxecto:{
-    label:"Proxecto ou actividade",
-    axuda:"Espectáculos, formatos, iniciativas concretas. Ten autoría e pode estar en xira.",
+    etiqueta:"universo.plantilla.proxecto",
+    axuda:"universo.axuda.proxecto",
     campos:[
-      {id:"autoria",     tipo:"texto",       label:"Autoría"},
-      {id:"direccion",   tipo:"texto",       label:"Dirección"},
-      {id:"elenco",      tipo:"lista",       label:"Elenco"},
-      {id:"produccion",  tipo:"texto",       label:"Produción"},
-      {id:"estrea",      tipo:"texto",       label:"Estrea"},
-      {id:"duracion",    tipo:"numero",      label:"Duración (min)"},
-      {id:"xiras",       tipo:"lista",       label:"Onde se presentou"},
-      {id:"licencia",    tipo:"texto_longo", label:"Condicións de montaxe"},
+      {id:"autoria",     tipo:"texto",       etiqueta:"universo.campo.autoria"},
+      {id:"direccion",   tipo:"texto",       etiqueta:"universo.campo.direccion"},
+      {id:"elenco",      tipo:"lista",       etiqueta:"universo.campo.elenco"},
+      {id:"produccion",  tipo:"texto",       etiqueta:"universo.campo.produccion"},
+      {id:"estrea",      tipo:"texto",       etiqueta:"universo.campo.estrea"},
+      {id:"duracion",    tipo:"numero",      etiqueta:"universo.campo.duracion"},
+      {id:"xiras",       tipo:"lista",       etiqueta:"universo.campo.xiras"},
+      {id:"licencia",    tipo:"texto_longo", etiqueta:"universo.campo.licencia"},
     ],
   },
   evento:{
-    label:"Evento",
-    axuda:"Festivais e encontros con edicións periódicas.",
+    etiqueta:"universo.plantilla.evento",
+    axuda:"universo.axuda.evento",
     campos:[
-      {id:"organiza",     tipo:"texto",  label:"Organiza"},
-      {id:"periodicidade",tipo:"texto",  label:"Periodicidade"},
-      {id:"edicions",     tipo:"numero", label:"Nº de edicións"},
-      {id:"primeira",     tipo:"data",   label:"Primeira edición"},
-      {id:"sede",         tipo:"texto",  label:"Sede habitual"},
-      {id:"participantes",tipo:"lista",  label:"Participantes destacados"},
+      {id:"organiza",     tipo:"texto",  etiqueta:"universo.campo.organiza"},
+      {id:"periodicidade",tipo:"texto",  etiqueta:"universo.campo.periodicidade"},
+      {id:"edicions",     tipo:"numero", etiqueta:"universo.campo.edicions"},
+      {id:"primeira",     tipo:"data",   etiqueta:"universo.campo.primeira"},
+      {id:"sede",         tipo:"texto",  etiqueta:"universo.campo.sede"},
+      {id:"participantes",tipo:"lista",  etiqueta:"universo.campo.participantes"},
     ],
   },
   lugar:{
-    label:"Lugar",
-    axuda:"Salas, sedes e espazos con actividade estable.",
+    etiqueta:"universo.plantilla.lugar",
+    axuda:"universo.axuda.lugar",
     campos:[
-      {id:"enderezo", tipo:"texto",  label:"Enderezo"},
-      {id:"aforo",    tipo:"numero", label:"Aforo"},
-      {id:"xestiona", tipo:"texto",  label:"Xestionado por"},
-      {id:"apertura", tipo:"data",   label:"En funcionamento desde"},
-      {id:"servizos", tipo:"lista",  label:"Servizos"},
+      {id:"enderezo", tipo:"texto",  etiqueta:"universo.campo.enderezo"},
+      {id:"aforo",    tipo:"numero", etiqueta:"universo.campo.aforo"},
+      {id:"xestiona", tipo:"texto",  etiqueta:"universo.campo.xestiona"},
+      {id:"apertura", tipo:"data",   etiqueta:"universo.campo.apertura"},
+      {id:"servizos", tipo:"lista",  etiqueta:"universo.campo.servizos"},
     ],
   },
 };
@@ -156,6 +167,12 @@ export function valorCampo(ficha, id) {
   return ficha?.datos?.[id];
 }
 
+// ⚠️ OS ERROS DEVOLVEN CLAVES, NON FRASES. Este módulo é puro e non
+// sabe en que idioma está a interface; se armase a frase aquí, quedaría
+// conxelada no idioma que houbese ao cargar o módulo e cambiar de
+// idioma non faría nada. Devolve `clave` (a frase) e `campoClave` (o
+// nome do campo), e quen pinta resolve as dúas:
+//   t(lang, e.clave, {campo: t(lang, e.campoClave)})
 export function validarFicha(ficha, categoria){
   const erros=[];
   const {comuns,opcionais}=camposDeCategoria(categoria);
@@ -163,19 +180,19 @@ export function validarFicha(ficha, categoria){
 
   for(const c of comuns){
     if(c.obrigatorio && !String(val(c.id)??"").trim())
-      erros.push({campo:c.id, msg:`${c.label} é obrigatorio`});
+      erros.push({campo:c.id, clave:"universo.val.obrigatorio", campoClave:c.etiqueta});
   }
   for(const c of [...comuns,...opcionais]){
     const v=val(c.id);
     if(v===undefined||v===null||v==="") continue;
     if(c.tipo==="numero" && isNaN(Number(v)))
-      erros.push({campo:c.id, msg:`${c.label} debe ser un número`});
+      erros.push({campo:c.id, clave:"universo.val.numero", campoClave:c.etiqueta});
     if(c.tipo==="data" && isNaN(Date.parse(v)))
-      erros.push({campo:c.id, msg:`${c.label} debe ser unha data válida`});
+      erros.push({campo:c.id, clave:"universo.val.data", campoClave:c.etiqueta});
     if(c.tipo==="url" && !/^https?:\/\/.+\..+/.test(String(v)))
-      erros.push({campo:c.id, msg:`${c.label} debe ser unha URL completa (https://…)`});
+      erros.push({campo:c.id, clave:"universo.val.url", campoClave:c.etiqueta});
     if(c.tipo==="lista" && !Array.isArray(v))
-      erros.push({campo:c.id, msg:`${c.label} debe ser unha lista`});
+      erros.push({campo:c.id, clave:"universo.val.lista", campoClave:c.etiqueta});
   }
   for(const [k,v] of Object.entries(ficha?.ligazons||{})){
     if(k==="outras"||!v) continue;
@@ -183,7 +200,7 @@ export function validarFicha(ficha, categoria){
     // Acéptase @usuario, dominio solto ou URL completa. Só se rexeita o que
     // non pode chegar a ser un enderezo.
     const ok = t.startsWith("@") || /^https?:\/\/.+\..+/.test(t) || /^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(t) || /^[\w.-]+$/.test(t);
-    if(!ok) erros.push({campo:`ligazons.${k}`, msg:`A ligazón de ${k} non parece válida`});
+    if(!ok) erros.push({campo:`ligazons.${k}`, clave:"universo.val.ligazon", campoClave:`universo.lig.${k}`});
   }
   return erros;
 }

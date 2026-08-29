@@ -1,8 +1,8 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Explorar } from '/home/claude/impro/impro/src/sonido/Explorar.jsx';
-import { explorar, duplicarRecurso, gardarNaBiblioteca, denunciar } from '/home/claude/impro/impro/src/sonido/recursos.js';
-import { ThemeCtx, AuthCtx, TEMAS, completarTema } from '/home/claude/impro/impro/src/core.jsx';
+import { Explorar } from '../src/sonido/Explorar.jsx';
+import { explorar, duplicarRecurso, gardarNaBiblioteca, denunciar } from '../src/sonido/recursos.js';
+import { ThemeCtx, AuthCtx, TEMAS, completarTema } from '../src/core.jsx';
 import { escenario } from './supabase_stub_son.js';
 
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};

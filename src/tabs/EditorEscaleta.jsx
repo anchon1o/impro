@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useTheme, mkS, useAuth, useDinamicas, colorTipo, TYPE } from '../core.jsx';
+import { useTheme, mkS, useAuth, useDinamicas, colorTipo, TYPE, useViewport} from '../core.jsx';
 import { cargarTiposDinamica, aoCambiarTipos, getGrupos } from '../db.js';
 import { filtrarEOrdenar } from '../dinamicasBusca.js';
 import {
@@ -27,6 +27,10 @@ import { tramos, duracionLexible } from '../lineaTempo.js';
 
 export function EditorEscaleta({ grupoActivo }) {
   const { T } = useTheme();
+  // ⚠️ Aquí arriba e non abaixo: hai un `return` anticipado no medio do
+  // compoñente, e un hook chamado despois del só se executa ás veces.
+  // React esixe que a orde sexa sempre a mesma.
+  const v = useViewport();
   const S = mkS(T);
   const { perfil } = useAuth();
   const userId = perfil ? perfil.id : null;
@@ -248,6 +252,18 @@ export function EditorEscaleta({ grupoActivo }) {
         </p>
       </div>
 
+      {/* ⚠️ O ESQUEMA vai á DEREITA e só en pantalla ancha, e é
+          deliberadamente distinto da lista de bloques: non repite os
+          controis, só os nomes e os minutos. Repetir a mesma cousa dúas
+          veces na mesma pantalla é o que fai que ningunha das dúas se
+          lea. O que aporta é que **non se move**: editando o bloque
+          sete segues vendo a forma enteira sen subir.
+
+          En estreito non aparece: alí a liña de tempo da cabeceira xa
+          dá esa información, e un panel máis sería quitarlle sitio ao
+          que se está editando. */}
+      <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'flex-start' }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
       {/* ── Bloques ── */}
       {actual.bloques.map((b, bi) => {
         const cor = colorTipo(T, b.tipoId) || T.accent;
@@ -361,6 +377,42 @@ export function EditorEscaleta({ grupoActivo }) {
         style={{ ...S.btn(T.bg3, T.text), width: '100%' }}>
         + Engadir bloque
       </button>
+      </div>
+
+      {(v.esTabletH || v.esEscritorio) && actual.bloques.length > 1 && (
+        <aside style={{
+          ...S.panel, width: 210, flexShrink: 0, position: 'sticky', top: 12,
+          padding: '0.6rem 0.7rem', maxHeight: '70vh', overflowY: 'auto',
+        }}
+        >
+          <p style={{ ...TYPE.caption, color: T.text4, margin: '0 0 0.5rem' }}>
+            {r.bloques} bloques · {duracionLexible(r.minutos)}
+          </p>
+          {actual.bloques.map((b, bi) => (
+            <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.3rem' }}>
+              <span style={{
+                width: 4, alignSelf: 'stretch', minHeight: 16, borderRadius: 2,
+                background: colorTipo(T, b.tipoId) || T.accent, flexShrink: 0,
+              }}
+              />
+              <span style={{
+                color: T.text2, fontSize: '0.76rem', flex: 1, minWidth: 0,
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              }}
+              >
+                {b.nome || (tipos.find((t) => t.id === b.tipoId) || {}).nome || `Bloque ${bi + 1}`}
+              </span>
+              {/* ⚠️ Un bloque sen minutos dise cun guión, non cun 0: «0
+                  min» lese como «dura cero», e o que pasa é que aínda
+                  non se decidiu. */}
+              <span style={{ ...TYPE.numeric, fontSize: '0.7rem', color: T.text4, flexShrink: 0 }}>
+                {minutosBloque(b) > 0 ? `${minutosBloque(b)}′` : '—'}
+              </span>
+            </div>
+          ))}
+        </aside>
+      )}
+      </div>
     </div>
   );
 }

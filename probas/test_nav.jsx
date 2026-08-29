@@ -2,9 +2,9 @@
 // pestanas, chega ao compoñente, e non rompeu nada do que xa había.
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Inicio, AREAS, DESCS } from '/home/claude/impro/impro/src/Inicio.jsx';
-import { ThemeCtx, AuthCtx, LangCtx, TEMAS, completarTema, UI_STRINGS, t as trad } from '/home/claude/impro/impro/src/core.jsx';
-import { TABS } from '/home/claude/impro/impro/src/ImproApp.jsx';
+import { Inicio, AREAS, DESCS } from '../src/Inicio.jsx';
+import { ThemeCtx, AuthCtx, LangCtx, TEMAS, completarTema, UI_STRINGS, t as trad } from '../src/core.jsx';
+import { TABS } from '../src/ImproApp.jsx';
 
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 const T = completarTema(TEMAS[0].escuro,'escuro');
@@ -184,8 +184,8 @@ window.innerWidth=1280; window.innerHeight=900;
 // unha orde hoxe, engádese unha área dentro de tres meses, e esa área
 // non está na lista. Se se filtrase, desaparecería da botonera e
 // ninguén o relacionaría cunha orde gardada hai meses.
-import { aplicarOrde } from '/home/claude/impro/impro/src/axustesGlobais.js';
-import { AdminAreas } from '/home/claude/impro/impro/src/tabs/AdminAreas.jsx';
+import { aplicarOrde } from '../src/axustesGlobais.js';
+import { AdminAreas } from '../src/tabs/AdminAreas.jsx';
 
 localStorage.clear();
 const ordeVella = AREAS.slice(0, 3).map(a=>a.id).reverse();   // só 3 das 11

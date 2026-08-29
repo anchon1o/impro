@@ -1,4 +1,4 @@
-import * as E from '/home/claude/impro/impro/src/sonido/escenas.js';
+import * as E from '../src/sonido/escenas.js';
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 
 const R=[

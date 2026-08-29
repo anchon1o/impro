@@ -1,7 +1,7 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { TabGenerar } from '/home/claude/impro/impro/src/tabs/TabGenerar.jsx';
-import { ThemeCtx, AuthCtx, LangCtx, EstimulosProvider, TEMAS, completarTema } from '/home/claude/impro/impro/src/core.jsx';
+import { TabGenerar } from '../src/tabs/TabGenerar.jsx';
+import { ThemeCtx, AuthCtx, LangCtx, EstimulosProvider, TEMAS, completarTema } from '../src/core.jsx';
 import { escenario } from './supabase_stub_son.js';
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 const T=completarTema(TEMAS[0].escuro,'escuro');
@@ -122,7 +122,7 @@ await act(async()=>{ rr.unmount(); });
 // ⚠️ Non se pide na rede ao premer: sácase dunha reserva local. Un
 // xerador que depende da rede é un que che deixa tirado diante do
 // público, que é o único momento no que se usa.
-import * as wiki from '/home/claude/impro/impro/src/wiki.js';
+import * as wiki from '../src/wiki.js';
 
 localStorage.clear();
 window.innerWidth=1024; window.innerHeight=768;

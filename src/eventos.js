@@ -4,21 +4,28 @@
 
 import { supabase } from './supabase.js';
 
+// ⚠️ I02 · `etiqueta` garda a CLAVE, non o texto, e resólvese con
+// `t(lang, …)` ao pintar. Resolvela aquí conxelaría os nomes dos tipos
+// no idioma que houbese ao cargar o módulo: este ficheiro avalíase unha
+// soa vez e cambiar de idioma non faría nada.
+// E chámase `etiqueta` e non `label` a propósito: se conservase o nome
+// vello, un consumidor sen actualizar seguiría pintando —a clave crúa,
+// sen dar erro—. Así non pinta nada e vese que falta.
 export const ESTADOS_EVENTO = [
-  {id:'pendente',  label:'Pendente',  cor:'warn'},
-  {id:'publicado', label:'Publicado', cor:'ok'},
-  {id:'borrador',  label:'Borrador',  cor:'muted'},
-  {id:'rexeitado', label:'Rexeitado', cor:'danger'},
-  {id:'cancelado', label:'Cancelado', cor:'danger'},
+  {id:'pendente',  etiqueta:'axenda.estado.pendente',  cor:'warn'},
+  {id:'publicado', etiqueta:'axenda.estado.publicado', cor:'ok'},
+  {id:'borrador',  etiqueta:'axenda.estado.borrador',  cor:'muted'},
+  {id:'rexeitado', etiqueta:'axenda.estado.rexeitado', cor:'danger'},
+  {id:'cancelado', etiqueta:'axenda.estado.cancelado', cor:'danger'},
 ];
 
 export const TIPOS_EVENTO = [
-  {id:'obradoiro', label:'Obradoiro', emoji:'🎓', cor:'info'},
-  {id:'curso',     label:'Curso',     emoji:'📚', cor:'accent'},
-  {id:'show',      label:'Show',      emoji:'🎭', cor:'ok'},
-  {id:'festival',  label:'Festival',  emoji:'🎪', cor:'warn'},
-  {id:'xornada',   label:'Xornada',   emoji:'📅', cor:'alt'},
-  {id:'outro',     label:'Outro',     emoji:'📌', cor:'muted'},
+  {id:'obradoiro', etiqueta:'axenda.tipo.obradoiro', emoji:'🎓', cor:'info'},
+  {id:'curso',     etiqueta:'axenda.tipo.curso',     emoji:'📚', cor:'accent'},
+  {id:'show',      etiqueta:'axenda.tipo.show',      emoji:'🎭', cor:'ok'},
+  {id:'festival',  etiqueta:'axenda.tipo.festival',  emoji:'🎪', cor:'warn'},
+  {id:'xornada',   etiqueta:'axenda.tipo.xornada',   emoji:'📅', cor:'alt'},
+  {id:'outro',     etiqueta:'axenda.tipo.outro',     emoji:'📌', cor:'muted'},
 ];
 
 export const tipoEvento = id => TIPOS_EVENTO.find(t => t.id === id) || TIPOS_EVENTO[5];
@@ -122,9 +129,11 @@ export async function borrarEvento(id) {
 // ── Utilidades de data ──────────────────────────────────────────────
 export const hoxeISO = () => new Date().toISOString().slice(0, 10);
 
-export function formatarData(iso, fin) {
+// ⚠️ Leva `lang` porque as abreviaturas dos meses estaban en galego a
+// fío: unha data nunha interface en italiano saía «12 xuñ 2026».
+export function formatarData(iso, fin, lang) {
   if (!iso) return '';
-  const M = ['xan','feb','mar','abr','mai','xuñ','xul','ago','set','out','nov','dec'];
+  const M = mesesCurtos(lang);
   const d = new Date(iso + 'T12:00:00');
   const txt = `${d.getDate()} ${M[d.getMonth()]}`;
   if (!fin || fin === iso) return `${txt} ${d.getFullYear()}`;
@@ -135,9 +144,8 @@ export function formatarData(iso, fin) {
 }
 
 // Agrupa por mes, mantendo a orde cronolóxica.
-export function agruparPorMes(eventos) {
-  const M = ['Xaneiro','Febreiro','Marzo','Abril','Maio','Xuño','Xullo',
-             'Agosto','Setembro','Outubro','Novembro','Decembro'];
+export function agruparPorMes(eventos, lang) {
+  const M = meses(lang);
   const mapa = new Map();
   for (const e of eventos) {
     const d = new Date(e.dataInicio + 'T12:00:00');
@@ -194,10 +202,17 @@ export const MESES = ['Xaneiro','Febreiro','Marzo','Abril','Maio','Xuño','Xullo
 // mércores e xoves. Nin en galego se distinguían.
 // Dúas letras, que é o mínimo para que non haxa ambigüidade en ningún
 // dos tres idiomas.
+// ⚠️ En portugués os días laborables non teñen nome propio: son
+// «segunda-feira», «terça-feira»… A abreviatura que usan os calendarios
+// é o ordinal, e é a que se pon aquí. Traducir «Lu Ma Mé» a portugués
+// palabra por palabra daría «Se Te Qa Qi», que non escribe ninguén.
 export const DIAS_SEMANA_LANG = {
   gl: ['Lu', 'Ma', 'Mé', 'Xo', 'Ve', 'Sá', 'Do'],
   es: ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'],
   en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+  pt: ['2ª', '3ª', '4ª', '5ª', '6ª', 'Sá', 'Do'],
+  it: ['Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa', 'Do'],
+  ca: ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'],
 };
 
 export const MESES_LANG = {
@@ -207,10 +222,27 @@ export const MESES_LANG = {
        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
   en: ['January', 'February', 'March', 'April', 'May', 'June',
        'July', 'August', 'September', 'October', 'November', 'December'],
+  pt: ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+       'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'],
+  it: ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+       'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'],
+  ca: ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny',
+       'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'],
+};
+
+// Abreviaturas para as fichas de evento, onde a data vai en pouco sitio.
+export const MESES_CURTOS_LANG = {
+  gl: ['xan','feb','mar','abr','mai','xuñ','xul','ago','set','out','nov','dec'],
+  es: ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],
+  en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+  pt: ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],
+  it: ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],
+  ca: ['gen','feb','març','abr','maig','juny','jul','ago','set','oct','nov','des'],
 };
 
 export const diasSemana = (lang) => DIAS_SEMANA_LANG[lang] || DIAS_SEMANA_LANG.gl;
 export const meses = (lang) => MESES_LANG[lang] || MESES_LANG.gl;
+export const mesesCurtos = (lang) => MESES_CURTOS_LANG[lang] || MESES_CURTOS_LANG.gl;
 
 // Compatibilidade: quen aínda importe as constantes vellas segue tendo
 // galego, en vez de romper.

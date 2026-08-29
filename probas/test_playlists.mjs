@@ -1,5 +1,5 @@
-import * as E from '/home/claude/impro/impro/src/audio/externo.js';
-import * as P from '/home/claude/impro/impro/src/sonido/playlists.js';
+import * as E from '../src/audio/externo.js';
+import * as P from '../src/sonido/playlists.js';
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 
 // ── Recoñecer de onde vén cada pista ─────────────────────────────

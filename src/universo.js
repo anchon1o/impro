@@ -285,16 +285,20 @@ export async function gardarLoteUniverso(filas) {
 // Nominatim é o buscador de OpenStreetMap: gratuíto e sen clave. A cambio
 // pide non abusar (un pedimento por segundo) e identificarse. Por iso só se
 // chama cando o usuario preme o botón, nunca mentres escribe.
+//
+// ⚠️ I02 · `erro` devolve unha CLAVE, non unha frase. Este módulo non
+// sabe en que idioma está a interface, e a frase feita aquí sairía
+// sempre en galego. Quen pinta resólvea con `t(lang, r.erro)`.
 export async function buscarCoordenadas(consulta) {
   const q = String(consulta || '').trim();
-  if (q.length < 3) return { erro: 'Escribe polo menos tres letras.' };
+  if (q.length < 3) return { erro: 'universo.buscaCurta' };
   try {
     const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&q='
       + encodeURIComponent(q);
     const r = await fetch(url, { headers: { 'Accept-Language': 'gl,es,en' } });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const data = await r.json();
-    if (!data.length) return { resultados: [], erro: 'Sen resultados. Proba a engadir a cidade.' };
+    if (!data.length) return { resultados: [], erro: 'universo.buscaSenResultados' };
     return {
       resultados: data.map(x => ({
         nome: x.display_name,
@@ -305,6 +309,6 @@ export async function buscarCoordenadas(consulta) {
     };
   } catch (e) {
     console.warn('[universo] xeocodificación:', e?.message);
-    return { resultados: [], erro: 'Non se puido buscar. Comproba a conexión.' };
+    return { resultados: [], erro: 'universo.buscaErro' };
   }
 }

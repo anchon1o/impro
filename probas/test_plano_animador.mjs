@@ -6,11 +6,11 @@
 
 import {
   preparar, estadoEn, momentoEn, pasoEn, pegadaDiscreta, aplicarAosNodos, crearReprodutor,
-} from '/home/claude/impro/impro/src/plano/animador.js';
+} from '../src/plano/animador.js';
 import {
   planoBaleiro, novoElemento, engadirElemento, establecerColocacion,
   novoMomento, engadirRecorrido,
-} from '/home/claude/impro/impro/src/plano/modelo.js';
+} from '../src/plano/modelo.js';
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

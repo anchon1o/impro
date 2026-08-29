@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useTheme, mkS } from '../core.jsx';
+import { useTheme, mkS, t as trad, useLang } from '../core.jsx';
 import { PLANTILLAS } from '../universoModelo.js';
 import { cargarCategorias, gardarCategoria, borrarCategoria } from '../universo.js';
 
@@ -17,6 +17,8 @@ const aSlug=t=>String(t||"").toLowerCase().trim()
 
 export function AdminCategorias(){
   const {T}=useTheme();const S=mkS(T);
+  // As etiquetas das plantillas son claves (ver universoModelo.js).
+  const {lang}=useLang()||{};
   const [cats,setCats]=useState([]);
   const [form,setForm]=useState(null);
   const [editandoId,setEditandoId]=useState(null);
@@ -85,15 +87,15 @@ export function AdminCategorias(){
 
       <p style={{color:T.text4,fontSize:"0.72rem",margin:"0.6rem 0 0.3rem"}}>Plantilla — determina que campos opcionais ten a ficha</p>
       <select value={form.plantilla} onChange={e=>setForm(f=>({...f,plantilla:e.target.value,camposActivos:null}))} style={{...S.input,marginBottom:"0.3rem"}}>
-        {Object.entries(PLANTILLAS).map(([k,p])=><option key={k} value={k}>{p.label}</option>)}
+        {Object.entries(PLANTILLAS).map(([k,p])=><option key={k} value={k}>{trad(lang,p.etiqueta)}</option>)}
       </select>
-      <p style={{color:T.text4,fontSize:"0.74rem",margin:"0 0 0.7rem",lineHeight:1.4}}>{plant.axuda}</p>
+      <p style={{color:T.text4,fontSize:"0.74rem",margin:"0 0 0.7rem",lineHeight:1.4}}>{trad(lang,plant.axuda)}</p>
 
       <p style={{color:T.text4,fontSize:"0.72rem",margin:"0 0 0.35rem"}}>Campos activos ({Array.isArray(activos)?activos.length:plant.campos.length} de {plant.campos.length})</p>
       <div style={{display:"flex",flexWrap:"wrap",gap:"0.3rem",marginBottom:"0.7rem"}}>
         {plant.campos.map(c=>{
           const on=!Array.isArray(activos)||activos.includes(c.id);
-          return <button key={c.id} onClick={()=>alternarCampo(c.id)} style={{background:on?T.accent+"22":T.bg3,border:`1px solid ${on?T.accent:T.border}`,color:on?T.accent:T.text4,borderRadius:20,padding:"0.3rem 0.6rem",fontSize:"0.74rem",cursor:"pointer",fontFamily:"inherit"}}>{on?"✓ ":""}{c.label}</button>;
+          return <button key={c.id} onClick={()=>alternarCampo(c.id)} style={{background:on?T.accent+"22":T.bg3,border:`1px solid ${on?T.accent:T.border}`,color:on?T.accent:T.text4,borderRadius:20,padding:"0.3rem 0.6rem",fontSize:"0.74rem",cursor:"pointer",fontFamily:"inherit"}}>{on?"✓ ":""}{trad(lang,c.etiqueta)}</button>;
         })}
       </div>
 
@@ -125,7 +127,7 @@ export function AdminCategorias(){
           <div style={{flex:1,minWidth:0}}>
             <p style={{color:T.text,fontWeight:700,fontSize:"0.9rem",margin:0}}>{c.nome} {c.activa===false&&<span style={{color:T.text4,fontWeight:400,fontSize:"0.74rem"}}>· inactiva</span>}</p>
             <p style={{color:T.text4,fontSize:"0.72rem",margin:"0.1rem 0 0",fontFamily:"monospace"}}>
-              {c.id} · {PLANTILLAS[c.plantilla]?.label||c.plantilla} · orde {c.orde}
+              {c.id} · {PLANTILLAS[c.plantilla]?trad(lang,PLANTILLAS[c.plantilla].etiqueta):c.plantilla} · orde {c.orde}
               {Array.isArray(c.campos_activos)&&` · ${c.campos_activos.length} campos`}
             </p>
           </div>
