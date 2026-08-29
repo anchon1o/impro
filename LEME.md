@@ -1,151 +1,166 @@
-# ImproApp · probas portables + Universo e Axenda traducidos
+# ImproApp · recuperación de contrasinal, cores do tema, Universo e Axenda
 
-Entrega completa. **Fusionar, nunca substituír.** Sen SQL novo.
-
-⚠️ **Esta entrega substitúe as dúas anteriores.** É acumulativa: leva
-dentro o arranxo das rutas e Universo. Se aínda non fixeches ningún
-Push, arrastra só este zip e esquece os outros.
+Entrega completa e **acumulativa**: substitúe todas as anteriores.
+**Fusionar, nunca substituír.** Sen SQL novo.
 
 ---
 
 ## Que facer
 
 1. Arrastra o contido sobre o repo e **FUSIONA**.
-2. Antes do commit: que **`src/supabase.js` non estea en vermello** e que
-   **`.github/`** siga na raíz.
+2. Antes do commit: **`src/supabase.js` non en vermello** e **`.github/`**
+   na raíz.
 3. Commit → Push.
-4. Mira a pestana _Actions_. Esa marca verde é a comprobación de que o
-   arranxo das rutas funcionou de verdade.
+4. Pestana _Actions_: a marca verde confirma o arranxo das rutas.
+
+⚠️ **Hai un ficheiro NOVO**: `src/auth/NovoContrasinal.jsx`. Se
+arrastras a carpeta `src/` enteira entra só.
 
 **Non hai migracións novas** e non hai nada que borrar.
 
----
-
-## 1 · As rutas das probas
-
-Os 36 ficheiros de `probas/` importaban por ruta absoluta ao cartafol
-dun contedor (96 veces). Fóra desa máquina petaban con
-`ERR_MODULE_NOT_FOUND` antes de correr un só caso, e nada máis podía
-avisar: `eslint` só mira `src/**` e o `build` non toca `probas/`.
-
-Agora van relativas, coas rutas de disco derivadas de `import.meta.url`.
-Invariante **10** para que non volva, comprobado sabotando
-`test_wiki.mjs`.
+⚠️ **E unha cousa que si tes que facer no panel de Supabase**, senón o
+correo de recuperación segue sen chegar onde debe: Authentication →
+URL Configuration → **Redirect URLs** ten que incluír
+`https://improapp.vercel.app`. `resetPasswordForEmail()` manda a
+ligazón con `redirectTo: window.location.origin`, e se ese enderezo non
+está dado de alta, Supabase mándate ao Site URL e parece que o correo
+non funciona.
 
 ---
 
-## 2 · I02 · Universo
+## 1 · A recuperación de contrasinal *(o novo desta entrega)*
 
-Área enteira: `TabUniverso`, `UniversoForm`, `UniversoMapa` e
-`SelectorUbicacion`, **116 claves × 6 idiomas**.
+**Non era un erro: era unha metade que faltaba.**
 
-O difícil non era o JSX, eran os arrays de datos. `universoModelo.js`
-gardaba as etiquetas dos campos como texto e `validarFicha()` devolvía
-frases feitas desde un módulo puro que non sabe o idioma. Agora as dúas
-cousas gardan **claves** e resólvense ao pintar, e o campo pasa a
-chamarse `etiqueta` para que un consumidor sen actualizar non pinte
-nada en vez de pintar a clave crúa.
+O fluxo de Supabase ten dous pasos. `resetPasswordForEmail()` só MANDA
+a ligazón; quen cambia o contrasinal é `updateUser()`, e **no proxecto
+non se chamaba nin unha soa vez**. Ao premer a ligazón do correo,
+Supabase crea unha sesión válida e emite `PASSWORD_RECOVERY`;
+`onAuthChange` recibía `(_event, session)` e **tiraba o evento**, así
+que a app collía a sesión, dábase por satisfeita e non pedía nada.
 
-Probas novas: `test_universo.jsx`, 23 casos.
+Entrabas. E o contrasinal seguía a ser o vello. Para sempre.
 
----
+⚠️ Por iso era tan difícil de ver: **parecía funcionar**. Non petaba,
+non daba erro, e mesmo che daba acceso.
 
-## 3 · I02 · Axenda *(o novo desta entrega)*
+### O que se engade
 
-`TabAxenda` enteira, **35 claves novas × 6 idiomas**. Axenda pasa de 17
-cadeas a 52; o total de `textos.js`, de 424 a **459**.
+- **`auth.js`** pasa o tipo de evento a quen escoita, e gaña
+  `actualizarContrasinal()` —a chamada a `updateUser()` que faltaba—.
+- **`auth/NovoContrasinal.jsx`**, novo. O mesmo panel para os dous
+  casos, porque son a mesma chamada: de **modal** cando chegas pola
+  ligazón, e **embebido** en Axustes cando xa estás dentro.
+- **`ImproApp.jsx`** escoita `PASSWORD_RECOVERY` e abre o modal.
+- **Axustes → Conta**: cambiar o contrasinal estando dentro, sen pasar
+  polo correo. Ata agora a única forma de mudalo era o correo… que era
+  xusto o que estaba roto.
 
-Tres cousas que non se ven desde fóra e que eran o traballo real:
+⚠️ **De modal non hai botón de Cancelar.** Se se puidese pechar,
+quedarías dentro co contrasinal vello e a recuperación seguiría sen
+servir de nada, que é o estado do que vimos.
 
-### As 17 claves que xa existían e ninguén usaba
+⚠️ **Dous campos, non un.** Nunha recuperación non hai contrasinal
+vello que che avise do erro: se te trabucas escribindo, quedas fóra
+outra vez e coa ligazón do correo xa gastada.
 
-`axenda.comeza`, `axenda.onde`, `axenda.editar`, `axenda.maisInfo`…
-estaban escritas en `textos.js` nos seis idiomas desde unha sesión
-anterior, e **o compoñente non chamaba a ningunha**: o texto seguía a
-fío no JSX. ⚠️ Non fallaba nada, e o medidor de I02 contábaas como
-feitas. Unha clave sen usar non aparece como pendente en ningures.
+### E a ligazón caducada, que non emite evento ningún
 
-### As táboas de datas estaban en tres idiomas
+Cando a ligazón do correo xa caducou ou se usou, **Supabase non chama a
+ninguén**: só deixa `#error=otp_expired…` na URL. Sen lelo, premer unha
+ligazón vella non fai absolutamente nada visible, que é a outra metade
+de «paréceme que non funciona».
 
-`DIAS_SEMANA_LANG` e `MESES_LANG` tiñan `gl`, `es` e `en`. A interface
-vai por seis desde hai tempo, así que **o calendario en catalán,
-portugués ou italiano amosaba os meses en galego** — e non fallaba,
-porque caer ao galego é o comportamento correcto de `meses()` e nada
-distinguía «este idioma non existe» de «este idioma non está posto».
-
-Engadidos os tres que faltaban. En portugués os días levan o ordinal
-(`2ª 3ª 4ª 5ª 6ª Sá Do`): traducir «Lu Ma Mé» palabra por palabra daría
-«Se Te Qa Qi», que non escribe ninguén.
-
-E `formatarData()` tiña as abreviaturas dos meses a fío en galego, así
-que unha ficha de evento en italiano dicía «12 xuñ 2026». Agora leva
-`lang`, coma `agruparPorMes()`.
-
-### Os tipos e os estados de evento
-
-`TIPOS_EVENTO` e `ESTADOS_EVENTO` gardaban o texto en `label`. Mesmo
-tratamento ca en Universo: **claves en `etiqueta`**, resoltas ao
-pintar. `AdminAxenda` queda tocada só nas liñas que as pintaban; non
-está traducida, iso vai na súa quenda.
+`avisoDaUrl()` léeo e o modal de acceso amosa o aviso ao abrir.
+`limparUrl()` bórrao despois: se quedase, recargar repetiría o aviso.
 
 ---
 
-## 4 · Probas novas · `test_axenda_render.jsx`
+## 2 · Dous achados polo camiño
 
-15 casos, e `test_axenda.mjs` pasa de tres idiomas a seis.
+**`LoginModal` estaba sen traducir, e había un motivo real.** Móntase
+desde `AuthGate`, que envolve a app e queda **fóra de `LangCtx`**:
+`useLang()` alí é `undefined`, así que non había de onde sacar o
+idioma. Agora sae de `idiomaGardado()`, e o modal vai nos seis idiomas
+—**33 claves `auth.*`**, total **496 cadeas**—. `traducirErro()` pasa a
+devolver claves. ⚠️ O que non recoñece devólvese **crú, en inglés, a
+mantenta**: un erro que se pode buscar é mellor que un «erro
+descoñecido» que non di nada.
 
-⚠️ **E aquí equivoqueime primeiro, así que queda escrito no ficheiro.**
-A primeira versión comprobaba que os meses cataláns estivesen en
-catalán collendo a lista de `meses('ca')`. Quitei a táboa catalá para
-ver se o caso fallaba e **non fallou**: `meses('ca')` caía ao galego, o
-valor esperado caía con ela, e o caso comparaba o galego consigo mesmo.
-Unha proba que colle o esperado do que está a probar non pode fallar
-nunca. Agora os nomes esperados van **escritos a man** no ficheiro de
-probas, e coa mesma sabotaxe marca.
+**O idioma por defecto era o castelán.** Había dous
+`ls.get('impro_lang','es')` espallados por `ImproApp.jsx`, así que quen
+nunca escollera idioma arrancaba a app **en castelán, nunha app
+galega**. É o mesmo B81 dado a volta, e non daba erro ningún. Agora hai
+un só sitio, `idiomaGardado()`, que usa a mesma reserva que `t()`.
 
-O segundo tropezo, tamén corrixido: o formulario só existe **despois**
-de premer o botón, así que unha cadea sen traducir aí dentro non a vía
-ningunha proba. Sabotei o desplegable de tipos, non marcou, e engadín
-un caso que abre o editor antes de mirar. Agora marca.
+⚠️ **Isto cambia o que ven os usuarios novos**, así que dígocho por se
+non o queres: quen entre sen preferencia gardada verá a app en galego,
+non en castelán.
+
+---
+
+## 3 · Nas entregas anteriores
+
+- **As rutas das probas**: 96 importacións absolutas ao cartafol dun
+  contedor; en GitHub petaban os 36 ficheiros. Invariante **10**.
+- **O morado do primeiro tema** conxelado en catro sitios (Spotlight,
+  temporizador, resplandor de `PantallaPublica`, anel de foco). ⚠️ A
+  causa era a excepción: `core.jsx` estaba fóra da regra de cores
+  **enteiro**, e dentro tamén hai compoñentes. Agora córtase pola marca
+  `FIN DAS DEFINICIÓNS DE COR`.
+- **I02 · Universo** (116 cadeas) e **Axenda** (35), con `label` →
+  `etiqueta` en `universoModelo.js` e `eventos.js`, e as táboas de
+  meses e días completadas aos seis idiomas.
+
+---
+
+## Probas · `test_auth_recuperacion.jsx`, 27 casos
+
+Un bug que consiste en algo que **non se chama** non se detecta mirando
+o que pasa: hai que probar as pezas que faltaban.
+
+- Que o tipo de evento chegue, e que `PASSWORD_RECOVERY` se distinga
+  dun `SIGNED_IN`.
+- Que `updateUser` se chame **de verdade**, cun dobre falso que
+  rexistra o que recibe.
+- Que unha ligazón caducada se note aínda que non haxa evento, e que o
+  fragmento se limpe despois.
+- Que o `LoginModal` funcione **sen contexto de idioma**, que é como
+  corre de verdade.
+- Que de modal non se poida cancelar, e que en Axustes si.
+
+Comprobado que poden fallar:
 
 | Sabotaxe | Que marcou |
 |---|---|
-| Quitar `MESES_LANG.ca` | *cada idioma ten o SEU xaneiro* e *non queda NINGÚN mes galego* |
-| Pintar `tp.etiqueta` sen resolver | *o desplegable de tipos non ten claves crúas* |
+| Volver a `callback(session)` sen o evento | *o tipo de evento chega ao chamante* · *distínguese dun inicio de sesión* |
+| Deixar `limparUrl()` sen facer nada | *o fragmento límpase* |
 
 ---
 
 ## Verificación
 
 - `npx eslint src` → **0**
-- **38 ficheiros · 1.845 casos · 0 con fallos**
-- Corrido desde tres camiños distintos, un coa forma de GitHub Actions.
+- **39 ficheiros · 1.875 casos · 0 con fallos**
 
 ---
 
 ## Para o BACKLOG
 
-> **B82** · As 36 probas importaban por ruta absoluta ao cartafol dun
-> contedor · 🟢 · A verificación automática non podía estar en verde en
-> GitHub. Invariante 10.
+> **B86** · **A recuperación de contrasinal estaba a medias** · 🟢 ·
+> `resetPasswordForEmail()` manda a ligazón, pero `updateUser()` non se
+> chamaba en todo o proxecto, e `onAuthChange` descartaba o tipo de
+> evento. Premer a ligazón iniciaba sesión e deixaba o contrasinal
+> vello. ⚠️ **Parecía funcionar**, que é o que o fixo durar. Panel novo
+> `auth/NovoContrasinal.jsx`, aviso de ligazón caducada lendo o
+> fragmento da URL, e cambio de contrasinal desde Axustes → Conta.
 
-> **B83** · As táboas de meses e días da semana quedaran en tres
-> idiomas cando a interface xa ía por seis · 🟢 · O calendario en
-> catalán, portugués e italiano saía en galego **sen dar erro**: caer ao
-> galego é o comportamento correcto de `meses()`, e nada distinguía o
-> idioma que falta do idioma descoñecido. `formatarData()` tiña ademais
-> as abreviaturas a fío.
+> **B87** · **O idioma por defecto era `es`** · 🟢 · Dous
+> `ls.get('impro_lang','es')`: quen non escollera idioma vía a app en
+> castelán. Agora `idiomaGardado()`, coa reserva de `t()`.
 
-> **B84** · 17 claves de `axenda.*` existían en `textos.js` e o
-> compoñente non chamaba a ningunha · 🟢 · O medidor de I02
-> contábaas como feitas.
-
-> **I02** · **Universo** (116 cadeas) e **Axenda** (35) traducidos
-> enteiros. Total: **459 cadeas**. Etiquetas e validacións pasan a
-> claves resoltas ao pintar en `universoModelo.js` e `eventos.js`;
-> `label` → `etiqueta` nos dous. Probas novas: `test_universo.jsx` (23)
-> e `test_axenda_render.jsx` (15); `test_axenda.mjs` estendido aos seis
-> idiomas.
+> **I02** · `LoginModal` traducido (33 cadeas). ⚠️ Estaba sen traducir
+> porque se monta **fóra de `LangCtx`**. Total: **496 cadeas**.
 
 De I02 quedan `TabQR`, `ModoShow`, `TabManual`, `PantallaPublica` e os
 paneis de Admin.

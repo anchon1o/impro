@@ -72,6 +72,13 @@ export const UI_STRINGS = {
 // que se escribe primeiro. Se algo ten que caer nalgures, que caia aí.
 export const IDIOMA_RESERVA = 'gl';
 
+// ⚠️ O idioma gardado, cun só sitio onde vive o valor por defecto.
+// Había DOUS `ls.get('impro_lang','es')` espallados, e ese 'es' era o
+// mesmo bug que B81 dado a volta: quen non escollera idioma nunca
+// arrancaba a app en castelán, nunha app galega. Aquí a reserva é a
+// mesma que a de `t()`, e non pode desaparecer nunha das dúas.
+export const idiomaGardado = () => ls.get('impro_lang', IDIOMA_RESERVA) || IDIOMA_RESERVA;
+
 export const t = (lang, key, vals = null) => {
   const cru = UI_STRINGS[lang]?.[key] || UI_STRINGS[IDIOMA_RESERVA]?.[key] || UI_STRINGS.es[key] || key;
   if (!vals) return cru;
@@ -284,6 +291,20 @@ export function useThemeProvider() {
   return { dark, toggle, T, temaId, escollerTema, propio, gardarPropio };
 }
 
+// ═══════════════════════════════════════════════════════════════════
+// FIN DAS DEFINICIÓNS DE COR
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ Debaixo desta liña NON se escribe ningún hexadecimal, e hai proba.
+//
+// A regra «non escribir cores a man» excepcionaba este ficheiro enteiro,
+// coa razón de que é onde nacen os temas. Era certo arriba e falso
+// abaixo: aquí tamén viven compoñentes, e tres deles quedaran co ACENTO
+// DO PRIMEIRO TEMA escrito a fío. Escollías outro tema e o estímulo a
+// pantalla completa seguía saíndo morado.
+//
+// Se algunha liña de aquí abaixo precisa unha cor fixa, declárase na
+// propia liña cun comentario `cor a man:` e a razón. A proba esixe que
+// a razón exista.
 export const FALLBACK_ESTIMULOS = {
   "PROFESIÓN":{simple:["Domador de urracas","Sexador de pollos","Jardinero de planetas","Reparador de sueños","Cazador de arcoíris"],plus:[]},
   "OBJETO":{simple:["Caleidoscopio estelar","Paraguas de funeral","Reloj sin agujas","Llave oxidada"],plus:[]},
@@ -435,6 +456,7 @@ export const mkS = (T) => ({
   fontMono: FONT_MONO,
 
   panel:{background:T.bg2,border:`1.5px solid ${T.border}`,borderRadius:14,padding:"clamp(0.9rem,0.7rem + 0.8vw,1.25rem)",fontFamily:FONT_UI},
+  // cor a man: o texto dos botóns vai branco sobre o fondo de acento, e os acentos dos temas claros xa son cores escuras
   btn:(bg,color="#fff")=>({background:bg,color,border:"none",borderRadius:10,padding:"0.55rem 1rem",fontWeight:650,cursor:"pointer",fontSize:"0.85rem",fontFamily:FONT_UI,letterSpacing:"-0.005em",transition:"all 0.15s",whiteSpace:"nowrap",minHeight:38,display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.35rem"}),
   input:{background:T.input,border:`1.5px solid ${T.inputBorder}`,borderRadius:9,color:T.text,padding:"0.55rem 0.8rem",fontSize:"16px",fontFamily:FONT_UI,lineHeight:1.4,outline:"none",width:"100%",boxSizing:"border-box",minHeight:42},
   ptitle:(c)=>({color:c,...TYPE.label,margin:"0 0 0.9rem"}),
@@ -673,14 +695,14 @@ export function TimerBar({audio,launchRef,onTimerChange,onClose}){
 
         {editando
           ?<input autoFocus value={borrador} onChange={e=>setBorrador(e.target.value)} onBlur={confirmarEdicion} onKeyDown={e=>{if(e.key==="Enter")confirmarEdicion();if(e.key==="Escape")setEditando(false);}} placeholder="mm:ss" style={{width:82,background:T.bg3,border:`1px solid ${T.accent}`,borderRadius:7,color:T.text,fontFamily:"monospace",fontWeight:900,fontSize:"1.1rem",textAlign:"center",padding:"0.2rem",flexShrink:0}}/>
-          :<div onClick={abrirEdicion} title={running?"Detén para editar":"Toca para editar o tempo"} style={{fontFamily:"monospace",fontWeight:900,fontSize:"clamp(1rem,4vw,1.4rem)",color:urgent?"#ff6e40":warning?"#ffd740":T.text,textShadow:urgent?"0 0 20px #ff6e4066":"none",minWidth:70,cursor:running?"default":"text",flexShrink:0,animation:urgent?"urgentPulse 0.5s ease infinite alternate":"none"}}>{FMT(display)}</div>}
+          :<div onClick={abrirEdicion} title={running?"Detén para editar":"Toca para editar o tempo"} style={{fontFamily:"monospace",fontWeight:900,fontSize:"clamp(1rem,4vw,1.4rem)",color:urgent?T.danger:warning?T.warn:T.text,textShadow:urgent?`0 0 20px ${T.danger}66`:"none",minWidth:70,cursor:running?"default":"text",flexShrink:0,animation:urgent?"urgentPulse 0.5s ease infinite alternate":"none"}}>{FMT(display)}</div>}
 
-        <button onClick={()=>setRunning(!running)} style={{background:running?"#ff6e40":"#69f0ae",color:"#000",border:"none",borderRadius:7,padding:"0.35rem 0.8rem",fontWeight:700,cursor:"pointer",fontSize:"0.82rem",flexShrink:0}}>{running?"⏸":"▶"}</button>
+        <button onClick={()=>setRunning(!running)} style={{background:running?T.danger:T.ok,color:T.bg,border:"none",borderRadius:7,padding:"0.35rem 0.8rem",fontWeight:700,cursor:"pointer",fontSize:"0.82rem",flexShrink:0}}>{running?"⏸":"▶"}</button>
         <button onClick={reiniciar} title="Reiniciar" style={{background:T.bg3,border:`1px solid ${T.border}`,color:T.text3,borderRadius:7,padding:"0.35rem 0.6rem",fontSize:"0.82rem",cursor:"pointer",flexShrink:0}}>↺</button>
 
         {atras
           ?<div style={{flex:1,height:4,background:T.bg4,borderRadius:2,overflow:"hidden",minWidth:20}}>
-             <div style={{height:"100%",width:`${preset>0?(display/preset)*100:0}%`,background:urgent?"#ff6e40":warning?"#ffd740":T.accent,borderRadius:2,transition:"width 1s linear"}}/>
+             <div style={{height:"100%",width:`${preset>0?(display/preset)*100:0}%`,background:urgent?T.danger:warning?T.warn:T.accent,borderRadius:2,transition:"width 1s linear"}}/>
            </div>
           :<div style={{flex:1,minWidth:20}}/>}
 
@@ -690,12 +712,25 @@ export function TimerBar({audio,launchRef,onTimerChange,onClose}){
   );
 }
 
+// ⚠️ O ESTÍMULO A PANTALLA COMPLETA SEGUE O TEMA ESCOLLIDO.
+//
+// Levaba `#e040fb` e `rgba(224,64,251,…)` escritos a fío: o acento do
+// PRIMEIRO tema. Cambiabas de tema e o estímulo seguía saíndo morado,
+// co fondo negro fixo. Non fallaba nada e a proba de cores non o vía,
+// porque `core.jsx` estaba excepcionada enteira.
+//
+// ⚠️ Non se confunda con `PantallaPublica`: aquela SI é negra sempre, e
+// coa súa razón escrita —proxéctase nunha sala a escuras e un tema claro
+// convertería a pantalla nunha lámpada apuntando ao público—. Esta
+// vese no aparello de quen dirixe, e ten que ir co tema coma o resto.
 export function Spotlight({word,category,onClose}){
+  const {T}=useTheme();
+  const {lang}=useLang()||{};
   return(
-    <div onClick={onClose} style={{position:"fixed",inset:0,zIndex:1000,background:"radial-gradient(ellipse at center,rgba(224,64,251,0.18) 0%,rgba(0,0,0,0.97) 70%)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",cursor:"pointer",animation:"fadeIn 0.3s ease"}}>
-      <p style={{color:"#e040fb",fontFamily:"monospace",fontSize:"0.9rem",letterSpacing:"0.3em",marginBottom:"1.5rem",textTransform:"uppercase"}}>{category}</p>
-      <h1 style={{fontSize:"clamp(2.5rem,9vw,7rem)",fontWeight:900,color:"#fff",textShadow:"0 0 60px rgba(224,64,251,0.6)",lineHeight:1.1,maxWidth:"80vw",textAlign:"center",animation:"spotlightIn 0.4s cubic-bezier(0.34,1.56,0.64,1)"}}>{word}</h1>
-      <p style={{color:"#555",marginTop:"3rem",fontSize:"0.82rem"}}>Toca para pechar</p>
+    <div onClick={onClose} style={{position:"fixed",inset:0,zIndex:1000,background:`radial-gradient(ellipse at center,${T.accent}2e 0%,${T.bg}f7 70%)`,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",cursor:"pointer",animation:"fadeIn 0.3s ease"}}>
+      <p style={{color:T.accent,fontFamily:"monospace",fontSize:"0.9rem",letterSpacing:"0.3em",marginBottom:"1.5rem",textTransform:"uppercase"}}>{category}</p>
+      <h1 style={{fontSize:"clamp(2.5rem,9vw,7rem)",fontWeight:900,color:T.text,textShadow:`0 0 60px ${T.accent}99`,lineHeight:1.1,maxWidth:"80vw",textAlign:"center",animation:"spotlightIn 0.4s cubic-bezier(0.34,1.56,0.64,1)"}}>{word}</h1>
+      <p style={{color:T.text4,marginTop:"3rem",fontSize:"0.82rem"}}>{t(lang,"xerar.tocaPechar")}</p>
     </div>
   );
 }

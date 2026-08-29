@@ -10,9 +10,15 @@ export async function getSession() {
   return data?.session || null;
 }
 
+// ⚠️ O TIPO DE EVENTO PASA AO CHAMANTE, e non é un detalle.
+// Antes descartábase (`_event`), e por iso a recuperación de contrasinal
+// estaba rota sen que o parecese: ao premer a ligazón do correo, Supabase
+// crea unha sesión e emite `PASSWORD_RECOVERY`. A app quedábase co
+// «entraches» e ignoraba o «e agora pídelle un contrasinal novo», así que
+// se iniciaba sesión e o contrasinal seguía sendo o vello, para sempre.
 export function onAuthChange(callback) {
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-    callback(session);
+  const { data } = supabase.auth.onAuthStateChange((evento, session) => {
+    callback(session, evento);
   });
   return () => data?.subscription?.unsubscribe();
 }
@@ -38,11 +44,44 @@ export async function signOut() {
   await supabase.auth.signOut();
 }
 
+// PASO 1 de 2. Isto só MANDA a ligazón; quen cambia o contrasinal é
+// `actualizarContrasinal()`, aquí embaixo. Faltaba a metade.
+//
+// ⚠️ `redirectTo` ten que estar dado de alta en Supabase → Authentication
+// → URL Configuration → Redirect URLs. Se non está, a ligazón vai parar
+// ao Site URL e semella que o correo non chegou.
 export async function resetPassword(email) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: window.location.origin,
   });
   return { ok: !error, error: error ? traducirErro(error.message) : null };
+}
+
+// PASO 2 de 2. Vale tanto para a recuperación por correo coma para
+// cambialo desde Axustes estando dentro: as dúas cousas son a mesma
+// chamada, o que cambia é de onde vén a sesión.
+export async function actualizarContrasinal(novo) {
+  const { error } = await supabase.auth.updateUser({ password: novo });
+  return { ok: !error, error: error ? traducirErro(error.message) : null };
+}
+
+// Supabase deixa o resultado da ligazón no FRAGMENTO da URL, e cando algo
+// sae mal non hai evento ningún: só `#error=...`. Sen ler isto, unha
+// ligazón caducada non se distingue de non facer nada.
+export function avisoDaUrl() {
+  const h = (typeof window !== 'undefined' && window.location.hash) || '';
+  if (h.length < 2) return null;
+  const p = new URLSearchParams(h.slice(1));
+  const cod = p.get('error_code') || p.get('error');
+  if (!cod) return null;
+  return /expired|invalid/i.test(cod) ? 'auth.ligazonCaducada' : 'auth.ligazonErro';
+}
+
+// ⚠️ Límpase SEMPRE despois de tratala. Se o fragmento queda na barra,
+// recargar a páxina volve amosar o mesmo aviso ou a mesma pantalla.
+export function limparUrl() {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return;
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
 }
 
 // ── PERFIL ──
@@ -146,12 +185,22 @@ export async function deletePlantilla(id) {
 }
 
 // ── UTILIDADES ──
-function traducirErro(msg) {
+// ⚠️ I02 · Devolve CLAVES, non frases. Este módulo é puro e non sabe en
+// que idioma está a interface: unha frase feita aquí sairía sempre en
+// galego. Quen pinta resolve con `t(lang, …)`.
+//
+// ⚠️ E cando non recoñece o erro devolve o texto CRÚ de Supabase, en
+// inglés. É feo a mantenta: preferible un erro en inglés que se poida
+// buscar que un «Erro descoñecido» que non di nada. `t()` remata en
+// `|| key`, así que un texto que non é clave sae tal cal.
+export function traducirErro(msg) {
   const m = (msg || '').toLowerCase();
-  if (m.includes('invalid login')) return 'Email ou contrasinal incorrectos.';
-  if (m.includes('already registered')) return 'Este email xa está rexistrado.';
-  if (m.includes('password') && m.includes('6')) return 'O contrasinal debe ter polo menos 6 caracteres.';
-  if (m.includes('email') && m.includes('valid')) return 'Email non válido.';
-  if (m.includes('rate limit')) return 'Demasiados intentos. Agarda un momento.';
-  return msg || 'Erro descoñecido.';
+  if (m.includes('invalid login')) return 'auth.erroCredenciais';
+  if (m.includes('already registered')) return 'auth.erroXaRexistrado';
+  if (m.includes('password') && m.includes('6')) return 'auth.erroCurto';
+  if (m.includes('same as the old') || m.includes('should be different')) return 'auth.erroMesmoContrasinal';
+  if (m.includes('email') && m.includes('valid')) return 'auth.erroEmail';
+  if (m.includes('rate limit') || m.includes('too many')) return 'auth.erroDemasiados';
+  if (m.includes('session') || m.includes('jwt')) return 'auth.erroSesion';
+  return msg || 'auth.erroDescoñecido';
 }

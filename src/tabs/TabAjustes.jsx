@@ -4,7 +4,8 @@
 // ============================================================
 
 import { useState } from 'react';
-import { useLang, useTheme, CAT_ICONS, ls, mkS, LANGS, t } from '../core.jsx';
+import { useLang, useTheme, useAuth, CAT_ICONS, ls, mkS, LANGS, t } from '../core.jsx';
+import { NovoContrasinal } from '../auth/NovoContrasinal.jsx';
 import { SelectorTemas } from './SelectorTemas.jsx';
 import { Bandeira } from '../bandeiras.jsx';
 import { SelectorIconos } from './SelectorIconos.jsx';
@@ -12,6 +13,7 @@ import { SelectorIconos } from './SelectorIconos.jsx';
 export function TabAjustes(){
   const {T}=useTheme();
   const {lang}=useLang()||{};const S=mkS(T);
+  const {logueado,user}=useAuth();
   const [msg,setMsg]=useState("");
   const [stats,setStats]=useState(()=>ls.get("impro_stats",{cats:{},dins:{},total:0,mins:0}));
   const [view,setView]=useState("tema");
@@ -42,7 +44,7 @@ export function TabAjustes(){
   const maxCat=topCats[0]?.[1]||1;const maxDin=topDins[0]?.[1]||1;
   return(<div>
     <div style={{display:"flex",gap:"0.4rem",marginBottom:"1rem"}}>
-      {[["tema","Tema"],["iconos","Iconos"],["stats","Estatísticas"],["backup","Copia"],["idioma","Idioma"]].map(([v,l])=>(<button key={v} onClick={()=>setView(v)} style={{...S.btn(view===v?T.accent:T.bg3,view===v?"#fff":T.text2),flex:1,fontSize:"0.8rem"}}>{l}</button>))}
+      {[["tema","Tema"],["iconos","Iconos"],["stats","Estatísticas"],["backup","Copia"],["idioma","Idioma"],["conta",t(lang,"axustes.conta")]].map(([v,l])=>(<button key={v} onClick={()=>setView(v)} style={{...S.btn(view===v?T.accent:T.bg3,view===v?"#fff":T.text2),flex:1,fontSize:"0.8rem"}}>{l}</button>))}
     </div>
     {view==="tema"&&<SelectorTemas/>}
     {view==="iconos"&&<SelectorIconos/>}
@@ -62,6 +64,19 @@ export function TabAjustes(){
       {(stats.total||0)>0&&<button onClick={resetStats} style={{...S.btn(T.bg3,T.text4),fontSize:"0.75rem"}}>{t(lang,"axustes.borrarEstatisticas")}</button>}
     </div>}
     {view==="idioma"&&<TabIdioma/>}
+    {/* ⚠️ Estando dentro tamén se pode cambiar, sen pasar polo correo.
+        É a mesma chamada que a da recuperación —`updateUser()`—, e sen
+        isto a única forma de mudalo era o correo... que era xusto o que
+        estaba roto. */}
+    {view==="conta"&&<div style={{...S.panel}}>
+      <p style={S.ptitle(T.accent)}>{t(lang,"axustes.contrasinal")}</p>
+      {logueado
+        ?<>
+          <p style={{color:T.text3,fontSize:"0.78rem",margin:"0 0 0.85rem"}}>{user?.email}</p>
+          <NovoContrasinal/>
+        </>
+        :<p style={{color:T.text3,fontSize:"0.85rem",margin:0}}>{t(lang,"axustes.senConta")}</p>}
+    </div>}
     {view==="backup"&&<div>
       <div style={{...S.panel,marginBottom:"0.75rem",border:`1.5px solid ${T.ok}33`}}><p style={S.ptitle(T.ok)}>{t(lang,"axustes.exportar")}</p><p style={{color:T.text2,fontSize:"0.85rem",lineHeight:1.6,marginBottom:"0.85rem"}}>Descarga un JSON con todos os teus datos: sesións, grupos, dinámicas, ideas, favoritos, playlists e estatísticas.</p><button onClick={exportAll} style={{...S.btn(T.ok,"#000"),width:"100%"}}>{t(lang,"axustes.exportarTodo")}</button></div>
       <div style={{...S.panel,marginBottom:"0.75rem",border:`1.5px solid ${T.info}33`}}><p style={S.ptitle(T.info)}>{t(lang,"axustes.importar")}</p><p style={{color:T.text2,fontSize:"0.85rem",lineHeight:1.6,marginBottom:"0.85rem"}}>Carga un ficheiro exportado anteriormente. Recarga a páxina tras importar.</p><label style={{...S.btn(T.info,"#000"),display:"block",textAlign:"center",cursor:"pointer",width:"100%",boxSizing:"border-box"}}>{t(lang,"axustes.importarJson")}<input type="file" accept=".json" onChange={importAll} style={{display:"none"}}/></label></div>

@@ -112,7 +112,6 @@ ok('⚠️ ningunha mestura de `border` abreviado con `border*Color` (B24)',
 // As excepcións van declaradas cunha RAZÓN. Se alguén engade unha, ten
 // que escribir por que; silenciar sen razón é como non ter a regra.
 const EXCEPCIONS = {
-  'core.jsx': 'define os propios temas: é o único sitio onde as cores nacen',
   'plano/paleta.js': 'as paletas de exportación son fixas a propósito: unha imaxe que se manda a unha sala non pode depender do tema de quen a exportou',
   'plano/figura.jsx': 'a pel e o pelo son tons fixos: a mesma persoa non pode saír doutra cor no papel',
   'plano/pixeis.js': 'a paleta dos símbolos propios é fixa; a cor 1 é a que segue o tema',
@@ -133,6 +132,7 @@ const EXCEPCIONS = {
 const conCores = [];
 TODOS.forEach(({ ruta, txt }) => {
   if (EXCEPCIONS[ruta]) return;
+  if (ruta === 'core.jsx') return;   // ten regra propia, aquí embaixo
   const achados = codigo(txt)
     .filter(({ l }) => /#[0-9a-fA-F]{6}\b/.test(l))
     .map(({ n }) => `${ruta}:${n}`);
@@ -143,6 +143,40 @@ ok('⚠️ ningunha cor a man fóra dos ficheiros que as definen',
 ok('e todas as excepcións teñen razón escrita',
   Object.values(EXCEPCIONS).every((r) => r.length > 20),
   Object.entries(EXCEPCIONS).filter(([, r]) => r.length <= 20).map(([k]) => k).join(' '));
+
+// ── 4b · `core.jsx`, por metades ────────────────────────────────────
+// ⚠️ ESTE FICHEIRO ESTABA EXCEPCIONADO ENTEIRO, e a razón era boa a
+// medias: arriba nacen os temas, si; abaixo hai COMPOÑENTES. Tres deles
+// levaban o acento do primeiro tema escrito a fío, así que escollías
+// outro tema e o estímulo a pantalla completa seguía saíndo morado. A
+// regra existía, o ficheiro estaba fóra dela, e ninguén podía notalo.
+//
+// Agora córtase pola marca: arriba todo vale, abaixo nada, salvo que a
+// liña leve escrita a súa razón ao lado.
+const nucleo = TODOS.find(({ ruta }) => ruta === 'core.jsx');
+const MARCA = 'FIN DAS DEFINICIÓNS DE COR';
+const liñasNucleo = nucleo.txt.split('\n');
+const corte = liñasNucleo.findIndex((l) => l.includes(MARCA));
+ok(`⚠️ core.jsx leva a marca «${MARCA}»`, corte > 0, corte);
+
+// Aquí SI se miran tamén os de tres díxitos: por baixo da marca non hai
+// motivo para escribir nin `#fff`.
+const soltas = [];
+const razons = [];
+liñasNucleo.forEach((l, i) => {
+  if (i <= corte) return;
+  if (/^\s*(\/\/|\*|\/\*)/.test(l)) return;
+  if (!/#[0-9a-fA-F]{3,8}\b/.test(l)) return;
+  // A razón vai no comentario da liña anterior, empezando por `cor a man:`
+  const previa = liñasNucleo[i - 1] || '';
+  const m = /cor a man:\s*(.+)$/.exec(previa);
+  if (m) razons.push(m[1].trim()); else soltas.push(i + 1);
+});
+ok('⚠️ e ningunha cor a man por baixo da marca sen razón escrita',
+  soltas.length === 0, soltas.join(' '));
+ok(`e as ${razons.length} razóns declaradas din algo`,
+  razons.length > 0 && razons.every((r) => r.length > 20),
+  razons.filter((r) => r.length <= 20).join(' | '));
 
 // ═══════════════════════════════════════════════════════════════════
 // 5 · CAMPOS A 16 px

@@ -8,11 +8,11 @@ import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import {
   ThemeCtx, LangCtx, AuthCtx, useAuth, useLang, useTheme, useThemeProvider,
   EstimulosProvider, useEstimulos, TAB_LABELS, LANGS, ls, mkS, TimerBar, useAudio,
-  FONT_UI, FONT_MONO, TYPE, useViewport,
+  FONT_UI, FONT_MONO, TYPE, useViewport, idiomaGardado,
 } from './core.jsx';
 import { Icona, useEstiloIconos } from './iconos.jsx';
 import {
-  getSession, onAuthChange, getPerfil, signOut,
+  getSession, onAuthChange, getPerfil, signOut, avisoDaUrl, limparUrl,
 } from './auth.js';
 import { saveDinamica, saveGrupo, saveSesion } from './db.js';
 import { invalidarCache } from './estimulos.js';
@@ -29,6 +29,7 @@ import { TabUniverso } from './tabs/TabUniverso.jsx';
 import { PantallaPublica } from './PantallaPublica.jsx';
 import { ModoShow } from './ModoShow.jsx';
 import { LoginModal } from './auth/LoginModal.jsx';
+import { NovoContrasinal } from './auth/NovoContrasinal.jsx';
 import { LoginGate } from './auth/LoginGate.jsx';
 import { Inicio } from './Inicio.jsx';
 import { TabAxenda } from './tabs/TabAxenda.jsx';
@@ -106,7 +107,7 @@ function AppInner({perfil,publico}={}){
   const [pubTimerRunning,setPubTimerRunning]=useState(false);
   const [pubRundown,setPubRundown]=useState([]);
   const [modoShow,setModoShow]=useState(false);
-  const [lang,setLangState]=useState(()=>ls.get("impro_lang","es"));
+  const [lang,setLangState]=useState(idiomaGardado);
   const {recargar:recargarEstimulos}=useEstimulos();
   const setLang=l=>{setLangState(l);ls.set("impro_lang",l);invalidarCache();recargarEstimulos(true);};
   const [grupoActivo,setGrupoActivo]=useState(()=>ls.get("impro_grupo_activo",null));
@@ -143,7 +144,7 @@ function AppInner({perfil,publico}={}){
       ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:3px}
       button{outline:none}
       button:hover{opacity:0.84}
-      button:focus-visible{outline:2px solid #e040fb;outline-offset:2px}
+      button:focus-visible{outline:2px solid ${T.accent};outline-offset:2px}
       input:focus,textarea:focus,select:focus{outline:none;box-shadow:none}
       input[type=range]{height:4px;outline:none;border:none;background:transparent}
       textarea{resize:vertical;border:none}
@@ -307,10 +308,26 @@ function AuthGate(){
   const [perfil,setPerfil]=useState(null);
   const [showLogin,setShowLogin]=useState(false);
   const [migrando,setMigrando]=useState(false);
+  // Chegou pola ligazón de recuperación: hai que pedir contrasinal novo.
+  const [recuperando,setRecuperando]=useState(false);
+  const [avisoUrl,setAvisoUrl]=useState(null);
 
   useEffect(()=>{
     getSession().then(s=>setSession(s));
-    const unsub=onAuthChange(s=>{setSession(s);if(!s)setPerfil(null);});
+    // ⚠️ Cando a ligazón do correo caduca NON hai evento ningún: Supabase
+    // só deixa `#error=…` na URL. Sen mirar isto, unha ligazón vella
+    // parece que non fai nada, que é exactamente o que se contaba.
+    const a=avisoDaUrl();
+    if(a){setAvisoUrl(a);limparUrl();}
+    const unsub=onAuthChange((s,evento)=>{
+      setSession(s);
+      if(!s)setPerfil(null);
+      // ⚠️ AQUÍ ESTABA O FURADO. `PASSWORD_RECOVERY` chega cunha sesión
+      // válida, así que sen mirar o evento a app dá por feito que
+      // entraches e xa está: quedabas dentro co contrasinal VELLO e
+      // ninguén che pedía un novo nunca.
+      if(evento==="PASSWORD_RECOVERY"){setRecuperando(true);setShowLogin(false);limparUrl();}
+    });
     return unsub;
   },[]);
 
@@ -346,11 +363,15 @@ function AuthGate(){
     migrando,
   };
 
-  const langActual=ls.get("impro_lang","es");
+  const langActual=idiomaGardado();
   return(<AuthCtx.Provider value={authValue}>
     <EstimulosProvider lang={langActual}>
       <AppInner perfil={perfil}/>
-      {showLogin&&<LoginModal onClose={()=>setShowLogin(false)}/>}
+      {showLogin&&!recuperando&&<LoginModal aviso={avisoUrl} onClose={()=>setShowLogin(false)}/>}
+      {/* ⚠️ Sen `onCancelar`: non se pode saír de aquí sen poñer un
+          contrasinal. Se se puidese, quedarías dentro co vello e a
+          recuperación seguiría sen servir para nada. */}
+      {recuperando&&<NovoContrasinal modal onFeito={()=>setRecuperando(false)}/>}
     </EstimulosProvider>
   </AuthCtx.Provider>);
 }
