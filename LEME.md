@@ -1,166 +1,150 @@
-# ImproApp · recuperación de contrasinal, cores do tema, Universo e Axenda
+# ImproApp · taxonomía de Universo + formato de importación
 
 Entrega completa e **acumulativa**: substitúe todas as anteriores.
-**Fusionar, nunca substituír.** Sen SQL novo.
+**Fusionar, nunca substituír.**
+
+⚠️ **Esta vez SI hai SQL que correr**, e antes de subir o código.
 
 ---
 
-## Que facer
+## Que facer, por orde
 
-1. Arrastra o contido sobre o repo e **FUSIONA**.
-2. Antes do commit: **`src/supabase.js` non en vermello** e **`.github/`**
-   na raíz.
-3. Commit → Push.
-4. Pestana _Actions_: a marca verde confirma o arranxo das rutas.
+1. **SQL Editor de Supabase** → executar `supabase_universo_taxonomia.sql`.
+   É idempotente e non borra ningunha ficha. Ao final leva as consultas
+   de comprobación: deben saír sete categorías e cero fichas orfas.
+2. Arrastrar o contido sobre o repo e **FUSIONAR**.
+3. `src/supabase.js` non en vermello · `.github/` na raíz.
+4. Commit → Push.
 
-⚠️ **Hai un ficheiro NOVO**: `src/auth/NovoContrasinal.jsx`. Se
-arrastras a carpeta `src/` enteira entra só.
-
-**Non hai migracións novas** e non hai nada que borrar.
-
-⚠️ **E unha cousa que si tes que facer no panel de Supabase**, senón o
-correo de recuperación segue sen chegar onde debe: Authentication →
-URL Configuration → **Redirect URLs** ten que incluír
-`https://improapp.vercel.app`. `resetPasswordForEmail()` manda a
-ligazón con `redirectTo: window.location.origin`, e se ese enderezo non
-está dado de alta, Supabase mándate ao Site URL e parece que o correo
-non funciona.
+Ficheiros novos: `supabase_universo_taxonomia.sql`,
+`IMPORTAR_UNIVERSO.md`, `src/auth/NovoContrasinal.jsx`.
 
 ---
 
-## 1 · A recuperación de contrasinal *(o novo desta entrega)*
+## ⚠️ 0. PRIMEIRO, UN AVISO SOBRE UN FICHEIRO QUE XA TES
 
-**Non era un erro: era unha metade que faltaba.**
+**`supabase_universo_seed.sql` xa non se pode executar, e se o
+executases faría dano.**
 
-O fluxo de Supabase ten dous pasos. `resetPasswordForEmail()` só MANDA
-a ligazón; quen cambia o contrasinal é `updateUser()`, e **no proxecto
-non se chamaba nin unha soa vez**. Ao premer a ligazón do correo,
-Supabase crea unha sesión válida e emite `PASSWORD_RECOVERY`;
-`onAuthChange` recibía `(_event, session)` e **tiraba o evento**, así
-que a app collía a sesión, dábase por satisfeita e non pedía nada.
+Empeza así:
 
-Entrabas. E o contrasinal seguía a ser o vello. Para sempre.
+    delete from universo where user_id is null and verificado = true;
 
-⚠️ Por iso era tan difícil de ver: **parecía funcionar**. Non petaba,
-non daba erro, e mesmo che daba acceso.
+Iso **borra todas as fichas publicadas sen dono**, incluídas as que
+crearas ti desde Admin. E despois falla, porque insire en `verificado`,
+que desde `_modelo.sql` é unha **columna XERADA** e devolve «column can
+only be updated to DEFAULT».
 
-### O que se engade
+Ou sexa: borra primeiro e peta despois. Deixa a base de datos baleira e
+sen sementar.
 
-- **`auth.js`** pasa o tipo de evento a quen escoita, e gaña
-  `actualizarContrasinal()` —a chamada a `updateUser()` que faltaba—.
-- **`auth/NovoContrasinal.jsx`**, novo. O mesmo panel para os dous
-  casos, porque son a mesma chamada: de **modal** cando chegas pola
-  ligazón, e **embebido** en Axustes cando xa estás dentro.
-- **`ImproApp.jsx`** escoita `PASSWORD_RECOVERY` e abre o modal.
-- **Axustes → Conta**: cambiar o contrasinal estando dentro, sen pasar
-  polo correo. Ata agora a única forma de mudalo era o correo… que era
-  xusto o que estaba roto.
-
-⚠️ **De modal non hai botón de Cancelar.** Se se puidese pechar,
-quedarías dentro co contrasinal vello e a recuperación seguiría sen
-servir de nada, que é o estado do que vimos.
-
-⚠️ **Dous campos, non un.** Nunha recuperación non hai contrasinal
-vello que che avise do erro: se te trabucas escribindo, quedas fóra
-outra vez e coa ligazón do correo xa gastada.
-
-### E a ligazón caducada, que non emite evento ningún
-
-Cando a ligazón do correo xa caducou ou se usou, **Supabase non chama a
-ninguén**: só deixa `#error=otp_expired…` na URL. Sen lelo, premer unha
-ligazón vella non fai absolutamente nada visible, que é a outra metade
-de «paréceme que non funciona».
-
-`avisoDaUrl()` léeo e o modal de acceso amosa o aviso ao abrir.
-`limparUrl()` bórrao despois: se quedase, recargar repetiría o aviso.
+Non o toco nesta entrega porque non forma parte do que me pediches,
+pero **póñelle unha cabeceira de NON EXECUTAR** ou bórrao. É unha mina
+antipersoa nun cartafol de migracións, e a única razón de que non
+estoupase é que ninguén tivo motivo para volver correlo.
 
 ---
 
-## 2 · Dous achados polo camiño
+## 1. A taxonomía nova
 
-**`LoginModal` estaba sen traducir, e había un motivo real.** Móntase
-desde `AuthGate`, que envolve a app e queda **fóra de `LangCtx`**:
-`useLang()` alí é `undefined`, así que non había de onde sacar o
-idioma. Agora sae de `idiomaGardado()`, e o modal vai nos seis idiomas
-—**33 claves `auth.*`**, total **496 cadeas**—. `traducirErro()` pasa a
-devolver claves. ⚠️ O que non recoñece devólvese **crú, en inglés, a
-mantenta**: un erro que se pode buscar é mellor que un «erro
-descoñecido» que non di nada.
+`supabase_universo_taxonomia.sql` deixa as sete:
 
-**O idioma por defecto era o castelán.** Había dous
-`ls.get('impro_lang','es')` espallados por `ImproApp.jsx`, así que quen
-nunca escollera idioma arrancaba a app **en castelán, nunha app
-galega**. É o mesmo B81 dado a volta, e non daba erro ningún. Agora hai
-un só sitio, `idiomaGardado()`, que usa a mesma reserva que `t()`.
+    PERSOA · COMPAÑÍA · ESCOLA · FESTIVAL · PROXECTO · ESPECTÁCULO · ESPAZO
 
-⚠️ **Isto cambia o que ven os usuarios novos**, así que dígocho por se
-non o queres: quen entre sen preferencia gardada verá a app en galego,
-non en castelán.
+- **Espectáculo** é nova, sobre a plantilla `proxecto` — que xa ten
+  autoría, dirección, elenco, produción, estrea, duración e onde se
+  presentou. Non fai falta plantilla nova.
+- **Colectivo** → Compañía, e engádeselle a etiqueta `colectivo`.
+- **Garito** → Espazo, e engádeselle a etiqueta `garito`.
+- **Formato** → Espectáculo, por se chegou a existir.
+
+Tres detalles que decidiron como está escrita:
+
+⚠️ **Móvense as fichas ANTES de borrar as categorías.** Ao revés
+quedarían fichas apuntando a unha categoría que xa non existe, e
+desaparecerían dos filtros. Hai un caso de proba que comproba a orde no
+propio ficheiro.
+
+⚠️ **`tags` é `jsonb`, non `text[]`.** `array_append` daría un erro de
+tipos; úsase o operador `||` con jsonb.
+
+⚠️ **Non se escribe en `verificado`**, que é xerada desde `estado`.
+
+O borrado das vellas leva rede: só se borran se de verdade non quedou
+ningunha ficha dentro. Se quedase algunha, prefiro que a categoría siga
+aí a que a ficha desapareza.
+
+### E unha cousa que atopei mirando isto
+
+`UNIVERSO_TIPOS` en `datos.js` —a lista de reserva para cando non hai
+rede— **tiña cinco categorías cando na base de datos xa había oito**.
+Nunca deu erro porque só se ve sen conexión, que é xusto cando ninguén
+está a comprobar se o filtro está completo. Actualizada ás sete.
+
+**`test_universo_taxonomia.jsx`** (14 casos) ata as dúas fontes que
+están no repo —a lista do código e o SQL— e esixe que digan o mesmo.
+Non podo probar contra Supabase, pero se alguén engade unha categoría
+nun só dos dous sitios, isto falla.
+
+⚠️ E un tropezo meu que queda escrito no ficheiro: a primeira versión
+buscaba `array_append` no SQL para comprobar que non se usaba… e
+atopábao no comentario que avisa de non usalo. A proba dábase positivo
+a si mesma. Agora le só as liñas de código.
 
 ---
 
-## 3 · Nas entregas anteriores
+## 2. O formato de importación
 
-- **As rutas das probas**: 96 importacións absolutas ao cartafol dun
-  contedor; en GitHub petaban os 36 ficheiros. Invariante **10**.
-- **O morado do primeiro tema** conxelado en catro sitios (Spotlight,
-  temporizador, resplandor de `PantallaPublica`, anel de foco). ⚠️ A
-  causa era a excepción: `core.jsx` estaba fóra da regra de cores
-  **enteiro**, e dentro tamén hai compoñentes. Agora córtase pola marca
-  `FIN DAS DEFINICIÓNS DE COR`.
-- **I02 · Universo** (116 cadeas) e **Axenda** (35), con `label` →
-  `etiqueta` en `universoModelo.js` e `eventos.js`, e as táboas de
-  meses e días completadas aos seis idiomas.
+`IMPORTAR_UNIVERSO.md`: campos, os sete tipos, que vai en `datos`
+segundo o tipo, e **un prompt listo para pegarlle a outra IA**.
+
+A regra que máis importa dese prompt: pedirlle que che diga **de que
+fichas non atopou nada**. Unha IA que che devolve as vinte e seis con
+descrición é unha IA que inventou unhas cantas.
+
+O importador que le ese JSON aínda **non está feito**: é a tarefa
+seguinte. O documento vai antes a propósito, para que poidas ir
+recollendo os datos mentres eu o construo.
 
 ---
 
-## Probas · `test_auth_recuperacion.jsx`, 27 casos
+## 3. Nas entregas anteriores
 
-Un bug que consiste en algo que **non se chama** non se detecta mirando
-o que pasa: hai que probar as pezas que faltaban.
+- **Recuperación de contrasinal**, que estaba a medias: `updateUser()`
+  non se chamaba en todo o proxecto. Panel novo, aviso de ligazón
+  caducada, e cambio desde Axustes → Conta.
+- **O morado do primeiro tema** conxelado en catro sitios, e a
+  excepción de cores de `core.jsx` partida pola metade.
+- **As rutas absolutas** das 36 probas.
+- **I02**: Universo, Axenda e LoginModal. 496 cadeas nos seis idiomas.
 
-- Que o tipo de evento chegue, e que `PASSWORD_RECOVERY` se distinga
-  dun `SIGNED_IN`.
-- Que `updateUser` se chame **de verdade**, cun dobre falso que
-  rexistra o que recibe.
-- Que unha ligazón caducada se note aínda que non haxa evento, e que o
-  fragmento se limpe despois.
-- Que o `LoginModal` funcione **sen contexto de idioma**, que é como
-  corre de verdade.
-- Que de modal non se poida cancelar, e que en Axustes si.
-
-Comprobado que poden fallar:
-
-| Sabotaxe | Que marcou |
-|---|---|
-| Volver a `callback(session)` sen o evento | *o tipo de evento chega ao chamante* · *distínguese dun inicio de sesión* |
-| Deixar `limparUrl()` sen facer nada | *o fragmento límpase* |
+⚠️ Segue pendente que engadas `https://improapp.vercel.app` aos
+**Redirect URLs** de Supabase, ou o correo de recuperación non chega
+onde debe.
 
 ---
 
 ## Verificación
 
 - `npx eslint src` → **0**
-- **39 ficheiros · 1.875 casos · 0 con fallos**
+- **40 ficheiros · 1.890 casos · 0 con fallos**
 
 ---
 
 ## Para o BACKLOG
 
-> **B86** · **A recuperación de contrasinal estaba a medias** · 🟢 ·
-> `resetPasswordForEmail()` manda a ligazón, pero `updateUser()` non se
-> chamaba en todo o proxecto, e `onAuthChange` descartaba o tipo de
-> evento. Premer a ligazón iniciaba sesión e deixaba o contrasinal
-> vello. ⚠️ **Parecía funcionar**, que é o que o fixo durar. Panel novo
-> `auth/NovoContrasinal.jsx`, aviso de ligazón caducada lendo o
-> fragmento da URL, e cambio de contrasinal desde Axustes → Conta.
+> **U01** · Taxonomía de Universo simplificada a sete categorías · 🟢 ·
+> Espectáculo nova sobre a plantilla `proxecto`; Colectivo e Garito
+> pasan a etiqueta. Migración idempotente que move as fichas antes de
+> borrar as categorías.
 
-> **B87** · **O idioma por defecto era `es`** · 🟢 · Dous
-> `ls.get('impro_lang','es')`: quen non escollera idioma vía a app en
-> castelán. Agora `idiomaGardado()`, coa reserva de `t()`.
+> **B88** · `UNIVERSO_TIPOS` tiña cinco categorías cando na BD había
+> oito · 🟢 · Só se ve sen conexión, por iso durou. Proba nova que ata
+> a lista do código co SQL.
 
-> **I02** · `LoginModal` traducido (33 cadeas). ⚠️ Estaba sen traducir
-> porque se monta **fóra de `LangCtx`**. Total: **496 cadeas**.
+> **⚠️ PENDENTE** · `supabase_universo_seed.sql` borra fichas publicadas
+> e despois peta ao inserir en `verificado`. Marcar como NON EXECUTAR
+> ou borrar.
 
-De I02 quedan `TabQR`, `ModoShow`, `TabManual`, `PantallaPublica` e os
-paneis de Admin.
+> **U02** · Importador JSON para Universo — formato definido en
+> `IMPORTAR_UNIVERSO.md`, código pendente.

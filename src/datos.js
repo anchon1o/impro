@@ -167,11 +167,21 @@ export const UNIVERSO_DATA = [
   {id:"u37",tipo:"persoa",nome:"Antón Coucheiro",pais:"🇪🇸",cidade:"Santiago de Compostela, Galicia",desc:"Actor e director, un dos responsables do programa F!T e docente de dramaturxia da impro en Galicia.",web:"",tags:["Galicia","docente","director"],logo:"👨‍🏫"},
 
 ];
+// ⚠️ RESERVA, NON A VERDADE. As categorías reais viven en
+// `universo_categorias` (Supabase) e edítanse desde Admin. Esta lista só
+// se usa cando non hai rede, para que os filtros non queden baleiros.
+//
+// ⚠️ Por iso mesmo envellece en silencio: tiña cinco categorías cando na
+// base de datos xa había oito, e ninguén o notaba porque só se ve sen
+// conexión. Vai coas sete de `supabase_universo_taxonomia.sql`, e hai
+// unha proba que comproba que non volva descolgarse.
 export const UNIVERSO_TIPOS=[
   {id:"todos",label:"Todo",emoji:"🌍"},
-  {id:"compañía",label:"Compañías",emoji:"🎭"},
-  {id:"festival",label:"Festivais",emoji:"🎉"},
-  {id:"escola",label:"Escolas",emoji:"📚"},
   {id:"persoa",label:"Persoas",emoji:"👤"},
+  {id:"compañía",label:"Compañías",emoji:"🎭"},
+  {id:"escola",label:"Escolas",emoji:"🏫"},
+  {id:"festival",label:"Festivais",emoji:"🎪"},
   {id:"proxecto",label:"Proxectos",emoji:"🚀"},
+  {id:"espectáculo",label:"Espectáculos",emoji:"🎬"},
+  {id:"espazo",label:"Espazos",emoji:"📍"},
 ];
