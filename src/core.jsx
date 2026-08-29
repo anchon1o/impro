@@ -253,7 +253,19 @@ export const TOKENS_EDITABLES = [
 export function completarTema(base, modo) {
   const neutro = modo === "claro" ? NEUTRO_CLARO : NEUTRO_ESCURO;
   const acc = modo === "claro" ? ACENTOS_CLAROS : ACENTOS_ESCUROS;
-  return {...neutro, ...acc, ...base};
+  const T = {...neutro, ...acc, ...base};
+  // ⚠️ `accent` NON está nos acentos por defecto: cada tema trae o seu.
+  // Un tema propio ao que lle falte —ou que só definise unha das dúas
+  // metades, escuro ou claro— deixaba `T.accent` en `undefined`, e iso
+  // non peta: cólase no CSS como «undefined2e», o navegador tira a
+  // declaración enteira e o resultado é unha capa a pantalla completa
+  // TRANSPARENTE. Un valor que falta que se ve como un fallo de deseño.
+  //
+  // A reserva é `info` e non o acento do primeiro tema: calquera
+  // elección aquí é arbitraria, pero volver ao morado de ImproApp
+  // faríalle crer a quen ten un tema propio que o tema non se aplica.
+  if (!T.accent) T.accent = T.info;
+  return T;
 }
 
 export function avisosContraste(tema) {

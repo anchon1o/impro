@@ -96,8 +96,10 @@ export function TabGenerar({onStimulus}){
       const w=wiki.tomar(lang);
       setWikiN(wiki.cantos(lang));
       if(!w){setSel({cat,word:null,isIdea:false,baleiro:true});setSpotlight(null);return;}
-      const s={cat,word:w,isIdea:false,wiki:true};
-      setSel(s);setSpotlight(s);onStimulus?.({word:w,category:cat});trackGen(cat);trackGenSupa(cat);
+      // ⚠️ `w` xa non é unha cadea: é {t,l,d,url}. `word` segue sendo o
+      // título limpo —o que se di en voz alta— e a ficha vai aparte.
+      const s={cat,word:w.l,isIdea:false,wiki:w};
+      setSel(s);setSpotlight(s);onStimulus?.({word:w.l,category:cat});trackGen(cat);trackGenSupa(cat);
       return;
     }
     const list=getList(cat);const raw=pick(list);const isIdea=raw.endsWith("👥");const word=isIdea?raw.slice(0,-2):raw;const s={cat,word,isIdea};setSel(s);setSpotlight(s);onStimulus?.({word,category:cat});trackGen(cat);trackGenSupa(cat);};
@@ -285,8 +287,19 @@ export function TabGenerar({onStimulus}){
           <p style={{color:T.accent,fontSize:"0.7rem",letterSpacing:"0.25em",margin:0}}>{sel.cat}</p>
           {sel.isIdea&&<span style={S.tag(T.ok)}>{t(lang,"xerar.grupo")}</span>}
         </div>
-        <p style={{color:T.text,fontSize:"1.8rem",fontWeight:800,margin:"0 0 0.75rem",cursor:"pointer"}} onClick={()=>setSpotlight(sel)}>{sel.word}</p>
-        <div style={{display:"flex",gap:"0.5rem",justifyContent:"center"}}>
+        <p style={{color:T.text,fontSize:"1.8rem",fontWeight:800,margin:sel.wiki?"0 0 0.35rem":"0 0 0.75rem",cursor:"pointer"}} onClick={()=>setSpotlight(sel)}>{sel.word}</p>
+        {/* ⚠️ A ficha só para a Wikipedia, e debaixo da palabra, non no
+            canto dela: o estímulo segue sendo a palabra. A descrición
+            falta a miúdo na Wikipedia galega, e cando falta non se pon
+            nada: unha liña baleira di menos ca ningunha liña. */}
+        {sel.wiki&&<>
+          {sel.wiki.d&&<p style={{color:T.text3,fontSize:"0.84rem",lineHeight:1.5,margin:"0 0 0.75rem",fontStyle:"italic"}}>{sel.wiki.d}</p>}
+          {!sel.wiki.d&&<div style={{height:"0.4rem"}}/>}
+        </>}
+        <div style={{display:"flex",gap:"0.5rem",justifyContent:"center",flexWrap:"wrap"}}>
+          {sel.wiki&&<a href={sel.wiki.url} target="_blank" rel="noopener noreferrer"
+            style={{...S.btn(T.accent),textDecoration:"none",display:"inline-block",minHeight:38,lineHeight:"1.4rem"}}>
+            {t(lang,"xerar.lerNaWikipedia")}</a>}
           <button onClick={()=>setSpotlight(sel)} style={S.btn(T.bg3,T.text2)}>{t(lang,"xerar.pantallaChea")}</button>
           <button onClick={()=>saveFav(sel)} style={S.btn(T.bg3,T.text2)}>♡ Gardar</button>
         </div>

@@ -1,150 +1,120 @@
-# ImproApp · taxonomía de Universo + formato de importación
+# ImproApp · o halo do tema + a ficha da Wikipedia
 
-Entrega completa e **acumulativa**: substitúe todas as anteriores.
-**Fusionar, nunca substituír.**
-
-⚠️ **Esta vez SI hai SQL que correr**, e antes de subir o código.
+Entrega completa e **acumulativa**. **Fusionar, nunca substituír.**
+Sen SQL novo nesta entrega (o de Universo xa o correches).
 
 ---
 
-## Que facer, por orde
+## 1 · O halo morado — e por que che seguía saíndo
 
-1. **SQL Editor de Supabase** → executar `supabase_universo_taxonomia.sql`.
-   É idempotente e non borra ningunha ficha. Ao final leva as consultas
-   de comprobación: deben saír sete categorías e cero fichas orfas.
-2. Arrastrar o contido sobre o repo e **FUSIONAR**.
-3. `src/supabase.js` non en vermello · `.github/` na raíz.
-4. Commit → Push.
+O Spotlight xa collía `T.accent` desde a entrega anterior: verifiqueino
+no zip. **Pero atopei un burato que explica exactamente o que ves se o
+teu tema azul é un TEMA PROPIO.**
 
-Ficheiros novos: `supabase_universo_taxonomia.sql`,
-`IMPORTAR_UNIVERSO.md`, `src/auth/NovoContrasinal.jsx`.
+`completarTema()` mestura o neutro, os acentos por defecto e o tema. E
+os acentos por defecto **non inclúen `accent`**: cada tema trae o seu.
+Se un tema propio non o trae —ou só definiu unha das dúas metades,
+escuro ou claro— `T.accent` quedaba en **`undefined`**.
 
----
+E `undefined` non peta. Cólase no CSS como `undefined2e`, o navegador
+tira a declaración enteira, e o resultado é unha capa a pantalla
+completa **transparente**: vese o que hai debaixo, incluída a tarxeta
+do estímulo. Un valor que falta que parece un fallo de deseño.
 
-## ⚠️ 0. PRIMEIRO, UN AVISO SOBRE UN FICHEIRO QUE XA TES
+Agora `completarTema()` garante sempre un acento. A reserva é `info` e
+**non** o acento do primeiro tema: calquera elección aí é arbitraria,
+pero volver ao morado de ImproApp faríalle crer a quen ten un tema
+propio que o tema non se aplica.
 
-**`supabase_universo_seed.sql` xa non se pode executar, e se o
-executases faría dano.**
+⚠️ **Se o teu tema azul é un dos catro de serie e non un propio**,
+entón o que ves é a versión anterior: comproba en Vercel → Deployments
+que o último despregue é o do commit coa entrega das cores, e recarga
+con caché baleira.
 
-Empeza así:
+**Como distinguilo en tres segundos:** no Spotlight, o rótulo pequeno
+coa categoría —«PROFESIÓN»— usa **a mesma** `T.accent` que o halo. Se
+ese rótulo tamén sae morado, é o build vello. Se sae azul e só o halo
+está morado, mándame unha captura porque daquela é outra cousa.
 
-    delete from universo where user_id is null and verificado = true;
+### `test_spotlight_tema.jsx`, 17 casos
 
-Iso **borra todas as fichas publicadas sen dono**, incluídas as que
-crearas ti desde Admin. E despois falla, porque insire en `verificado`,
-que desde `_modelo.sql` é unha **columna XERADA** e devolve «column can
-only be updated to DEFAULT».
-
-Ou sexa: borra primeiro e peta despois. Deixa a base de datos baleira e
-sen sementar.
-
-Non o toco nesta entrega porque non forma parte do que me pediches,
-pero **póñelle unha cabeceira de NON EXECUTAR** ou bórrao. É unha mina
-antipersoa nun cartafol de migracións, e a única razón de que non
-estoupase é que ninguén tivo motivo para volver correlo.
-
----
-
-## 1. A taxonomía nova
-
-`supabase_universo_taxonomia.sql` deixa as sete:
-
-    PERSOA · COMPAÑÍA · ESCOLA · FESTIVAL · PROXECTO · ESPECTÁCULO · ESPAZO
-
-- **Espectáculo** é nova, sobre a plantilla `proxecto` — que xa ten
-  autoría, dirección, elenco, produción, estrea, duración e onde se
-  presentou. Non fai falta plantilla nova.
-- **Colectivo** → Compañía, e engádeselle a etiqueta `colectivo`.
-- **Garito** → Espazo, e engádeselle a etiqueta `garito`.
-- **Formato** → Espectáculo, por se chegou a existir.
-
-Tres detalles que decidiron como está escrita:
-
-⚠️ **Móvense as fichas ANTES de borrar as categorías.** Ao revés
-quedarían fichas apuntando a unha categoría que xa non existe, e
-desaparecerían dos filtros. Hai un caso de proba que comproba a orde no
-propio ficheiro.
-
-⚠️ **`tags` é `jsonb`, non `text[]`.** `array_append` daría un erro de
-tipos; úsase o operador `||` con jsonb.
-
-⚠️ **Non se escribe en `verificado`**, que é xerada desde `estado`.
-
-O borrado das vellas leva rede: só se borran se de verdade non quedou
-ningunha ficha dentro. Se quedase algunha, prefiro que a categoría siga
-aí a que a ficha desapareza.
-
-### E unha cousa que atopei mirando isto
-
-`UNIVERSO_TIPOS` en `datos.js` —a lista de reserva para cando non hai
-rede— **tiña cinco categorías cando na base de datos xa había oito**.
-Nunca deu erro porque só se ve sen conexión, que é xusto cando ninguén
-está a comprobar se o filtro está completo. Actualizada ás sete.
-
-**`test_universo_taxonomia.jsx`** (14 casos) ata as dúas fontes que
-están no repo —a lista do código e o SQL— e esixe que digan o mesmo.
-Non podo probar contra Supabase, pero se alguén engade unha categoría
-nun só dos dous sitios, isto falla.
-
-⚠️ E un tropezo meu que queda escrito no ficheiro: a primeira versión
-buscaba `array_append` no SQL para comprobar que non se usaba… e
-atopábao no comentario que avisa de non usalo. A proba dábase positivo
-a si mesma. Agora le só as liñas de código.
+⚠️ **Mirar que non haxa hexadecimais no ficheiro non abonda.** Isto
+monta o Spotlight cos catro temas nos dous modos e comproba o
+RESULTADO: que apareza o acento do tema, e que **non apareza o morado
+do tema orixinal** —nin como hexadecimal nin como `rgba(224,64,251)`,
+que a regra de cores non ve—. Máis o caso do tema incompleto, que é o
+que destapou isto.
 
 ---
 
-## 2. O formato de importación
+## 2 · A ficha da Wikipedia
 
-`IMPORTAR_UNIVERSO.md`: campos, os sete tipos, que vai en `datos`
-segundo o tipo, e **un prompt listo para pegarlle a outra IA**.
+Tes razón: **non estaba feita.** Quedou parada esperando tres decisións
+que non chegaron e non volvín sacar o tema. Tomeinas eu:
 
-A regra que máis importa dese prompt: pedirlle que che diga **de que
-fichas non atopou nada**. Unha IA que che devolve as vinte e seis con
-descrición é unha IA que inventou unhas cantas.
+1. **A ficha vai DEBAIXO da palabra, non no canto dela.** O estímulo
+   segue sendo a palabra grande; a descrición de Wikidata vai en cursiva
+   debaixo, e o botón ao lado de «Pantalla chea».
+2. **O Spotlight ségueseabrindo igual** ao xerar. Ao pechalo tes a
+   ficha coa ligazón. Non cambiei ese comportamento porque o estímulo
+   séguese amosando en escenario.
+3. **Cando non hai descrición non se pon nada.** Na Wikipedia galega
+   faltan moitas, e unha liña baleira di menos ca ningunha liña.
 
-O importador que le ese JSON aínda **non está feito**: é a tarefa
-seguinte. O documento vai antes a propósito, para que poidas ir
-recollendo os datos mentres eu o construo.
+### O que había que arranxar por debaixo
+
+⚠️ **A reserva gardaba só o título xa limpo, e a descrición tirábase.**
+Iso deixaba a categoría sen as dúas cousas que pedías:
+
+- sen **ficha**, porque non quedaba nada que contar;
+- e sobre todo sen **ligazón**, porque o título limpo non serve para
+  construíla. «Mercurio (planeta)» límpase a «Mercurio», e
+  `/wiki/Mercurio` leva á páxina de desambiguación, non ao planeta.
+
+Agora a reserva garda `{t, l, d}`: título orixinal para a ligazón,
+limpo para dicir en voz alta, descrición para a ficha. `seguinte()`
+devolve a ligazón xa feita.
+
+⚠️ **E a reserva vella non se tira.** Quen xa usase a categoría ten
+cadeas soltas no dispositivo: convértense ao ler. Baleirarlle a reserva
+a alguén para cambiar un formato interno é facerlle pagar a el unha
+decisión miña.
+
+⚠️ **`WIKIS` estaba en gl/es/en** cando a interface xa vai por seis: en
+portugués, italiano e catalán o estímulo saía da Wikipedia galega. É o
+mesmo que lles pasaba ás táboas de meses. Engadidos os tres.
+
+Sabotaxe comprobada: armar a ligazón co título limpo en vez do
+orixinal fai fallar *a ligazón conserva o título ORIXINAL*.
 
 ---
 
-## 3. Nas entregas anteriores
+## 3 · Que hai que facer para aplicalo
 
-- **Recuperación de contrasinal**, que estaba a medias: `updateUser()`
-  non se chamaba en todo o proxecto. Panel novo, aviso de ligazón
-  caducada, e cambio desde Axustes → Conta.
-- **O morado do primeiro tema** conxelado en catro sitios, e a
-  excepción de cores de `core.jsx` partida pola metade.
-- **As rutas absolutas** das 36 probas.
-- **I02**: Universo, Axenda e LoginModal. 496 cadeas nos seis idiomas.
+Fusionar, comprobar que `src/supabase.js` non está en vermello, Commit
+→ Push. Sen SQL.
 
-⚠️ Segue pendente que engadas `https://improapp.vercel.app` aos
-**Redirect URLs** de Supabase, ou o correo de recuperación non chega
-onde debe.
+⚠️ Segue pendente de ti: engadir `https://improapp.vercel.app` aos
+**Redirect URLs** de Supabase, e marcar `supabase_universo_seed.sql`
+como NON EXECUTAR (borra fichas publicadas e despois peta).
 
 ---
 
 ## Verificación
 
 - `npx eslint src` → **0**
-- **40 ficheiros · 1.890 casos · 0 con fallos**
+- **41 ficheiros · 1.920 casos · 0 con fallos**
 
 ---
 
 ## Para o BACKLOG
 
-> **U01** · Taxonomía de Universo simplificada a sete categorías · 🟢 ·
-> Espectáculo nova sobre a plantilla `proxecto`; Colectivo e Garito
-> pasan a etiqueta. Migración idempotente que move as fichas antes de
-> borrar as categorías.
+> **B89** · `completarTema()` non garantía `accent` · 🟢 · Un tema
+> propio sen acento —ou con só unha metade definida— deixaba `undefined`
+> no CSS: a capa a pantalla completa quedaba transparente en vez de
+> petar. Reserva a `info`.
 
-> **B88** · `UNIVERSO_TIPOS` tiña cinco categorías cando na BD había
-> oito · 🟢 · Só se ve sen conexión, por iso durou. Proba nova que ata
-> a lista do código co SQL.
-
-> **⚠️ PENDENTE** · `supabase_universo_seed.sql` borra fichas publicadas
-> e despois peta ao inserir en `verificado`. Marcar como NON EXECUTAR
-> ou borrar.
-
-> **U02** · Importador JSON para Universo — formato definido en
-> `IMPORTAR_UNIVERSO.md`, código pendente.
+> **R10c** · **Ficha e ligazón nas xeracións da Wikipedia** · 🟢 · A
+> reserva garda agora título orixinal, título limpo e descrición. ⚠️ A
+> ligazón precisa o título ORIXINAL: o limpo leva á desambiguación.
+> Formato vello convértese ao ler. `WIKIS` completado aos seis idiomas.

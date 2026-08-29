@@ -45,7 +45,11 @@ const POR_TIRO = 20;    // cantos pide a API de cada vez
 // A Wikipedia do idioma activo. ⚠️ Non ten sentido dar estímulos en
 // castelán a alguén que ten a app en galego: o estímulo dise en voz
 // alta nun escenario.
-export const WIKIS = { gl: 'gl', es: 'es', en: 'en' };
+// ⚠️ Os SEIS, non tres. Estaba en gl/es/en cando a interface xa ía por
+// seis, e as outras tres caían ao galego sen dar erro — o mesmo que lle
+// pasaba ás táboas de meses. Un estímulo dise en voz alta: darllo en
+// galego a quen ten a app en italiano non é un detalle.
+export const WIKIS = { gl: 'gl', es: 'es', en: 'en', pt: 'pt', it: 'it', ca: 'ca' };
 export const wikiDe = (lang) => WIKIS[lang] || 'gl';
 
 // ⚠️ `generator=random` en vez de `list=random`, e `prop=description`.
@@ -146,14 +150,39 @@ export function cantos(lang) {
   return Array.isArray(b[wikiDe(lang)]) ? b[wikiDe(lang)].length : 0;
 }
 
-export function gardar(lang, titulos) {
+// ⚠️ A RESERVA GARDA FICHAS, NON CADEAS.
+//
+// Gardaba só o título xa limpo, e a descrición de Wikidata usábase para
+// filtrar e tirábase. Iso deixaba a categoría sen dúas cousas:
+//
+//   · a ficha, porque non quedaba nada que contar;
+//   · e sobre todo a LIGAZÓN, porque o título limpo non serve para
+//     construíla. «Mercurio (planeta)» límpase a «Mercurio», e
+//     `/wiki/Mercurio` leva á desambiguación, non ao planeta.
+//
+// Así que se garda `{t, l, d}`: título orixinal (para a ligazón), limpo
+// (para dicir en voz alta) e descrición (para a ficha).
+export function ficha(x) {
+  // ⚠️ Compatible co formato vello. Quen xa teña reserva no dispositivo
+  // ten cadeas soltas: convértense en vez de tirarse. Baleirar a
+  // reserva de alguén para cambiar un formato interno é facerlle pagar
+  // a el unha decisión miña.
+  if (typeof x === 'string') return { t: x, l: limpar(x), d: '' };
+  if (x && typeof x === 'object' && typeof x.t === 'string') {
+    return { t: x.t, l: x.l || limpar(x.t), d: x.d || '' };
+  }
+  return null;
+}
+
+export function gardar(lang, entradas) {
   const w = wikiDe(lang);
   const b = ler();
-  const previos = Array.isArray(b[w]) ? b[w] : [];
+  const previos = (Array.isArray(b[w]) ? b[w] : []).map(ficha).filter(Boolean);
   // Sen repetidos: a API pode devolver algo que xa está na reserva, e
-  // que saia dúas veces o mesmo nunha sesión nótase moito.
-  const vistos = new Set(previos);
-  const novos = titulos.filter((x) => x && !vistos.has(x));
+  // que saia dúas veces o mesmo nunha sesión nótase moito. Compárase
+  // polo título limpo, que é o que ve quen o usa.
+  const vistos = new Set(previos.map((x) => x.l));
+  const novos = entradas.map(ficha).filter((x) => x && !vistos.has(x.l));
   b[w] = [...previos, ...novos].slice(-TOPE);
   escribir(b);
   return b[w].length;
@@ -165,13 +194,15 @@ export function gardar(lang, titulos) {
 export function seguinte(lang) {
   const w = wikiDe(lang);
   const b = ler();
-  const lista = Array.isArray(b[w]) ? b[w] : [];
+  const lista = (Array.isArray(b[w]) ? b[w] : []).map(ficha).filter(Boolean);
   if (lista.length === 0) return null;
   const i = Math.floor(Math.random() * lista.length);
-  const titulo = lista[i];
+  const escollida = lista[i];
   b[w] = lista.filter((_, k) => k !== i);
   escribir(b);
-  return titulo;
+  // A ligazón ármase aquí, co título ORIXINAL, e vai xa feita: quen
+  // pinta non ten por que saber de que Wikipedia sae.
+  return { ...escollida, url: paxinaDe(lang, escollida.t) };
 }
 
 export const baleirar = (lang) => {
@@ -206,8 +237,8 @@ export async function repoñer(lang, { forzar = false } = {}) {
       .map((x) => ({ titulo: x.title, desc: x.description || '' }));
     const bos = brutos
       .filter((x) => serve(x.titulo, x.desc))
-      .map((x) => limpar(x.titulo))
-      .filter((x) => serve(x));
+      .map((x) => ({ t: x.titulo, l: limpar(x.titulo), d: x.desc }))
+      .filter((x) => serve(x.l));
     const n = gardar(lang, bos);
     // Dise cantos se descartaron: se o filtro está a botar o 90 %, iso
     // é un dato, non un detalle.

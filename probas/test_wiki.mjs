@@ -97,9 +97,14 @@ ok('as reservas de cada idioma son independentes', cantos('es') === 0);
 // ⚠️ Consómese e QUÍTASE: se quedase, repetiríase en canto se esgotase
 // a variedade, e a gracia é que non se repita nunca.
 const t1 = seguinte('gl');
-ok('seguinte dá un título', typeof t1 === 'string' && t1.length > 0);
+// ⚠️ Xa non devolve unha cadea: devolve a ficha {t,l,d,url}. O título
+// limpo é o que se di en voz alta; o orixinal é o que fai a ligazón.
+ok('seguinte dá unha ficha, non unha cadea',
+  t1 && typeof t1 === 'object' && typeof t1.l === 'string' && t1.l.length > 0, JSON.stringify(t1));
+ok('  e trae a ligazón feita',
+  typeof t1.url === 'string' && t1.url.startsWith('https://gl.wikipedia.org/wiki/'), t1.url);
 ok('⚠️ e quítao da reserva', cantos('gl') === 3);
-const sacados = [t1, seguinte('gl'), seguinte('gl'), seguinte('gl')];
+const sacados = [t1, seguinte('gl'), seguinte('gl'), seguinte('gl')].map((x) => x.l);
 ok('⚠️ sácanse todos sen repetir ningún', new Set(sacados).size === 4, sacados.join(','));
 ok('coa reserva baleira devolve null, non peta', seguinte('gl') === null);
 
@@ -148,9 +153,20 @@ ok('e devolve canto quedou', r.ok && r.n > 0, JSON.stringify(r));
 ok('⚠️ dise cantos se pediron e cantos se aceptaron',
   r.pedidos === 6 && r.aceptados === 3, `${r.pedidos}/${r.aceptados}`);
 ok('⚠️ e o ruído non entrou na reserva', cantos('gl') === 3, cantos('gl'));
-const gardados = [seguinte('gl'), seguinte('gl'), seguinte('gl')].sort();
+const fichas = [seguinte('gl'), seguinte('gl'), seguinte('gl')];
+const gardados = fichas.map((x) => x.l).sort();
 ok('⚠️ o paréntese limpouse ao gardar', gardados.includes('Mercurio'), gardados.join(','));
 ok('e non hai anexos nin anos', !gardados.some((x) => /Anexo|1987|Aphis/.test(x)), gardados.join(','));
+
+// ⚠️ ESTE É O CASO QUE FALTABA E QUE DEIXABA A CATEGORÍA SEN LIGAZÓN.
+// O título límpase para dicilo en voz alta, pero a URL ten que levar o
+// ORIXINAL: `/wiki/Mercurio` vai á desambiguación, non ao planeta.
+const merc = fichas.find((x) => x.l === 'Mercurio');
+ok('⚠️ pero a ligazón conserva o título ORIXINAL',
+  merc && /Mercurio%20\(planeta\)|Mercurio_\(planeta\)|Mercurio%20%28planeta%29/.test(merc.url),
+  merc && merc.url);
+ok('  e a descrición de Wikidata non se tira',
+  fichas.some((x) => x.d && x.d.length > 0), JSON.stringify(fichas.map((x) => x.d)));
 
 // ⚠️ NUNCA LANZA. Chámase en segundo plano; un fallo de rede aquí non
 // pode chegar á interface.
@@ -167,7 +183,8 @@ localStorage.clear();
 gardar('gl', ['Muíño', 'Faro', 'Submarino', 'Ponte']);
 globalThis.__fetchFallar.push('wiki');
 const senRede = tomar('gl');
-ok('⚠️ SEN REDE, coa reserva chea, segue dando estímulos', typeof senRede === 'string', senRede);
+ok('⚠️ SEN REDE, coa reserva chea, segue dando estímulos',
+  senRede && typeof senRede.l === 'string', JSON.stringify(senRede));
 globalThis.__fetchFallar.length = 0;
 
 // Non se pide nada se hai de sobra.
@@ -192,6 +209,29 @@ ok('e un 429 dise, non se ignora', r.ok === false && r.motivo === 'resposta');
 
 globalThis.fetch = fetchOrixinal;
 localStorage.clear();
+
+
+// ═══════════════════════════════════════════════════════════════════
+// COMPATIBILIDADE COA RESERVA VELLA
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ Quen xa usase a categoría ten no dispositivo unha lista de CADEAS,
+// do formato anterior. Baleirarlla para cambiar un formato interno é
+// facerlle pagar a el unha decisión miña: convértese.
+localStorage.clear();
+localStorage.setItem('impro_wiki_v1', JSON.stringify({ gl: ['Muíño', 'Mercurio (planeta)'] }));
+ok('a reserva vella séguese contando', cantos('gl') === 2, cantos('gl'));
+const vella = seguinte('gl');
+ok('⚠️ e unha cadea vella convértese en ficha',
+  vella && vella.l === 'Muíño' || vella.l === 'Mercurio', JSON.stringify(vella));
+ok('  cunha ligazón utilizable', typeof vella.url === 'string' && vella.url.includes('wikipedia.org'), vella.url);
+
+// ── Os seis idiomas ────────────────────────────────────────────────
+// ⚠️ `WIKIS` estaba en gl/es/en cando a interface xa ía por seis, e as
+// outras tres caían ao galego. Un estímulo dise en voz alta.
+['gl', 'es', 'en', 'pt', 'it', 'ca'].forEach((l) => {
+  ok(`${l}: ten a súa Wikipedia`, wikiDe(l) === l, wikiDe(l));
+});
+ok('e un idioma descoñecido segue a caer ao galego', wikiDe('zz') === 'gl');
 
 console.log(f ? `\n${f} FALLOS` : '\n✓ Todos os casos da Wikipedia pasan');
 process.exit(f ? 1 : 0);
