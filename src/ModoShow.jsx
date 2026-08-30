@@ -152,10 +152,10 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
 
     {/* Cabeceira */}
     <div style={{background:T.bg2,borderBottom:`1px solid ${T.border}`,padding:"0.5rem 0.9rem",display:"flex",alignItems:"center",gap:"0.75rem",flexShrink:0}}>
-      <span style={{fontWeight:900,fontSize:"0.9rem",color:T.text}}>🎬 En directo</span>
+      <span style={{fontWeight:900,fontSize:"0.9rem",color:T.text}}>{t(lang,"show.enDirecto")}</span>
       {activa&&<span style={{color:T.info,fontWeight:700,fontSize:"0.85rem",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flex:1}}>▶ {activa.nombre}</span>}
       {!activa&&<span style={{flex:1}}/>}
-      <button onClick={onClose} style={{...S.btn(T.bg3,T.text3),fontSize:"0.78rem",padding:"0.3rem 0.7rem"}}>✕ Saír</button>
+      <button onClick={onClose} style={{...S.btn(T.bg3,T.text3),fontSize:"0.78rem",padding:"0.3rem 0.7rem"}}>{t(lang,"show.sair")}</button>
     </div>
 
     <div style={{flex:1,display:"grid",gridTemplateColumns:"minmax(0,1.6fr) minmax(0,1fr)",gap:"0.6rem",padding:"0.6rem",overflow:"hidden"}}>
@@ -168,7 +168,7 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
           {estimulo?(<>
             <p style={{color:T.accent,fontSize:"0.68rem",letterSpacing:"0.2em",margin:"0 0 0.3rem",fontFamily:FONT_MONO,fontVariantNumeric:"tabular-nums"}}>{iconOf(estimulo.cat)} {estimulo.cat}</p>
             <p style={{color:T.text,fontWeight:900,fontSize:"clamp(1.3rem,3.4vw,2.1rem)",margin:0,lineHeight:1.15}}>{estimulo.word}</p>
-          </>):(<p style={{color:T.text4,fontSize:"0.85rem",margin:"0.8rem 0"}}>Xera un estímulo para a escena</p>)}
+          </>):(<p style={{color:T.text4,fontSize:"0.85rem",margin:"0.8rem 0"}}>{t(lang,"show.xeraEstimulo")}</p>)}
         </div>
 
         {/* Categorías */}
@@ -211,8 +211,8 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
         {/* Audio */}
         <div style={{background:T.bg2,border:`1.5px solid ${T.border}`,borderRadius:12,padding:"0.7rem"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.5rem"}}>
-            <span style={{color:T.text3,fontSize:"0.7rem",letterSpacing:"0.1em",fontFamily:FONT_MONO,fontVariantNumeric:"tabular-nums"}}>AUDIO</span>
-            {pistas.length>0&&<button onClick={pararTodo} style={{...S.btn(T.bg3,T.danger),fontSize:"0.72rem",padding:"0.2rem 0.5rem"}}>⏹ Todas</button>}
+            <span style={{color:T.text3,fontSize:"0.7rem",letterSpacing:"0.1em",fontFamily:FONT_MONO,fontVariantNumeric:"tabular-nums"}}>{t(lang,"show.audio")}</span>
+            {pistas.length>0&&<button onClick={pararTodo} style={{...S.btn(T.bg3,T.danger),fontSize:"0.72rem",padding:"0.2rem 0.5rem"}}>{t(lang,"show.todas")}</button>}
           </div>
           {pistas.map(p=>(<div key={p.id} style={{background:T.bg3,borderRadius:8,padding:"0.45rem 0.6rem",marginBottom:"0.35rem"}}>
             <div style={{display:"flex",alignItems:"center",gap:"0.45rem"}}>
@@ -230,21 +230,21 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
       {/* DEREITA */}
       <div style={{display:"flex",flexDirection:"column",gap:"0.6rem",minHeight:0}}>
         <div style={{display:"flex",gap:2,background:T.bg3,borderRadius:9,padding:3,flexShrink:0}}>
-          {[["rundown","📋 Rundown"],["qr",`📱 Público${propostas.length?` (${propostas.length})`:""}`]].map(([id,l])=>
+          {[["rundown",t(lang,"show.rundown")],["qr",propostas.length?t(lang,"show.publicoN",{n:propostas.length}):t(lang,"show.publico")]].map(([id,l])=>
             <button key={id} onClick={()=>setPanel(id)} style={{...S.btn(panel===id?T.bg2:"transparent",panel===id?T.text:T.text3),flex:1,borderRadius:7,fontSize:"0.76rem",padding:"0.32rem"}}>{l}</button>)}
         </div>
 
         {panel==="rundown"&&<div style={{background:T.bg2,border:`1.5px solid ${T.border}`,borderRadius:12,padding:"0.7rem",flex:1,overflowY:"auto",minHeight:0}}>
-          {seguinte&&!editando&&<button onClick={avanzar} style={{...S.btn(T.info,"#000"),width:"100%",marginBottom:"0.6rem",padding:"0.5rem"}}>⏭ Seguinte: {seguinte.nombre}</button>}
+          {seguinte&&!editando&&<button onClick={avanzar} style={{...S.btn(T.info,"#000"),width:"100%",marginBottom:"0.6rem",padding:"0.5rem"}}>{t(lang,"show.seguinte",{n:seguinte.nombre})}</button>}
 
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.5rem",gap:"0.4rem",flexWrap:"wrap"}}>
-            <span style={{color:T.text4,fontSize:"0.7rem",fontFamily:FONT_MONO,letterSpacing:"0.06em",textTransform:"uppercase"}}>Escaleta</span>
+            <span style={{color:T.text4,fontSize:"0.7rem",fontFamily:FONT_MONO,letterSpacing:"0.06em",textTransform:"uppercase"}}>{t(lang,"show.escaleta")}</span>
             <div style={{flex:1}}/>
             <button onClick={()=>{setImportando(v=>!v);setEditando(false);}} style={{...S.btn(importando?T.accent:T.bg3,importando?"#fff":T.text3),fontSize:"0.72rem",padding:"0.28rem 0.7rem",minHeight:32}}>
-              ⬇ Importar
+              {t(lang,"show.importar")}
             </button>
             <button onClick={()=>{setEditando(e=>!e);setImportando(false);}} style={{...S.btn(editando?T.accent:T.bg3,editando?"#fff":T.text3),fontSize:"0.72rem",padding:"0.28rem 0.7rem",minHeight:32}}>
-              {editando?"✓ Feito":"✎ Editar"}
+              {t(lang,editando?"show.feito":"show.editar")}
             </button>
           </div>
 
@@ -262,13 +262,13 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
           {editando&&<div style={{display:"flex",gap:"0.35rem",marginBottom:"0.6rem"}}>
             <input value={novaAct} onChange={e=>setNovaAct(e.target.value)}
               onKeyDown={e=>{if(e.key==="Enter")engadirAct();}}
-              placeholder="Nova actuación" aria-label="Nova actuación"
+              placeholder={t(lang,"show.novaActuacion")} aria-label={t(lang,"show.novaActuacion")}
               style={{...S.input,flex:1,minHeight:38,padding:"0.4rem 0.6rem"}}/>
             <button onClick={engadirAct} style={{...S.btn(T.accent),minHeight:38,padding:"0.35rem 0.8rem"}}>＋</button>
           </div>}
 
           {(!rundown||rundown.length===0)&&<p style={{color:T.text4,fontSize:"0.8rem",textAlign:"center",padding:"1.5rem 0"}}>
-            {editando?"Engade a primeira actuación arriba.":"Sen escaleta. Preme ✎ Editar para crearlla."}
+            {t(lang,editando?"show.primeiraActuacion":"show.senEscaleta")}
           </p>}
 
           <div style={{display:"flex",flexDirection:"column",gap:"0.3rem"}}>
@@ -280,11 +280,11 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
               </button>
               {!editando&&a.activa&&<span style={{color:T.info,fontSize:"0.7rem"}}>▶</span>}
               {editando&&<span style={{display:"flex",gap:"0.15rem",flexShrink:0}}>
-                <button onClick={()=>moverAct(a.id,-1)} disabled={i===0} aria-label="Subir"
+                <button onClick={()=>moverAct(a.id,-1)} disabled={i===0} aria-label={t(lang,"show.subir")}
                   style={{background:"none",border:"none",color:i===0?T.text4:T.text3,cursor:i===0?"default":"pointer",fontSize:"0.8rem",padding:"0.15rem 0.25rem"}}>▲</button>
-                <button onClick={()=>moverAct(a.id,1)} disabled={i===(rundown||[]).length-1} aria-label="Baixar"
+                <button onClick={()=>moverAct(a.id,1)} disabled={i===(rundown||[]).length-1} aria-label={t(lang,"show.baixar")}
                   style={{background:"none",border:"none",color:i===(rundown||[]).length-1?T.text4:T.text3,cursor:i===(rundown||[]).length-1?"default":"pointer",fontSize:"0.8rem",padding:"0.15rem 0.25rem"}}>▼</button>
-                <button onClick={()=>quitarAct(a.id)} aria-label="Eliminar"
+                <button onClick={()=>quitarAct(a.id)} aria-label={t(lang,"show.eliminar")}
                   style={{background:"none",border:"none",color:T.danger,cursor:"pointer",fontSize:"0.8rem",padding:"0.15rem 0.25rem"}}>✕</button>
               </span>}
             </div>))}
@@ -294,19 +294,19 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
         {panel==="qr"&&<div style={{background:T.bg2,border:`1.5px solid ${T.border}`,borderRadius:12,padding:"0.7rem",flex:1,overflowY:"auto",minHeight:0}}>
           {!salaCode?(<div style={{textAlign:"center",padding:"1.2rem 0"}}>
             <p style={{fontSize:"2rem",margin:"0 0 0.5rem"}}>📱</p>
-            <p style={{color:T.text3,fontSize:"0.8rem",marginBottom:"0.85rem",lineHeight:1.5}}>Abre unha sala para recibir propostas do público en directo.</p>
-            <button onClick={abrir} style={{...S.btn(T.accent),padding:"0.45rem 1.1rem"}}>Abrir sala</button>
+            <p style={{color:T.text3,fontSize:"0.8rem",marginBottom:"0.85rem",lineHeight:1.5}}>{t(lang,"show.abreSalaAxuda")}</p>
+            <button onClick={abrir} style={{...S.btn(T.accent),padding:"0.45rem 1.1rem"}}>{t(lang,"show.abrirSala")}</button>
           </div>):(<>
             <div style={{textAlign:"center",marginBottom:"0.7rem"}}>
               <p style={{color:T.accent,fontFamily:FONT_MONO,fontVariantNumeric:"tabular-nums",fontWeight:900,fontSize:"1.5rem",letterSpacing:"0.2em",margin:"0 0 0.4rem"}}>{salaCode}</p>
               <QRCode value={`${window.location.href.split("?")[0]}?sala=${salaCode}`} size={110}/>
-              <button onClick={pechar} style={{...S.btn(T.bg3,T.danger),fontSize:"0.74rem",padding:"0.25rem 0.7rem",marginTop:"0.5rem"}}>⏹ Pechar</button>
+              <button onClick={pechar} style={{...S.btn(T.bg3,T.danger),fontSize:"0.74rem",padding:"0.25rem 0.7rem",marginTop:"0.5rem"}}>{t(lang,"show.pechar")}</button>
             </div>
             <div style={{display:"flex",flexDirection:"column",gap:"0.3rem"}}>
-              {[...propostas].reverse().map((p,i)=>(<button key={i} onClick={()=>setEstimulo({cat:p.cat||"PÚBLICO",word:p.texto})} style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.4rem 0.6rem",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+              {[...propostas].reverse().map((p,i)=>(<button key={i} onClick={()=>setEstimulo({cat:p.cat||t(lang,"show.catPublico"),word:p.texto})} style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.4rem 0.6rem",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
                 <span style={{color:T.text,fontSize:"0.79rem"}}>{p.texto}</span>
               </button>))}
-              {propostas.length===0&&<p style={{color:T.text4,fontSize:"0.78rem",textAlign:"center",padding:"0.8rem 0"}}>Agardando propostas...</p>}
+              {propostas.length===0&&<p style={{color:T.text4,fontSize:"0.78rem",textAlign:"center",padding:"0.8rem 0"}}>{t(lang,"show.agardandoPropostas")}</p>}
             </div>
           </>)}
         </div>}

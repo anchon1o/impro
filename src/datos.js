@@ -132,41 +132,26 @@ export const MANUAL_SECCIONES=[
   ]},
 ];
 
-export const UNIVERSO_DATA = [
-  {id:"u38",tipo:"compañía",nome:"Improvisual Project",pais:"🇨🇴",cidade:"Bogotá, Colombia",desc:"Compañía con máis de 12 anos de traxectoria, creadora do long form «Trilogía del error» (2013), estreado no festival «Mendoza te improvisa» e presentado en Córdoba, Buenos Aires, Lima, Arequipa, Cusco, Bogotá e Barcelona. Tamén imparte formación en habilidades brandas para empresas.",web:"improvisualproject.com",tags:["long form","colombia","formación","xira internacional"],logo:"🎭"},
-  // ── Internacional — histórico, verificado ──
-  {id:"u1",tipo:"compañía",nome:"Loose Moose Theatre",pais:"🇨🇦",cidade:"Calgary, Canadá",desc:"Fundada por Keith Johnstone, creador do Theatresports e do Maestro. Un dos centros de impro máis influentes do mundo.",web:"loosemoose.com",tags:["theatresports","johnstone","formato"],logo:"🫎"},
-  {id:"u2",tipo:"compañía",nome:"The Second City",pais:"🇺🇸",cidade:"Chicago, EUA",desc:"A compañía de impro e sketch máis famosa do mundo. Alumni: Tina Fey, Steve Carell, Bill Murray, Amy Poehler.",web:"secondcity.com",tags:["sketch","longform","comedy"],logo:"🎭"},
-  {id:"u3",tipo:"compañía",nome:"Upright Citizens Brigade",pais:"🇺🇸",cidade:"Nueva York/LA, EUA",desc:"Escola e teatro fundado por Amy Poehler. Referente do formato Harold e o longform en NY.",web:"ucbtheatre.com",tags:["harold","longform","UCB"],logo:"🎪"},
-  {id:"u4",tipo:"compañía",nome:"iO Theater",pais:"🇺🇸",cidade:"Chicago, EUA",desc:"Fundado por Del Close e Charna Halpern. Creadores do Harold. A escola máis influente do longform.",web:"ioimprov.com",tags:["harold","Del Close","longform"],logo:"🎬"},
-  {id:"u13",tipo:"escola",nome:"Loose Moose School",pais:"🇨🇦",cidade:"Calgary, Canadá",desc:"A escola orixinal de Keith Johnstone. Forma a facilitadores e actores en todo o mundo.",web:"loosemoose.com",tags:["escola","johnstone","formación"],logo:"📚"},
-  {id:"u14",tipo:"escola",nome:"Second City Training Centre",pais:"🇺🇸",cidade:"Chicago/Toronto",desc:"Programa de formación do Second City. Un dos máis reputados do mundo para actores de comedia.",web:"secondcity.com/training",tags:["escola","formación","sketch"],logo:"🎓"},
-  {id:"u16",tipo:"persoa",nome:"Keith Johnstone",pais:"🇬🇧",cidade:"Calgary (orixe: UK)",desc:"O pai do impro moderno. Creou o Theatresports, o Maestro e os conceptos de status e oferta/bloqueo. Autor de 'Impro' e 'Impro for Storytellers'.",web:"keithjohnstone.com",tags:["fundador","teórico","Theatresports"],logo:"👴"},
-  {id:"u17",tipo:"persoa",nome:"Del Close",pais:"🇺🇸",cidade:"Chicago, EUA",desc:"Co-creador do Harold con Charna Halpern. Influencia central en toda a tradición do longform americano.",web:"",tags:["Harold","longform","iO"],logo:"🎭"},
-  {id:"u18",tipo:"persoa",nome:"Viola Spolin",pais:"🇺🇸",cidade:"Chicago, EUA",desc:"Pioneira do impro teatral. Creou os 'Theater Games', base de todo o impro moderno. Nai de Paul Sills, fundador do Second City.",web:"",tags:["pioneira","theater games","orixe"],logo:"👩"},
-  {id:"u19",tipo:"persoa",nome:"Charna Halpern",pais:"🇺🇸",cidade:"Chicago, EUA",desc:"Co-fundadora do iO Theater con Del Close. Impulsora do longform e do Harold. Autora de 'Truth in Comedy'.",web:"iochicago.com",tags:["Harold","iO","longform"],logo:"👩‍🎭"},
-  {id:"u22",tipo:"persoa",nome:"Paul Sills",pais:"🇺🇸",cidade:"Chicago, EUA",desc:"Fundador do Second City, fillo de Viola Spolin. Levou os Theater Games ao escenario profesional.",web:"",tags:["fundador","Second City","theater games"],logo:"🎭"},
-  {id:"u23",tipo:"persoa",nome:"Amy Poehler",pais:"🇺🇸",cidade:"Nueva York, EUA",desc:"Cofundadora do Upright Citizens Brigade, figura clave en popularizar o longform na cultura mainstream.",web:"",tags:["UCB","longform","fundadora"],logo:"🎤"},
-  {id:"u24",tipo:"persoa",nome:"Tina Fey",pais:"🇺🇸",cidade:"Chicago, EUA",desc:"Alumna e logo directora artística do Second City, referente de como o impro alimenta a escritura de comedia.",web:"",tags:["Second City","comedia","escritura"],logo:"✍️"},
-
-  // ── Madrid — verificado por busca web ──
-  {id:"u25",tipo:"compañía",nome:"Impromadrid Teatro",pais:"🇪🇸",cidade:"Madrid, España",desc:"Compañía fundada en 1999 na Liga de Improvisación Madrileña. Máis de 15 producións propias e xiras por 15 países. Organizadora do FESTIM.",web:"impromadrid.com",tags:["España","Madrid","FESTIM"],logo:"🎭"},
-  {id:"u26",tipo:"festival",nome:"FESTIM",pais:"🇪🇸",cidade:"Madrid, España",desc:"Festival Internacional de Improvisación Teatral de Madrid, organizado por Impromadrid Teatro. O único festival internacional de impro de España, con apoio da Comunidade de Madrid.",web:"impromadrid.com",tags:["festival","España","internacional"],logo:"🎉"},
-  {id:"u27",tipo:"compañía",nome:"Impro Impar",pais:"🇪🇸",cidade:"Madrid, España",desc:"Compañía e escola fundada en 2008. Espectáculos propios como 'En Plan Improvisado' e '7 Words', ademais de formación regular.",web:"improimpar.com",tags:["España","Madrid","escola"],logo:"🎭"},
-  {id:"u28",tipo:"escola",nome:"ImproCafé",pais:"🇪🇸",cidade:"Madrid, España",desc:"Escola madrileña con mostras públicas ao final de cada trimestre e shows semanais de alumnos en La Escalera de Jacob.",web:"improcafe.es",tags:["España","Madrid","escola"],logo:"☕"},
-  {id:"u29",tipo:"compañía",nome:"WIT Impro",pais:"🇪🇸",cidade:"Madrid, España",desc:"Escola e teatro de impro madrileño con niveis de iniciación a avanzado e laboratorio de creación de formatos propios.",web:"vivirsinguion.com",tags:["España","Madrid","escola"],logo:"🎪"},
-
-  // ── Galicia — verificado por busca web ──
-  {id:"u30",tipo:"compañía",nome:"Los Duguis",pais:"🇪🇸",cidade:"A Coruña, Galicia",desc:"Compañía coruñesa de impro con longa traxectoria, shows regulares e participación no Campionato Galego de Improvisación. Con Oswaldo Digón e Marita Martínez entre os seus membros.",web:"",tags:["Galicia","A Coruña","veterana"],logo:"🎭"},
-  {id:"u31",tipo:"compañía",nome:"Improperio",pais:"🇪🇸",cidade:"Vigo, Galicia",desc:"Compañía viguesa de improvisación teatral, participante habitual do Campionato Galego de Improvisación (IMPROFIGHTERS!).",web:"",tags:["Galicia","Vigo"],logo:"🎭"},
-  {id:"u32",tipo:"compañía",nome:"The Momento",pais:"🇪🇸",cidade:"Santiago de Compostela, Galicia",desc:"Compañía compostelá de impro, participante do Campionato Galego de Improvisación e de mostras organizadas polo Centro Dramático Galego.",web:"",tags:["Galicia","Santiago"],logo:"🎭"},
-  {id:"u33",tipo:"compañía",nome:"Improversados",pais:"🇪🇸",cidade:"Santiago de Compostela, Galicia",desc:"Compañía compostelá con shows mensuais itinerantes por distintos puntos de Galicia (Santiago, Coruña, Lugo...). Xestiona a escola Subterránea.",web:"",tags:["Galicia","Santiago","escola propia"],logo:"📖"},
-  {id:"u34",tipo:"escola",nome:"Subterránea",pais:"🇪🇸",cidade:"Santiago de Compostela, Galicia",desc:"Escola de improvisación teatral e musical creada por Improversados, con formación para profesionais e afeccionados.",web:"",tags:["Galicia","escola","musical"],logo:"🏫"},
-  {id:"u35",tipo:"festival",nome:"IMPROFIGHTERS!",pais:"🇪🇸",cidade:"Santiago de Compostela, Galicia",desc:"Campionato Galego de Improvisación Teatral. Parellas de improvisadores de distintas compañías galegas compiten en formato de combate por parellas.",web:"",tags:["Galicia","campionato","competición"],logo:"🏆"},
-  {id:"u36",tipo:"escola",nome:"F!T — Formación en Improvisación Teatral",pais:"🇪🇸",cidade:"Santiago de Compostela, Galicia",desc:"Único programa formativo universitario de impro en Europa. Organizado pola Xunta de Galicia e a USC na Cidade da Cultura, con estudantes internacionais cada verán.",web:"",tags:["Galicia","universitario","internacional"],logo:"🎓"},
-  {id:"u37",tipo:"persoa",nome:"Antón Coucheiro",pais:"🇪🇸",cidade:"Santiago de Compostela, Galicia",desc:"Actor e director, un dos responsables do programa F!T e docente de dramaturxia da impro en Galicia.",web:"",tags:["Galicia","docente","director"],logo:"👨‍🏫"},
-
-];
+// ⚠️ AQUÍ ESTABA `UNIVERSO_DATA`: as 27 fichas do catálogo, escritas
+// no código. Xa non está, e é a propósito.
+//
+// Non era unha reserva: era un SUBSTITUTO. `cargarUniverso()`
+// devolvíao sempre que a táboa viñese baleira, así que a pestana
+// víase chea sen haber nada gardado. E no intre en que alguén creaba
+// a súa primeira ficha, `data.length > 0` e o catálogo desaparecía de
+// golpe. Non se borraba nada: deixaba de substituírse. Desde fóra é
+// idéntico a que alguén che baleirase o directorio, e foi o que
+// pareceu (B90).
+//
+// As 27 viven agora na táboa `universo`, postas por
+// `supabase_universo_restaurar.sql`. Son fichas de verdade: edítanse,
+// móstranse no mapa e modéranse. Antes eran texto que non se podía
+// tocar.
+//
+// ⚠️ Non se repoña «por se acaso». A decisión escrita do proxecto é
+// «sen catálogo de reserva no código: se falta contido, dise», e
+// `cargarUniverso()` distingue agora baleiro de sen conexión. A caché
+// local segue valendo, porque son fichas reais que se viron aquí.
 // ⚠️ RESERVA, NON A VERDADE. As categorías reais viven en
 // `universo_categorias` (Supabase) e edítanse desde Admin. Esta lista só
 // se usa cando non hai rede, para que os filtros non queden baleiros.

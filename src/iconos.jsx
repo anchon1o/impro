@@ -72,6 +72,9 @@ const ALTERNATIVOS = {
     plano: (
       <><path fillRule="evenodd" d="M2.6 5h18.8v14H2.6Zm1.6 1.6v10.8h15.6V6.6Z" fill="currentColor"/> <rect x="9.1" y="6.6" width="1" height="10.8" fill="currentColor" fillOpacity="0.45"/> <rect x="13.9" y="6.6" width="1" height="10.8" fill="currentColor" fillOpacity="0.45"/> <rect x="4.2" y="9.8" width="15.6" height="1" fill="currentColor" fillOpacity="0.45"/> <rect x="4.2" y="13.2" width="15.6" height="1" fill="currentColor" fillOpacity="0.45"/> <circle cx="7.4" cy="15.2" r="1.7" fill="currentColor"/> <circle cx="16.4" cy="8.6" r="1.7" fill="currentColor"/></>
     ),
+    estatisticas: (
+      <><rect x="3.2" y="13.4" width="3.6" height="7.4" rx="0.9" fill="currentColor"/> <rect x="8.6" y="8.8" width="3.6" height="12" rx="0.9" fill="currentColor"/> <rect x="14" y="11.2" width="3.6" height="9.6" rx="0.9" fill="currentColor" fillOpacity="0.55"/> <rect x="19.4" y="5.2" width="1.4" height="15.6" rx="0.7" fill="currentColor" fillOpacity="0.3"/> <path d="M4 10.6 10.4 5.4l4 3.1 5.4-4.3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/> <circle cx="10.4" cy="5.4" r="1.35" fill="currentColor"/></>
+    ),
     axenda: (
       <><path fillRule="evenodd" d="M3 4h18v17H3Zm1.6 4.2v11.2h14.8V8.2Z" fill="currentColor"/> <rect x="3" y="4" width="18" height="4.2" rx="1" fill="currentColor"/> <rect x="6.2" y="2" width="1.4" height="4.2" rx="0.7" fill="currentColor"/> <rect x="16.4" y="2" width="1.4" height="4.2" rx="0.7" fill="currentColor"/> <rect x="6" y="10.4" width="2.2" height="2.2" rx="0.4" fill="currentColor"/> <rect x="10.9" y="10.4" width="2.2" height="2.2" rx="0.4" fill="currentColor"/> <circle cx="17" cy="11.5" r="1.15" fill="currentColor" fillOpacity="0.45"/> <rect x="6" y="15.1" width="2.2" height="2.2" rx="0.4" fill="currentColor"/> <circle cx="12" cy="16.2" r="1.15" fill="currentColor" fillOpacity="0.45"/> <rect x="15.9" y="15.1" width="2.2" height="2.2" rx="0.4" fill="currentColor"/></>
     ),
@@ -393,7 +396,7 @@ const ALTERNATIVOS = {
 // `plano/iconosPlano.jsx`.
 export const ICONOS_NECESARIOS = [
   'generar', 'plano', 'reto', 'sonido', 'guia', 'sesiones', 'grupos', 'qr',
-  'universo', 'axenda', 'manual', 'ajustes',
+  'universo', 'axenda', 'estatisticas', 'manual', 'ajustes',
   'admin', 'endirecto', 'proxeccion', 'temporizador', 'idioma', 'tema', 'salir',
 ];
 
@@ -423,6 +426,7 @@ const EMOJIS = {
   qr: '📱',
   universo: '🌍',
   axenda: '📅',
+  estatisticas: '📊',
   manual: '📘',
   ajustes: '⚙️',
   admin: '🔐',

@@ -29,7 +29,10 @@ ok('a etiqueta de sonido é a correcta',
    trad('gl','sonido')==='Son' && trad('es','sonido')==='Sonido' && trad('en','sonido')==='Sound',
    [trad('gl','sonido'),trad('es','sonido'),trad('en','sonido')].join('/'));
 ok('non quedou etiqueta de Cabina', ['es','gl','en'].every(l=>!UI_STRINGS[l].show));
-ok('a botonera queda en 11 áreas: entra Plano (PL1a)', AREAS.length===11, AREAS.length);
+// ⚠️ O número non se escribe a man: o límite real é canto cabe cunha
+// tarxeta usable, e iso compróbao `test_invariantes`. Aquí só se fixa
+// que non medre sen que ninguén se decate.
+ok('a botonera vai en 12 áreas: entra Estatísticas', AREAS.length===12, AREAS.length);
 // ⚠️ R10a · Reto era o mesmo que Xerar por outra porta. Non pode quedar
 // nas dúas: se volve á botonera, volve o erro de B16.
 ok('⚠️ Reto xa non é área', !AREAS.some(a=>a.id==='reto'));
@@ -168,14 +171,31 @@ for (const [w,h,nome,cols] of [[390,844,'iPhone',3],[768,1024,'iPad V',4],
   await act(async()=>{ rv.unmount(); });
 }
 
-// ⚠️ A última fila céntrase: con 4 columnas quedan 4+4+3
-window.innerWidth=768; window.innerHeight=1024;
-let rc=null;
-await act(async()=>{ rc=TestRenderer.create(marco(<Inicio lang="gl" onIr={()=>{}}/>)); });
-const cen=tarxetas(rc.toJSON()).filter(x=>x.props.style.gridColumn);
-ok('⚠️ a última fila incompleta céntrase en vez de quedar á esquerda',
-   cen.length===1, cen.map(x=>x.props.style.gridColumn).join(','));
-await act(async()=>{ rc.unmount(); });
+// ⚠️ A última fila incompleta céntrase.
+//
+// Este caso estaba atado a un ancho fixo —768 px, catro columnas— e
+// funcionaba porque 11 áreas deixan 4+4+3. Ao pasar a 12 (4+4+4) non
+// quedaba fila incompleta e o caso rompía sen que houbese ningún erro
+// no código: probaba un ancho, non unha regra.
+//
+// Agora escóllese o ancho que DEIXA resto co número de áreas que haxa.
+const ANCHOS = [[390, 3], [768, 4], [1024, 5]];
+const conResto = ANCHOS.find(([, cols]) => AREAS.length % cols !== 0);
+if (conResto) {
+  const [ancho, cols] = conResto;
+  window.innerWidth=ancho; window.innerHeight=1024;
+  let rc=null;
+  await act(async()=>{ rc=TestRenderer.create(marco(<Inicio lang="gl" onIr={()=>{}}/>)); });
+  const cen=tarxetas(rc.toJSON()).filter(x=>x.props.style.gridColumn);
+  // Céntrase movendo a PRIMEIRA tarxeta da fila incompleta: as demais
+  // van detrás soas. Por iso é unha, non unha por tarxeta.
+  ok(`⚠️ a última fila incompleta céntrase (${ancho}px, ${cols} col, resto ${AREAS.length % cols})`,
+     cen.length===1, cen.map(x=>x.props.style.gridColumn).join(',') || 'ningunha desprazada');
+  await act(async()=>{ rc.unmount(); });
+} else {
+  ok('⚠️ a última fila incompleta céntrase', false,
+     `ningún dos anchos deixa resto con ${AREAS.length} áreas: o caso quedaría sen probar`);
+}
 window.innerWidth=1280; window.innerHeight=900;
 
 // ── A orde da botonera, fixada por Admin ──────────────────────────

@@ -4,17 +4,18 @@
 // ============================================================
 
 import { useState } from 'react';
-import { t, useTheme, mkS } from '../core.jsx';
+import { t, useTheme, mkS, useLang } from '../core.jsx';
 import { MANUAL_SECCIONES } from '../datos.js';
 
 export function TabManual(){
   const {T}=useTheme();const S=mkS(T);
+  const {lang}=useLang()||{};
   const [sel,setSel]=useState(null);
 
   if(sel){
     const sec=MANUAL_SECCIONES.find(s=>s.id===sel);
     return(<div>
-      <button onClick={()=>setSel(null)} style={{...S.btn(T.bg3,T.text2),marginBottom:"1rem"}}>← Manual</button>
+      <button onClick={()=>setSel(null)} style={{...S.btn(T.bg3,T.text2),marginBottom:"1rem"}}>{t(lang,"manual.volver")}</button>
       <div style={{...S.panel,border:`1.5px solid ${T.accent}33`}}>
         <div style={{display:"flex",gap:"0.75rem",alignItems:"center",marginBottom:"0.85rem"}}>
           <span style={{fontSize:"1.6rem"}}>{sec.emoji}</span>
@@ -34,8 +35,8 @@ export function TabManual(){
 
   return(<div>
     <div style={{...S.panel,marginBottom:"1rem",border:`1.5px solid ${T.accent}22`,background:T.accent+"08"}}>
-      <p style={{color:T.text,fontWeight:700,margin:"0 0 0.3rem",fontSize:"0.95rem"}}>📘 Manual de ImproApp</p>
-      <p style={{color:T.text3,fontSize:"0.83rem",margin:0,lineHeight:1.5}}>Guía completa de todas as funcións. Toca unha sección para ver os detalles.</p>
+      <p style={{color:T.text,fontWeight:700,margin:"0 0 0.3rem",fontSize:"0.95rem"}}>{t(lang,"manual.titulo")}</p>
+      <p style={{color:T.text3,fontSize:"0.83rem",margin:0,lineHeight:1.5}}>{t(lang,"manual.intro")}</p>
     </div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(240px,100%),1fr))",gap:"0.55rem"}}>
       {MANUAL_SECCIONES.map(sec=>(

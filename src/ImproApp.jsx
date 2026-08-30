@@ -8,7 +8,7 @@ import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import {
   ThemeCtx, LangCtx, AuthCtx, useAuth, useLang, useTheme, useThemeProvider,
   EstimulosProvider, useEstimulos, TAB_LABELS, LANGS, ls, mkS, TimerBar, useAudio,
-  FONT_UI, FONT_MONO, TYPE, useViewport, idiomaGardado,
+  FONT_UI, FONT_MONO, TYPE, useViewport, idiomaGardado, t,
 } from './core.jsx';
 import { Icona, useEstiloIconos } from './iconos.jsx';
 import {
@@ -27,6 +27,7 @@ import { TabQR } from './tabs/TabQR.jsx';
 import { TabAjustes } from './tabs/TabAjustes.jsx';
 import { TabUniverso } from './tabs/TabUniverso.jsx';
 import { PantallaPublica } from './PantallaPublica.jsx';
+import { contarPendentes } from './pendentes.js';
 import { ModoShow } from './ModoShow.jsx';
 import { LoginModal } from './auth/LoginModal.jsx';
 import { NovoContrasinal } from './auth/NovoContrasinal.jsx';
@@ -46,6 +47,7 @@ import { LimiteErro } from './LimiteErro.jsx';
 const TabSonido = lazy(() => import('./sonido/TabSonido.jsx').then(m => ({ default: m.TabSonido })));
 const TabAdmin  = lazy(() => import('./tabs/TabAdmin.jsx').then(m => ({ default: m.TabAdmin })));
 const TabManual = lazy(() => import('./tabs/TabManual.jsx').then(m => ({ default: m.TabManual })));
+const TabEstatisticas = lazy(() => import('./tabs/TabEstatisticas.jsx').then(m => ({ default: m.TabEstatisticas })));
 // ⚠️ Plano tamén baixo demanda, e por unha razón máis forte cás outras:
 // vai ser o anaco máis grande do proxecto. O arranque son 673 kB e T10
 // xa quere baixalo; isto non pode subilo.
@@ -78,6 +80,7 @@ export const TABS=[
   {id:"manual",label:"Manual",icona:"manual"},
   {id:"universo",label:"Universo",icona:"universo"},
   {id:"axenda",label:"Axenda",icona:"axenda"},
+  {id:"estatisticas",label:"Estatísticas",icona:"estatisticas"},
 ];
 
 function AppInner({perfil,publico}={}){
@@ -94,6 +97,17 @@ function AppInner({perfil,publico}={}){
   },[]);
   const {dark,toggle,T}=useTheme();
   const {logueado,pedirLogin,esAdmin,migrando}=useAuth();
+  // ⚠️ Só para quen administra, e sen bloquear nada. Se falla, queda a
+  // cero e a cabeceira segue igual: isto é un aviso, non unha función.
+  const [pendentes,setPendentes]=useState(0);
+  useEffect(()=>{
+    if(!esAdmin){setPendentes(0);return undefined;}
+    let vivo=true;
+    const mirar=()=>contarPendentes().then(r=>{ if(vivo) setPendentes(r.total); });
+    mirar();
+    const id=setInterval(mirar,120000);
+    return ()=>{ vivo=false; clearInterval(id); };
+  },[esAdmin]);
   const {esMovil,esTablet,esPC}=useViewport();
   const [tab,setTab]=useState("inicio");
   const [animating,setAnimating]=useState(false);
@@ -212,7 +226,12 @@ function AppInner({perfil,publico}={}){
               <Icona nome="endirecto" size={18}/>{esPC&&<span style={{whiteSpace:"nowrap"}}>En directo</span>}
             </button>
             {/* V01 · Admin sae da botonera e sobe aquí. Só para admins. */}
-            {!esMovil&&esAdmin&&<button onClick={()=>{setMenuAberto(false);changeTab("admin");}} title="Admin" style={{background:tab==="admin"?T.danger+"22":"none",border:`1px solid ${tab==="admin"?T.danger:"transparent"}`,borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.9rem",opacity:tab==="admin"?1:0.65,transition:"opacity 0.2s",flexShrink:0,fontFamily:"inherit"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=tab==="admin"?1:0.65}><Icona nome="admin" size={18}/></button>}
+            {!esMovil&&esAdmin&&<button onClick={()=>{setMenuAberto(false);changeTab("admin");}} title="Admin" style={{background:tab==="admin"?T.danger+"22":"none",border:`1px solid ${tab==="admin"?T.danger:"transparent"}`,borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.9rem",opacity:tab==="admin"?1:0.65,transition:"opacity 0.2s",flexShrink:0,fontFamily:"inherit",position:"relative"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=tab==="admin"?1:0.65}><Icona nome="admin" size={18}/>
+              {/* ⚠️ O número e non un punto: «hai algo» e «hai 14
+                  cousas» piden urxencias distintas. E sen texto ao lado,
+                  que na cabeceira non hai sitio. */}
+              {pendentes>0&&<span style={{position:"absolute",top:-3,right:-3,background:T.danger,color:T.bg,borderRadius:9,minWidth:15,padding:"0 3px",fontSize:"0.6rem",fontWeight:900,lineHeight:"15px"}}>{pendentes>99?"99+":pendentes}</span>}
+            </button>}
             {esMovil&&<button onClick={()=>setMenuAberto(v=>!v)} title="Máis" style={{background:menuAberto?T.accent+"22":T.bg3,border:`1px solid ${menuAberto?T.accent:T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.85rem",color:menuAberto?T.accent:T.text3,flexShrink:0,lineHeight:1}}>⋯</button>}
             {logueado?<button onClick={()=>{if(confirm("Pechar sesión?"))signOut();}} title={perfil?.email} style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.75rem",color:T.text3,flexShrink:0}}><Icona nome="salir" size={16}/></button>:<button onClick={pedirLogin} style={{background:T.accent,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#fff",fontWeight:700,fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"}}>Entrar</button>}
           </div>
@@ -257,6 +276,11 @@ function AppInner({perfil,publico}={}){
             {esAdmin&&<button onClick={()=>{setMenuAberto(false);changeTab("admin");}} style={{display:"flex",alignItems:"center",gap:"0.5rem",width:"100%",marginTop:"0.4rem",background:T.bg2,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.55rem",cursor:"pointer",color:T.text2,fontSize:"0.78rem",fontFamily:"inherit",minHeight:38}}>
               <Icona nome="admin" size={19}/>
               <span style={{flex:1,textAlign:"left"}}>Admin</span>
+              {/* En móbil hai sitio para o texto, así que dise enteiro:
+                  o número solo, aquí, non se sabe de que é. */}
+              {pendentes>0&&<span style={{background:T.danger,color:T.bg,borderRadius:9,padding:"0 7px",fontSize:"0.68rem",fontWeight:900,lineHeight:"18px"}}>
+                {t(lang,"admin.pendentes",{n:pendentes})}
+              </span>}
               <span style={{color:T.text4,fontSize:"0.8rem"}}>›</span>
             </button>}
           </div>
@@ -293,6 +317,7 @@ function AppInner({perfil,publico}={}){
         {tab==="manual"&&<TabManual/>}
         {tab==="universo"&&<TabUniverso/>}
         {tab==="axenda"&&<TabAxenda/>}
+        {tab==="estatisticas"&&<TabEstatisticas/>}
         </Suspense>
         </LimiteErro>
       </div>

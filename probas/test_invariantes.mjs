@@ -257,14 +257,41 @@ ok('⚠️ toda área da botonera é tamén pestana', semRuta.length === 0, semR
 // ═══════════════════════════════════════════════════════════════════
 // ⚠️ Cada área nova pode facer que a botonera deixe de caber sen
 // desprazar, que é toda a gracia da pantalla de inicio.
+//
+// ⚠️ E ESTA PROBA NON PODÍA FALLAR. Comprobaba `total <= h`, pero
+// `total` calcúlase repartindo o alto DISPONIBLE entre as filas, así que
+// vale `h` por construción. Probeino de 1 a 60 áreas nos catro tamaños:
+// non falla nunca. Contaba no total e daba unha confianza que non había
+// —é a norma 11 do documento do proxecto, na proba que xustamente ten
+// que avisar ao engadir unha área—.
+//
+// O que hai que esixir non é que caiba: é que a tarxeta que sae siga
+// sendo USABLE. Con 30 áreas «caben» tarxetas de 56 px, que non é caber,
+// é apertar ata que non se le nada.
+const ALTO_MINIMO = 110;   // icona + título + descrición de dúas liñas
 [[390, 844, 3, 'iPhone'], [768, 1024, 4, 'iPad V'], [1024, 768, 5, 'iPad H'], [1440, 900, 5, 'Escritorio']]
   .forEach(([w, h, cols, nome]) => {
     const filas = Math.ceil(AREAS.length / cols);
     const libre = h - 178 - 12 * (filas - 1);
     const alto = Math.min(300, libre / filas);
-    const total = alto * filas + 12 * (filas - 1) + 178;
-    ok(`${nome} · as ${AREAS.length} áreas caben (${Math.round(total)} de ${h}px)`, total <= h, Math.round(total));
+    ok(`${nome} · as ${AREAS.length} áreas caben con tarxeta usable (${Math.round(alto)}px)`,
+      alto >= ALTO_MINIMO, `${Math.round(alto)}px, mínimo ${ALTO_MINIMO}`);
   });
+
+// E que se saiba canto queda antes de romper, que é o dato que fai falta
+// cando alguén propón unha área nova.
+const teito = (() => {
+  for (let n = AREAS.length; n < 200; n++) {
+    const malo = [[844, 3], [1024, 4], [768, 5], [900, 5]].some(([h, cols]) => {
+      const filas = Math.ceil(n / cols);
+      const libre = h - 178 - 12 * (filas - 1);
+      return Math.min(300, libre / filas) < ALTO_MINIMO;
+    });
+    if (malo) return n - 1;
+  }
+  return 199;
+})();
+ok(`⚠️ caben ${teito} áreas como moito: quedan ${teito - AREAS.length}`, teito >= AREAS.length, teito);
 
 // ═══════════════════════════════════════════════════════════════════
 // 9 · I02 · AS CADEAS TRADUCIDAS

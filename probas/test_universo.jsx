@@ -20,6 +20,8 @@
 //       e se comproba que os NOMES DOS CAMPOS tamén cambiaron.
 // ═══════════════════════════════════════════════════════════════════
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { ThemeCtx, AuthCtx, LangCtx, TEMAS, completarTema } from '../src/core.jsx';
@@ -219,6 +221,16 @@ localStorage.removeItem('impro_universo_cache');
 conResposta({ data: null, error: { message: 'sen rede' } });
 const nada = await universo.cargarUniverso();
 ok('  e sen caché dise que non se puido', nada.motivo === 'sen-rede', nada.motivo);
+
+// ⚠️ E que non volva. `UNIVERSO_DATA` sacouse de `datos.js` unha vez as
+// 27 fichas estiveron na base de datos. Repoñelo «por se acaso» é
+// repoñer B90 enteiro: a pestana volvería verse chea sen haber nada
+// gardado, e volvería baleirarse soa á primeira ficha que alguén crease.
+const datosJs = readFileSync(fileURLToPath(new URL('../src/datos.js', import.meta.url)), 'utf8');
+ok('⚠️ non hai catálogo de Universo escrito no código',
+  !/export const UNIVERSO_DATA/.test(datosJs));
+const universoJs = readFileSync(fileURLToPath(new URL('../src/universo.js', import.meta.url)), 'utf8');
+ok('  nin `universo.js` tira de `datos.js`', !/from '\.\/datos\.js'/.test(universoJs));
 
 console.log(f ? `\n${f} FALLOS` : '\n✓ Os casos de Universo pasan');
 process.exit(f ? 1 : 0);

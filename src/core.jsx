@@ -34,12 +34,12 @@ export const useLang = () => useContext(LangCtx);
 import { TEXTOS } from './textos.js';
 
 export const UI_STRINGS = {
-  es:{generar:"Generar",reto:"Reto",plano:"Plano",sesiones:"Sesiones",guia:"Guía",sonido:"Sonido",grupos:"Grupos",qr:"QR",ajustes:"Ajustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda"},
-  gl:{generar:"Xerar",reto:"Reto",plano:"Plano",sesiones:"Sesións",guia:"Guía",sonido:"Son",grupos:"Grupos",qr:"QR",ajustes:"Axustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Axenda"},
-  en:{generar:"Generate",reto:"Challenge",plano:"Stage plan",sesiones:"Sessions",guia:"Guide",sonido:"Sound",grupos:"Groups",qr:"QR",ajustes:"Settings",manual:"Manual",admin:"Admin",universo:"Universe",axenda:"Calendar"},
-  pt:{generar:"Gerar",plano:"Planta",reto:"Desafio",sesiones:"Sessões",guia:"Guia",sonido:"Som",grupos:"Grupos",qr:"QR",ajustes:"Definições",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda"},
-  it:{generar:"Genera",plano:"Pianta",reto:"Sfida",sesiones:"Sessioni",guia:"Guida",sonido:"Suono",grupos:"Gruppi",qr:"QR",ajustes:"Impostazioni",manual:"Manuale",admin:"Admin",universo:"Universo",axenda:"Agenda"},
-  ca:{generar:"Genera",plano:"Planta",reto:"Repte",sesiones:"Sessions",guia:"Guia",sonido:"So",grupos:"Grups",qr:"QR",ajustes:"Configuració",manual:"Manual",admin:"Admin",universo:"Univers",axenda:"Agenda"},
+  es:{generar:"Generar",reto:"Reto",plano:"Plano",sesiones:"Sesiones",guia:"Guía",sonido:"Sonido",grupos:"Grupos",qr:"QR",ajustes:"Ajustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Estadísticas"},
+  gl:{generar:"Xerar",reto:"Reto",plano:"Plano",sesiones:"Sesións",guia:"Guía",sonido:"Son",grupos:"Grupos",qr:"QR",ajustes:"Axustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Axenda",estatisticas:"Estatísticas"},
+  en:{generar:"Generate",reto:"Challenge",plano:"Stage plan",sesiones:"Sessions",guia:"Guide",sonido:"Sound",grupos:"Groups",qr:"QR",ajustes:"Settings",manual:"Manual",admin:"Admin",universo:"Universe",axenda:"Calendar",estatisticas:"Stats"},
+  pt:{generar:"Gerar",plano:"Planta",reto:"Desafio",sesiones:"Sessões",guia:"Guia",sonido:"Som",grupos:"Grupos",qr:"QR",ajustes:"Definições",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Estatísticas"},
+  it:{generar:"Genera",plano:"Pianta",reto:"Sfida",sesiones:"Sessioni",guia:"Guida",sonido:"Suono",grupos:"Gruppi",qr:"QR",ajustes:"Impostazioni",manual:"Manuale",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Statistiche"},
+  ca:{generar:"Genera",plano:"Planta",reto:"Repte",sesiones:"Sessions",guia:"Guia",sonido:"So",grupos:"Grups",qr:"QR",ajustes:"Configuració",manual:"Manual",admin:"Admin",universo:"Univers",axenda:"Agenda",estatisticas:"Estadístiques"},
 };
 
 // ⚠️ O último `|| key` é unha rede de seguridade, non unha tradución: se

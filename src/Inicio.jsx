@@ -18,7 +18,8 @@ import { Icona } from './iconos.jsx';
 // as etiquetas viñan de UI_STRINGS, así que ao poñer a app en castelán a
 // botonera mostraba "Generar" cunha descrición en galego.
 export const DESCS={
-  es:{generar:"Estímulos por categoría, escenas, retos con dinámica y plantillas propias.",
+  es:{estatisticas:"Observa una competición o un entrenamiento y mide lo que pasa en escena.",
+      generar:"Estímulos por categoría, escenas, retos con dinámica y plantillas propias.",
       plano:"Dibuja el escenario: quién está dónde, hacia dónde mira y cómo se mueve.",
       sonido:"Mesa de sonido táctil: capas simultáneas, efectos y contadores.",
       guia:"Catálogo de dinámicas con pasos, objetivos y variantes.",
@@ -30,7 +31,8 @@ export const DESCS={
       manual:"Cómo funciona cada parte de la aplicación.",
       ajustes:"Idioma, tema y preferencias.",
       admin:"Usuarios, estímulos, dinámicas y estadísticas."},
-  gl:{generar:"Estímulos por categoría, escenas, retos con dinámica e plantillas propias.",
+  gl:{estatisticas:"Observa unha competición ou un adestramento e mide o que pasa en escena.",
+      generar:"Estímulos por categoría, escenas, retos con dinámica e plantillas propias.",
       plano:"Debuxa o escenario: quen está onde, cara a onde mira e como se move.",
       sonido:"Mesa de son táctil: capas simultáneas, efectos e contadores.",
       guia:"Catálogo de dinámicas con pasos, obxectivos e variantes.",
@@ -42,7 +44,8 @@ export const DESCS={
       manual:"Como funciona cada parte da aplicación.",
       ajustes:"Idioma, tema e preferencias.",
       admin:"Usuarios, estímulos, dinámicas e estatísticas."},
-  en:{generar:"Prompts by category, scenes, exercise challenges and your own templates.",
+  en:{estatisticas:"Watch a competition or a training session and measure what happens on stage.",
+      generar:"Prompts by category, scenes, exercise challenges and your own templates.",
       plano:"Draw the stage: who stands where, where they look and how they move.",
       sonido:"Touch sound desk: simultaneous layers, effects and counters.",
       guia:"Exercise library with steps, goals and variations.",
@@ -54,7 +57,8 @@ export const DESCS={
       manual:"How every part of the app works.",
       ajustes:"Language, theme and preferences.",
       admin:"Users, prompts, exercises and statistics."},
-  pt:{
+  pt:{estatisticas:"Observa uma competição ou um treino e mede o que acontece em cena.",
+      
       generar:"Estímulos por categoria, cenas, desafios com exercício e modelos teus.",
       plano:"Desenha o palco: quem está onde, para onde olha e como se move.",
       guia:"Biblioteca de exercícios com passos, objetivo e variantes.",
@@ -66,7 +70,8 @@ export const DESCS={
       axenda:"Cursos, oficinas e espetáculos. Sugere os teus.",
       manual:"Como funciona cada parte da aplicação.",
       ajustes:"Tema, ícones, idioma, cópia de segurança e estatísticas."},
-  it:{
+  it:{estatisticas:"Osserva una gara o un allenamento e misura quello che succede in scena.",
+      
       generar:"Stimoli per categoria, scene, sfide con esercizio e modelli tuoi.",
       plano:"Disegna il palco: chi sta dove, dove guarda e come si muove.",
       guia:"Libreria di esercizi con passi, obiettivo e varianti.",
@@ -78,7 +83,8 @@ export const DESCS={
       axenda:"Corsi, laboratori e spettacoli. Proponi i tuoi.",
       manual:"Come funziona ogni parte dell’applicazione.",
       ajustes:"Tema, icone, lingua, backup e statistiche."},
-  ca:{
+  ca:{estatisticas:"Observa una competició o un entrenament i mesura què passa a escena.",
+      
       generar:"Estímuls per categoria, escenes, reptes amb exercici i plantilles teves.",
       plano:"Dibuixa l’escenari: qui és on, cap a on mira i com es mou.",
       guia:"Biblioteca d’exercicis amb passos, objectiu i variants.",
@@ -109,6 +115,7 @@ export const AREAS=[
   {id:"qr",       icona:"qr",       cor:"ok", desc:"Abre unha sala e recolle propostas do público en directo.", conta:true},
   {id:"universo", icona:"universo", cor:"accent"},
   {id:"axenda",   icona:"axenda",   cor:"info"},
+  {id:"estatisticas", icona:"estatisticas", cor:"warn", desc:"Observa e mide o que pasa nunha competición ou nun adestramento.", conta:true},
   {id:"manual",   icona:"manual",   cor:"info"},
   {id:"ajustes",  icona:"ajustes",  cor:"muted"},
 ];

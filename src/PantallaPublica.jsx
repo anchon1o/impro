@@ -4,13 +4,17 @@
 // ============================================================
 
 import { useState, useEffect } from 'react';
-import { useTheme } from './core.jsx';
+import { useTheme, t, useLang } from './core.jsx';
 import { FMT, FONT_UI, FONT_MONO } from './core.jsx';
 
 export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onClose}){
   // A proxección tamén segue o tema activo: antes tiña a súa paleta fixa,
   // así que un tema FIT ou aescoladeimpro non chegaba ao proxector.
   const {T}=useTheme();
+  // ⚠️ Isto proxéctase: o idioma que se ve aquí é o de quen dirixe, non
+  // o de ninguén do público. Vén do contexto porque a pantalla móntase
+  // desde dentro da app.
+  const {lang}=useLang()||{};
   const [td,setTd]=useState(timerDisplay||0);
   const [notif,setNotif]=useState(null);
   const [prevActive,setPrevActive]=useState(null);
@@ -25,9 +29,11 @@ export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onCl
 
   useEffect(()=>{
     if(!timerRunning)return;
-    if(td===30)showNotif("⏱ 30 segundos",T.warn);
-    else if(td===10)showNotif("⚠️ 10 segundos",T.danger);
-    else if(td===0&&timerDisplay>0)showNotif("⏹ Tiempo agotado",T.danger);
+    // ⚠️ «Tiempo agotado» estaba en castelán, e non nunha pantalla
+    // calquera: nesta, que é a que ve a sala enteira.
+    if(td===30)showNotif(t(lang,"proxeccion.trintaSegundos"),T.warn);
+    else if(td===10)showNotif(t(lang,"proxeccion.dezSegundos"),T.danger);
+    else if(td===0&&timerDisplay>0)showNotif(t(lang,"proxeccion.tempoEsgotado"),T.danger);
   },[td,timerRunning]);
 
   const activeAct=rundown?.find(a=>a.activa);
@@ -50,7 +56,7 @@ export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onCl
   // onde iso é correcto: isto PROXÉCTASE nunha sala a escuras. Un tema
   // claro convertiría a pantalla nunha lámpada apuntando ao público.
   return(<div style={{position:"fixed",inset:0,zIndex:2000,background:"#050505",display:"flex",flexDirection:"column",fontFamily:FONT_UI}}>
-    <button onClick={onClose} style={{position:"absolute",top:12,right:16,background:"#1a1a1a",border:"1px solid #333",color:"#555",borderRadius:8,padding:"0.3rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",zIndex:10}}>✕ Pechar</button>
+    <button onClick={onClose} style={{position:"absolute",top:12,right:16,background:"#1a1a1a",border:"1px solid #333",color:"#555",borderRadius:8,padding:"0.3rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",zIndex:10}}>{t(lang,"proxeccion.pechar")}</button>
 
     {/* Notificación flotante */}
     {notif&&<div key={notif.id} style={{position:"absolute",top:60,left:"50%",transform:"translateX(-50%)",background:notif.col+"22",border:`1.5px solid ${notif.col}`,borderRadius:12,padding:"0.65rem 1.5rem",zIndex:20,animation:"pubIn 0.35s cubic-bezier(0.34,1.56,0.64,1)",backdropFilter:"blur(12px)",whiteSpace:"nowrap"}}>
@@ -68,7 +74,7 @@ export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onCl
         <div style={{textAlign:"center"}}>
           <p style={{fontSize:"5rem",margin:"0 0 1rem"}}>🎭</p>
           <p style={{color:"#333",fontSize:"1.2rem",fontWeight:700}}>improApp</p>
-          <p style={{color:"#222",fontSize:"0.85rem"}}>Proxección</p>
+          <p style={{color:"#222",fontSize:"0.85rem"}}>{t(lang,"proxeccion.titulo")}</p>
         </div>
       )}
     </div>
@@ -84,7 +90,7 @@ export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onCl
 
       {/* Actuación activa */}
       {activeAct&&<div style={{flex:1}}>
-        <p style={{color:"#555",fontSize:"0.65rem",letterSpacing:"0.15em",margin:"0 0 0.15rem",fontFamily:FONT_MONO,fontVariantNumeric:"tabular-nums"}}>EN ESCENA</p>
+        <p style={{color:"#555",fontSize:"0.65rem",letterSpacing:"0.15em",margin:"0 0 0.15rem",fontFamily:FONT_MONO,fontVariantNumeric:"tabular-nums"}}>{t(lang,"proxeccion.enEscena")}</p>
         <p style={{color:T.info,fontWeight:900,fontSize:"clamp(0.9rem,2.5vw,1.3rem)",margin:0}}>{activeAct.nombre}{activeAct.formato&&<span style={{color:T.info+"88",fontWeight:400,fontSize:"0.8em",marginLeft:"0.5rem"}}>{activeAct.formato}</span>}</p>
       </div>}
 

@@ -10,7 +10,9 @@ import { TEMAS, completarTema } from '../src/core.jsx';
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 function todos(j,p,a=[]){if(!j||typeof j!=='object')return a;if(Array.isArray(j)){j.forEach(n=>todos(n,p,a));return a;}if(p(j))a.push(j);(j.children||[]).forEach(n=>todos(n,p,a));return a;}
 
-ok(`a reserva ten ${NOMES_ICONA.length} nomes (19 + 4 marcas)`, NOMES_ICONA.length===23, NOMES_ICONA.length);
+// Os necesarios máis catro marcas que non son de área.
+ok(`a reserva ten ${NOMES_ICONA.length} nomes (${ICONOS_NECESARIOS.length} + 4 marcas)`,
+   NOMES_ICONA.length===ICONOS_NECESARIOS.length+4, NOMES_ICONA.length);
 
 // ── ⚠️ Cobertura: ningunha área sen icono ─────────────────────────
 const senIcona = AREAS.filter(a=>!a.icona||!hayIcona(a.icona)).map(a=>a.id);
@@ -76,7 +78,10 @@ ok('hayIcona distingue', hayIcona('sonido')===true && hayIcona('non-existe')===f
 
 // ── Estilos ──────────────────────────────────────────────────────
 ok(`hai ${ESTILOS.length} estilos rexistrados`, ESTILOS.length>=10, ESTILOS.length);
-ok('a app precisa 19 iconos', ICONOS_NECESARIOS.length===19, ICONOS_NECESARIOS.length);
+// ⚠️ O número escríbese a man a propósito: engadir un icono NECESARIO
+// baixa a cobertura de todos os estilos á vez, e ten que ser unha
+// decisión, non algo que pase só ao engadir unha área.
+ok('a app precisa 20 iconos', ICONOS_NECESARIOS.length===20, ICONOS_NECESARIOS.length);
 const baseCob = cobertura('estilo2');
 ok('⚠️ o estilo de reserva está COMPLETO', baseCob.completo===true, `${baseCob.ten}/${baseCob.de}`);
 const parciais = ESTILOS.filter(e=>!e.completo);
@@ -127,8 +132,9 @@ for (const n of ICONOS_NECESARIOS) {
   const x = await debuxoDe('emojis', n), y = await debuxoDe('estilo2', n);
   if (x !== y) difs.push(n);
 }
-ok('⚠️ os 19 iconos son distintos entre Emojis e Estilo 2', difs.length===19,
-   `${difs.length}/19 · iguais: ${ICONOS_NECESARIOS.filter(n=>!difs.includes(n))}`);
+ok(`⚠️ os ${ICONOS_NECESARIOS.length} iconos son distintos entre Emojis e Estilo 2`,
+   difs.length===ICONOS_NECESARIOS.length,
+   `${difs.length}/${ICONOS_NECESARIOS.length} · iguais: ${ICONOS_NECESARIOS.filter(n=>!difs.includes(n))}`);
 
 // Os emojis son <span> con texto, non <svg>
 setEstilo('emojis');
