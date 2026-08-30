@@ -69,23 +69,42 @@ function aFila(entry) {
 // ─────────────────────────────────────────────
 // CARGA — só lectura, sen efectos secundarios
 // ─────────────────────────────────────────────
-export async function cargarUniverso(fallback) {
+// ⚠️ DEVOLVE `motivo`, E ESA É A CORRECCIÓN IMPORTANTE.
+//
+// A versión anterior recibía un `fallback` —as 27 fichas escritas en
+// `datos.js`— e devolvíao SEMPRE que a táboa viñese baleira. Iso fai que
+// a pestana pareza chea cando en realidade non hai nada gardado, e ten
+// unha consecuencia que semella perda de datos:
+//
+//   mentres a táboa estivo baleira, víanse as 27 do código.
+//   No intre en que alguén crea A SÚA PRIMEIRA ficha, `data.length > 0`
+//   e o catálogo desaparece de golpe. Non se borrou nada: deixou de
+//   substituírse.
+//
+// É xusto o que avisa a trampa 5 do documento do proxecto —distinguir
+// «cargando», «baleiro» e «sen conexión»— e a decisión escrita de «sen
+// catálogo de reserva no código: se falta contido, dise».
+//
+//   motivo 'ok'      → hai fichas de verdade
+//   motivo 'baleiro' → a consulta foi ben e non hai nada. NON é un erro.
+//   motivo 'cache'   → non se puido consultar, isto é o último que se viu
+//   motivo 'sen-rede'→ non se puido consultar e non hai nada gardado
+export async function cargarUniverso() {
   try {
     const { data, error } = await supabase
       .from('universo')
       .select('*')
       .order('created_at', { ascending: true });
     if (error) throw error;
-    if (data && data.length > 0) {
-      const mapped = data.map(mapRow);
-      ls.set('impro_universo_cache', mapped);
-      return mapped;
-    }
-    // Táboa aínda baleira (sementeira SQL non executada): usar fallback estático
-    return fallback || [];
+    const mapped = (data || []).map(mapRow);
+    if (mapped.length > 0) ls.set('impro_universo_cache', mapped);
+    return { entradas: mapped, motivo: mapped.length ? 'ok' : 'baleiro' };
   } catch (e) {
-    console.warn('[universo] fallo na carga, uso caché/fallback:', e?.message);
-    return ls.get('impro_universo_cache', fallback || []);
+    console.warn('[universo] fallo na carga, uso caché:', e?.message);
+    // A caché SI é lexítima: son fichas reais que se viron nesta
+    // máquina, non un catálogo inventado polo código.
+    const cache = ls.get('impro_universo_cache', []);
+    return { entradas: cache, motivo: cache.length ? 'cache' : 'sen-rede' };
   }
 }
 

@@ -11,6 +11,7 @@ import { listarPendentesUniverso, listarTodoUniverso, moderarUniverso,
 import { AdminCategorias } from './AdminCategorias.jsx';
 import { AdminTablaMasiva } from './AdminTablaMasiva.jsx';
 import { UniversoForm } from './UniversoForm.jsx';
+import { AdminImportarUniverso } from './AdminImportarUniverso.jsx';
 
 export function AdminUniverso({T,S}){
   const {user}=useAuth();
@@ -67,10 +68,10 @@ export function AdminUniverso({T,S}){
   return(<div>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.85rem",flexWrap:"wrap",gap:"0.5rem"}}>
       <div style={{display:"flex",gap:2,background:T.bg3,borderRadius:10,padding:3}}>
-        {[["pendentes",`Pendentes (${pendentes.length})`],["todos",`Fichas (${todos.length})`],["masiva","Táboa"],["categorias","🏷 Categorías"]].map(([id,label])=>
+        {[["pendentes",`Pendentes (${pendentes.length})`],["todos",`Fichas (${todos.length})`],["masiva","Táboa"],["importar","⬆ Importar"],["categorias","🏷 Categorías"]].map(([id,label])=>
           <button key={id} onClick={()=>setVista(id)} style={{...S.btn(vista===id?T.bg2:"transparent",vista===id?T.text:T.text3),borderRadius:8,padding:"0.35rem 0.7rem",fontSize:"0.78rem"}}>{label}</button>)}
       </div>
-      {vista!=="masiva"&&vista!=="categorias"&&<button onClick={openNew} style={S.btn(T.accent)}>+ Nova entrada</button>}
+      {vista!=="masiva"&&vista!=="categorias"&&vista!=="importar"&&<button onClick={openNew} style={S.btn(T.accent)}>+ Nova entrada</button>}
     </div>
 
     {/* Formulario compartido coa pestana Universo. Antes había aquí outro
@@ -134,6 +135,10 @@ export function AdminUniverso({T,S}){
         forma de ver o mesmo contido, non outra cousa. */}
     {vista==="masiva"&&<AdminTablaMasiva/>}
     {vista==="categorias"&&<AdminCategorias/>}
+    {/* `existentes` sae de `todos`, que son TODAS as fichas, non só as
+        publicadas: unha proposta pendente co mesmo nome tamén é un
+        duplicado, e importala por riba deixaría dúas. */}
+    {vista==="importar"&&<AdminImportarUniverso cats={cats} existentes={todos} onRematado={cargar}/>}
 
     {vista==="todos"&&<div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
       {todos.map(item=>(<div key={item.id} style={{...S.panel,padding:"0.6rem 0.9rem",display:"flex",gap:"0.6rem",alignItems:"center",borderLeft:`3px solid ${TIPO_COL[item.tipo]||T.accent}`}}>

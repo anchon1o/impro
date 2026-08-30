@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { useTheme, mkS, useAuth, UID, t, useLang } from '../core.jsx';
-import { UNIVERSO_DATA, UNIVERSO_TIPOS } from '../datos.js';
+import { UNIVERSO_TIPOS } from '../datos.js';
 import { LIGAZONS, camposDeCategoria, urlLigazon, etiquetaLigazon } from '../universoModelo.js';
 import { UniversoForm } from './UniversoForm.jsx';
 import { UniversoMapa } from './UniversoMapa.jsx';
@@ -23,7 +23,8 @@ export function TabUniverso(){
   // Categorías desde BD (M07); se aínda non hai táboa, cae á constante do código.
   const [cats,setCats]=useState(()=>UNIVERSO_TIPOS.filter(x=>x.id!=="todos").map(x=>({id:x.id,nome:x.label,emoji:x.emoji,plantilla:"entidade"})));
   useEffect(()=>{cargarCategorias().then(r=>{const c=Array.isArray(r)?r:(r?.cats||[]);if(c.length)setCats(c.filter(x=>x.activa!==false));});},[]);
-  const [datos,setDatos]=useState(UNIVERSO_DATA);
+  const [datos,setDatos]=useState([]);
+  const [motivo,setMotivo]=useState(null);
   const [cargando,setCargando]=useState(true);
   const [showForm,setShowForm]=useState(false);
   const [enviado,setEnviado]=useState(false);
@@ -31,7 +32,7 @@ export function TabUniverso(){
 
 
   useEffect(()=>{
-    cargarUniverso(UNIVERSO_DATA).then(d=>{setDatos(d);setCargando(false);});
+    cargarUniverso().then(r=>{setDatos(r.entradas);setMotivo(r.motivo);setCargando(false);});
   },[]);
 
   const lista=datos.filter(x=>(filtro==="todos"||x.tipo===filtro)&&(!search||x.nome.toLowerCase().includes(search.toLowerCase())||x.desc.toLowerCase().includes(search.toLowerCase())||(x.tags||[]).some(g=>g.toLowerCase().includes(search.toLowerCase()))));
@@ -183,9 +184,21 @@ export function TabUniverso(){
         </div>
       </button>))}
     </div>}
+    {/* ⚠️ Tres estados distintos, non un. «Non hai resultados para o que
+        buscaches», «non hai ningunha ficha aínda» e «non se puido
+        consultar» din cousas moi diferentes, e amosar sempre a mesma
+        cara de busca baleira foi o que fixo que un catálogo que deixou
+        de substituírse parecese un catálogo borrado. */}
     {modo==="lista"&&lista.length===0&&!cargando&&<div style={{...S.panel,textAlign:"center",padding:"2.5rem 1rem"}}>
-      <p style={{fontSize:"2rem",margin:"0 0 0.5rem"}}>🔍</p>
-      <p style={{color:T.text4}}>{t(lang,"universo.senResultados",{q:search})}</p>
+      {search
+        ?<><p style={{fontSize:"2rem",margin:"0 0 0.5rem"}}>🔍</p>
+           <p style={{color:T.text4}}>{t(lang,"universo.senResultados",{q:search})}</p></>
+        :motivo==="sen-rede"
+          ?<><p style={{fontSize:"2rem",margin:"0 0 0.5rem"}}>📡</p>
+             <p style={{color:T.text4}}>{t(lang,"universo.senConexion")}</p></>
+          :<><p style={{fontSize:"2rem",margin:"0 0 0.5rem"}}>🌍</p>
+             <p style={{color:T.text4}}>{t(lang,"universo.aíndaBaleiro")}</p></>}
     </div>}
+    {motivo==="cache"&&<p style={{color:T.text4,fontSize:"0.74rem",textAlign:"center",marginTop:"0.8rem"}}>{t(lang,"universo.desdeCache")}</p>}
   </div>);
 }

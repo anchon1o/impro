@@ -168,5 +168,57 @@ const distintas = claves.filter((k) => TEXTOS.en[k] !== TEXTOS.gl[k]).length;
 ok('e a maioría din algo distinto en inglés que en galego',
   distintas > claves.length * 0.6, `${distintas} de ${claves.length}`);
 
+// ═══════════════════════════════════════════════════════════════════
+// 6 · BALEIRO NON É O MESMO QUE SEN CONEXIÓN
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ ISTO PARECEU UNHA PERDA DE DATOS E NON O ERA.
+//
+// `cargarUniverso()` recibía un catálogo de 27 fichas escritas en
+// `datos.js` e devolvíao sempre que a táboa viñese baleira. Así, coa
+// base de datos sen sementar, a pestana víase CHEA. E no intre en que
+// alguén creaba a súa primeira ficha, `data.length > 0` e as 27
+// desaparecían de golpe.
+//
+// Non se borrou nada nunca: deixou de substituírse. Pero desde fóra é
+// idéntico a que alguén che baleirase o directorio.
+//
+// A regra do proxecto xa o dicía en dous sitios —«unha táboa baleira
+// non é un erro, distinguir cargando/baleiro/sen conexión» e «sen
+// catálogo de reserva no código: se falta contido, dise»—. Aquí
+// esíxese.
+const universo = await import('../src/universo.js');
+const { supabase } = await import('../src/supabase.js');
+
+const conResposta = (r) => {
+  supabase.from = () => ({
+    select: () => ({ order: async () => r }),
+  });
+};
+
+conResposta({ data: [], error: null });
+const baleiro = await universo.cargarUniverso();
+ok('⚠️ unha táboa baleira dise, non se disimula',
+  baleiro.motivo === 'baleiro' && baleiro.entradas.length === 0, JSON.stringify(baleiro.motivo));
+
+// ⚠️ O caso que importa: NON pode aparecer contido que non está gardado.
+ok('⚠️ e non se inventa un catálogo desde o código',
+  baleiro.entradas.length === 0, `${baleiro.entradas.length} fichas saídas de ningures`);
+
+conResposta({ data: [{ id: '1', nome: 'Unha', tipo: 'persoa', descricion: 'x', estado: 'publicada' }], error: null });
+const cheo = await universo.cargarUniverso();
+ok('con fichas de verdade, motivo «ok»', cheo.motivo === 'ok' && cheo.entradas.length === 1, cheo.motivo);
+
+conResposta({ data: null, error: { message: 'sen rede' } });
+const caido = await universo.cargarUniverso();
+ok('⚠️ e un fallo de consulta NON se confunde con baleiro',
+  caido.motivo !== 'baleiro', caido.motivo);
+ok('  a caché si vale: son fichas reais que se viron aquí',
+  caido.motivo === 'cache' && caido.entradas.length === 1, caido.motivo);
+
+localStorage.removeItem('impro_universo_cache');
+conResposta({ data: null, error: { message: 'sen rede' } });
+const nada = await universo.cargarUniverso();
+ok('  e sen caché dise que non se puido', nada.motivo === 'sen-rede', nada.motivo);
+
 console.log(f ? `\n${f} FALLOS` : '\n✓ Os casos de Universo pasan');
 process.exit(f ? 1 : 0);

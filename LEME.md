@@ -1,120 +1,123 @@
-# ImproApp · o halo do tema + a ficha da Wikipedia
+# ImproApp · recuperar o catálogo de Universo
 
 Entrega completa e **acumulativa**. **Fusionar, nunca substituír.**
-Sen SQL novo nesta entrega (o de Universo xa o correches).
+
+⚠️ **Hai un `.sql` que correr, e primeiro.**
 
 ---
 
-## 1 · O halo morado — e por que che seguía saíndo
+## Que facer, por orde
 
-O Spotlight xa collía `T.accent` desde a entrega anterior: verifiqueino
-no zip. **Pero atopei un burato que explica exactamente o que ves se o
-teu tema azul é un TEMA PROPIO.**
-
-`completarTema()` mestura o neutro, os acentos por defecto e o tema. E
-os acentos por defecto **non inclúen `accent`**: cada tema trae o seu.
-Se un tema propio non o trae —ou só definiu unha das dúas metades,
-escuro ou claro— `T.accent` quedaba en **`undefined`**.
-
-E `undefined` non peta. Cólase no CSS como `undefined2e`, o navegador
-tira a declaración enteira, e o resultado é unha capa a pantalla
-completa **transparente**: vese o que hai debaixo, incluída a tarxeta
-do estímulo. Un valor que falta que parece un fallo de deseño.
-
-Agora `completarTema()` garante sempre un acento. A reserva é `info` e
-**non** o acento do primeiro tema: calquera elección aí é arbitraria,
-pero volver ao morado de ImproApp faríalle crer a quen ten un tema
-propio que o tema non se aplica.
-
-⚠️ **Se o teu tema azul é un dos catro de serie e non un propio**,
-entón o que ves é a versión anterior: comproba en Vercel → Deployments
-que o último despregue é o do commit coa entrega das cores, e recarga
-con caché baleira.
-
-**Como distinguilo en tres segundos:** no Spotlight, o rótulo pequeno
-coa categoría —«PROFESIÓN»— usa **a mesma** `T.accent` que o halo. Se
-ese rótulo tamén sae morado, é o build vello. Se sae azul e só o halo
-está morado, mándame unha captura porque daquela é outra cousa.
-
-### `test_spotlight_tema.jsx`, 17 casos
-
-⚠️ **Mirar que non haxa hexadecimais no ficheiro non abonda.** Isto
-monta o Spotlight cos catro temas nos dous modos e comproba o
-RESULTADO: que apareza o acento do tema, e que **non apareza o morado
-do tema orixinal** —nin como hexadecimal nin como `rgba(224,64,251)`,
-que a regra de cores non ve—. Máis o caso do tema incompleto, que é o
-que destapou isto.
+1. **SQL Editor** → executar **`supabase_universo_restaurar.sql`**.
+   Devolve as 27 fichas. Non borra nada, non actualiza nada, e pódese
+   correr as veces que faga falta.
+2. Arrastrar o código e **FUSIONAR**. Commit → Push.
+3. Abrir Universo. Deben estar as 27 máis as túas.
 
 ---
 
-## 2 · A ficha da Wikipedia
+## ⚠️ Primeiro: que pasou
 
-Tes razón: **non estaba feita.** Quedou parada esperando tres decisións
-que non chegaron e non volvín sacar o tema. Tomeinas eu:
+**Non foi a migración da taxonomía.** Non ten un só `delete` sobre
+`universo` —hai un caso de proba que o esixe— e o único borrado que fai
+é de categorías, con rede para non deixar fichas orfas.
 
-1. **A ficha vai DEBAIXO da palabra, non no canto dela.** O estímulo
-   segue sendo a palabra grande; a descrición de Wikidata vai en cursiva
-   debaixo, e o botón ao lado de «Pantalla chea».
-2. **O Spotlight ségueseabrindo igual** ao xerar. Ao pechalo tes a
-   ficha coa ligazón. Non cambiei ese comportamento porque o estímulo
-   séguese amosando en escenario.
-3. **Cando non hai descrición non se pon nada.** Na Wikipedia galega
-   faltan moitas, e unha liña baleira di menos ca ningunha liña.
+**E case seguro que tampouco se borrou nada.** Mira o que facía
+`cargarUniverso()`:
 
-### O que había que arranxar por debaixo
+```js
+if (data && data.length > 0) return data.map(mapRow);
+// Táboa aínda baleira: usar fallback estático
+return fallback || [];        // ← as 27 escritas en datos.js
+```
 
-⚠️ **A reserva gardaba só o título xa limpo, e a descrición tirábase.**
-Iso deixaba a categoría sen as dúas cousas que pedías:
+As 27 fichas non estaban na base de datos: estaban **no código**, en
+`UNIVERSO_DATA` (`datos.js`), e amosábanse **sempre que a táboa viñese
+baleira**. `supabase_universo_info.md` di que a app sementa soa ao abrir
+a pestana, e iso non é certo: non existe ese código. A táboa estivo
+baleira todo o tempo e ti vías o catálogo do código.
 
-- sen **ficha**, porque non quedaba nada que contar;
-- e sobre todo sen **ligazón**, porque o título limpo non serve para
-  construíla. «Mercurio (planeta)» límpase a «Mercurio», e
-  `/wiki/Mercurio` leva á páxina de desambiguación, non ao planeta.
+**No intre en que creaches a túa primeira ficha**, `data.length > 0`
+deixou de ser falso, o fallback deixou de aplicarse, e as 27
+desapareceron de golpe.
 
-Agora a reserva garda `{t, l, d}`: título orixinal para a ligazón,
-limpo para dicir en voz alta, descrición para a ficha. `seguinte()`
-devolve a ligazón xa feita.
+Non se borrou nada. **Deixou de substituírse.** Pero desde fóra é
+exactamente igual a que alguén che baleirase o directorio, e por iso
+pensaches que fora o SQL.
 
-⚠️ **E a reserva vella non se tira.** Quen xa usase a categoría ten
-cadeas soltas no dispositivo: convértense ao ler. Baleirarlle a reserva
-a alguén para cambiar un formato interno é facerlle pagar a el unha
-decisión miña.
-
-⚠️ **`WIKIS` estaba en gl/es/en** cando a interface xa vai por seis: en
-portugués, italiano e catalán o estímulo saía da Wikipedia galega. É o
-mesmo que lles pasaba ás táboas de meses. Engadidos os tres.
-
-Sabotaxe comprobada: armar a ligazón co título limpo en vez do
-orixinal fai fallar *a ligazón conserva o título ORIXINAL*.
+⚠️ Iso si: **se algunha vez executaches `supabase_universo_seed.sql`**,
+ese si borra (`delete from universo where user_id is null and
+verificado = true`) e despois peta. O restaurador é idempotente, así que
+correlo arranxa as dúas historias igual.
 
 ---
 
-## 3 · Que hai que facer para aplicalo
+## 1 · Recuperar as fichas
 
-Fusionar, comprobar que `src/supabase.js` non está en vermello, Commit
-→ Push. Sen SQL.
+**`supabase_universo_restaurar.sql`**, xerado a partir de
+`UNIVERSO_DATA`, convertido ao esquema de hoxe: `estado='publicada'` en
+vez de `verificado`, `web` dentro de `ligazons`, `tags` como jsonb.
 
-⚠️ Segue pendente de ti: engadir `https://improapp.vercel.app` aos
-**Redirect URLs** de Supabase, e marcar `supabase_universo_seed.sql`
-como NON EXECUTAR (borra fichas publicadas e despois peta).
+Cada ficha entra **só se non hai xa unha co mesmo nome**, comparando sen
+maiúsculas e sen espazos sobrantes, igual ca o importador. Así non pisa
+nin as túas nin as correccións que lles fixeses.
+
+A partir de aí son fichas **de verdade**: edítanse desde Admin,
+móstranse no mapa se lles pos coordenadas e pódense moderar. Antes eran
+texto no código que non se podía tocar.
+
+---
+
+## 2 · Que isto non poida repetirse
+
+`cargarUniverso()` devolve agora un **`motivo`**:
+
+| motivo | que significa |
+|---|---|
+| `ok` | hai fichas de verdade |
+| `baleiro` | a consulta foi ben e non hai nada. **Non é un erro** |
+| `cache` | non se puido consultar; isto é o último que se viu aquí |
+| `sen-rede` | non se puido consultar e non hai nada gardado |
+
+E a pestana amosa **tres pantallas baleiras distintas** en vez dunha
+soa: «sen resultados para o que buscaches», «aínda non hai ningunha
+ficha» e «non se puido consultar». Amosar sempre a mesma cara de busca
+baleira foi o que fixo que isto parecese un borrado.
+
+⚠️ **Xa non hai catálogo de reserva no código.** É a decisión que xa
+tiñas escrita —«sen catálogo de reserva no código: se falta contido,
+dise»— e a trampa 5 do teu propio documento: distinguir *cargando*,
+*baleiro* e *sen conexión*. A caché local si segue valendo, porque son
+fichas reais que se viron neste aparello, non un catálogo inventado.
+
+**`UNIVERSO_DATA` segue en `datos.js` pero xa non se usa.** Non o
+borrei nesta entrega a propósito: non quero quitar a única copia local
+dos datos no mesmo momento en que estamos tentando restauralos. Cando
+confirmes que as 27 están na base de datos, dimo e sácoo do paquete
+—alixeira o anaco de arranque.
+
+Seis casos novos en `test_universo.jsx`. Sabotaxe comprobada: devolver
+o catálogo do código cando a táboa vén baleira fai fallar *e non se
+inventa un catálogo desde o código — 27 fichas saídas de ningures*.
 
 ---
 
 ## Verificación
 
 - `npx eslint src` → **0**
-- **41 ficheiros · 1.920 casos · 0 con fallos**
+- **42 ficheiros · 1.956 casos · 0 con fallos**
 
 ---
 
 ## Para o BACKLOG
 
-> **B89** · `completarTema()` non garantía `accent` · 🟢 · Un tema
-> propio sen acento —ou con só unha metade definida— deixaba `undefined`
-> no CSS: a capa a pantalla completa quedaba transparente en vez de
-> petar. Reserva a `info`.
+> **B90** · **O catálogo de Universo desaparecía ao crear a primeira
+> ficha** · 🟢 · Non era perda de datos: `cargarUniverso()` substituía
+> unha táboa baleira polas 27 fichas escritas en `datos.js`, e deixaba
+> de facelo en canto había unha fila. ⚠️ Desde fóra é idéntico a un
+> borrado. Agora devolve `motivo` e distingue baleiro de sen conexión;
+> fóra o catálogo de reserva. `supabase_universo_restaurar.sql` mete as
+> 27 na base de datos, idempotente e sen borrar.
 
-> **R10c** · **Ficha e ligazón nas xeracións da Wikipedia** · 🟢 · A
-> reserva garda agora título orixinal, título limpo e descrición. ⚠️ A
-> ligazón precisa o título ORIXINAL: o limpo leva á desambiguación.
-> Formato vello convértese ao ler. `WIKIS` completado aos seis idiomas.
+> **PENDENTE** · quitar `UNIVERSO_DATA` de `datos.js` cando estea
+> confirmada a restauración.

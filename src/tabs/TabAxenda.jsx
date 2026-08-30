@@ -38,7 +38,7 @@ export function TabAxenda({ entradas: entradasProp }) {
   // Se non veñen por prop, cárganse: a pestana é independente de Universo.
   useEffect(()=>{
     if(entradasProp&&entradasProp.length)return;
-    cargarUniverso().then(u=>setEntradas(u||[]));
+    cargarUniverso().then(r=>setEntradas(r?.entradas||[]));
   },[entradasProp]);
 
   const cargar=()=>{

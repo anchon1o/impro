@@ -29,7 +29,7 @@ export function AdminAxenda(){
     });
   };
   useEffect(cargar,[filtro]);
-  useEffect(()=>{cargarUniverso().then(u=>setEntradas(u||[]));},[]);
+  useEffect(()=>{cargarUniverso().then(r=>setEntradas(r?.entradas||[]));},[]);
 
   const ficha=id=>entradas.find(e=>e.id===id);
   const decidir=async(id,estado)=>{
