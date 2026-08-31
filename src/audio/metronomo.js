@@ -51,7 +51,29 @@ export function crearMetronomo(getCtx, getBus, { onPulso } = {}) {
     const ctx = getCtx();
     if (!ctx || !activo) return;
     const ata = ctx.currentTime + ADIANTO;
-    if (seguinte < ctx.currentTime) seguinte = ctx.currentTime + 0.03;
+    // ⚠️ RECUPERACIÓN SEN MOVER A REIXA.
+    //
+    // Antes, se o planificador quedaba atrás —pestana en segundo plano,
+    // aparello cargado—, isto facía `seguinte = agora + 0.03`. Recupera,
+    // si, pero DESPRAZA todos os pulsos seguintes 30 ms respecto de onde
+    // ían: o metrónomo queda fóra do sitio ata que se pare e se arranque.
+    // Nun ensaio con música por riba, iso óese.
+    //
+    // Agora avánzase por pulsos ENTEIROS ata alcanzar o presente. Os
+    // pulsos perdidos pérdense —non se poden tocar no pasado—, pero o
+    // seguinte cae exactamente onde tiña que caer.
+    //
+    // ⚠️ Isto detectouno unha proba que fallaba unha vez de cada vinte
+    // co erro máximo en 0,030 s exactos: non era ruído da medición, era
+    // este `+ 0.03`.
+    const paso = 60 / bpm;
+    if (seguinte <= 0) {
+      seguinte = ctx.currentTime + 0.05;
+    } else if (seguinte < ctx.currentTime) {
+      const perdidos = Math.ceil((ctx.currentTime - seguinte) / paso);
+      seguinte += perdidos * paso;
+      pulso = (pulso + perdidos) % beats;
+    }
     while (seguinte < ata) {
       const forte = pulso === 0;
       son(seguinte, forte);
@@ -63,7 +85,7 @@ export function crearMetronomo(getCtx, getBus, { onPulso } = {}) {
         const p = pulso;
         setTimeout(() => { if (activo) onPulso(p); }, dentro);
       }
-      seguinte += 60 / bpm;
+      seguinte += paso;
       pulso = (pulso + 1) % beats;
     }
   }

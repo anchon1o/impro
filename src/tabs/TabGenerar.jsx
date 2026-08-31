@@ -265,7 +265,7 @@ export function TabGenerar({onStimulus}){
       <div style={{display:"grid",gridTemplateColumns:`repeat(${colsCat},minmax(0,1fr))`,gap:esMovil?"0.45rem":"0.6rem"}}>
         {CATS_TODAS.map(cat=>{return(
           <button key={cat} onClick={()=>generate(cat)} style={{background:sel?.cat===cat?T.accent+"18":T.bg2,borderStyle:"solid",borderWidth:1.5,borderColor:sel?.cat===cat?T.accent:T.border,borderRadius:14,padding:esMovil?"0.6rem 0.35rem":"0.85rem 0.5rem",color:T.text,cursor:"pointer",textAlign:"center",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:"0.4rem",height:altoCat,transition:"background 0.15s, border-color 0.15s"}}>
-            <span style={{fontSize:szCat,lineHeight:1}}>{cat===WIKI?"📚":iconOf(cat)}</span>
+            <span style={{fontSize:szCat,lineHeight:1}}>{iconOf(cat)}</span>
             <span style={{fontWeight:700,fontSize:altoCat>110?"0.82rem":"0.72rem",letterSpacing:"-0.01em",lineHeight:1.15}}>{cat}</span>
 
             {(ESTIMULOS[cat]?.plus.length||0)>(ESTIMULOS[cat]?.simple.length||0)&&nivel==="simple"&&<span style={{color:T.accent,fontSize:"0.6rem"}}>⭐</span>}

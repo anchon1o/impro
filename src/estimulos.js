@@ -39,9 +39,23 @@ export const IDIOMAS = [
   { id: 'it', label: 'Italiano', col: 'texto_it' },
 ];
 
+// ⚠️ ESTA É A ÚNICA TÁBOA DE EMOJIS DE CATEGORÍA, e antes había dúas.
+//
+// Esta e `CAT_ICONS` de `core.jsx` eran dous obxectos escritos por
+// separado, e xa se descolgaran: OBJETO era `📦` nun e `✦` no outro,
+// así que a mesma categoría saía cun emoji ou con outro segundo a
+// pantalla, e sen dar erro. Agora `core.jsx` reexporta esta.
+//
+// Vive aquí e non en `core.jsx` porque `core.jsx` xa importa deste
+// ficheiro: ao revés sería unha importación circular.
+//
+// ⚠️ Segue sendo unha RESERVA: as categorías de verdade veñen da base
+// de datos co seu `icona`, e o que se escribe aquí só se ve cando aínda
+// non cargaron ou non hai rede.
 export const CAT_ICONS_FALLBACK = {
-  'PROFESIÓN':'👤','OBJETO':'✦','LUGAR':'📍','EMOCIÓN':'💜','ACCIÓN':'🎭',
-  'NOMBRE':'📛','SUPERPODER':'⚡','ESTILO':'🎬','DUDA':'❓','CONFESIÓN':'🤫','FRASE':'💬',
+  'PROFESIÓN': '💼', 'OBJETO': '🎱', 'LUGAR': '📍', 'EMOCIÓN': '❤️', 'ACCIÓN': '🏃',
+  'NOMBRE': '🪪', 'SUPERPODER': '🦸', 'ESTILO': '📺', 'DUDA': '❓', 'CONFESIÓN': '🤭',
+  'FRASE': '💬', 'WIKIPEDIA': '📚',
 };
 
 // ─────────────────────────────────────────────

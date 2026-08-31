@@ -1,107 +1,100 @@
-# ImproApp · moderación, liña de tempo, parellas e exportación
+# ImproApp · idioma, cabeceira móbil, romanos e un bug do metrónomo
 
 Entrega completa e acumulativa. **Fusionar, nunca substituír.**
 
----
-
-## Que facer, por orde
-
-1. **SQL Editor** → `supabase_estatisticas.sql` (vai no zip). Non toca
-   ningunha táboa das que xa tes.
-2. Arrastrar o zip sobre o repo e **FUSIONAR**. `src/supabase.js` non en
-   vermello, `.github/` na raíz.
-3. Commit → Push. Mirar **Actions**.
-4. Abrir a app: **Inicio → 📊 Estatísticas**, e o número vermello no
-   icono de Admin se hai cousas por revisar.
-
-Ficheiros novos: `src/pendentes.js`, `src/tabs/ObsLiñaTempo.jsx`,
-`src/tabs/ObsParellas.jsx`, `src/estatisticasExportar.js`.
+⚠️ Se aínda non o fixeches: **`supabase_estatisticas.sql`** antes de
+subir o código. Vai no zip.
 
 ---
 
-## 1 · Avisos do que hai por moderar
+## 1 · ⚠️ O idioma non cambiaba ata recargar. Non era o menú
 
-Catro colas sen contador. Agora: número sobre o icono de Admin, texto
-enteiro no menú de móbil, e o número **sobre cada pestana** dentro de
-Admin.
+O estado do idioma vivía **dentro de `AppInner`**, e a
+`EstimulosProvider` —que está por riba— pasábaselle `idiomaGardado()`,
+lido **unha soa vez**. Ao cambiar de idioma actualizábanse as etiquetas
+da interface, pero ese `lang` non, así que **os estímulos e as
+categorías seguían no idioma vello** ata recargar a páxina.
 
-⚠️ Se unha táboa falla, esa cola queda en `null` e **o total non a conta
-como cero**: un contador que di cero cando hai catorce propostas
-agardando fai que decidas non entrar a mirar.
+`EstimulosProvider` xa recargaba só cando lle cambiaba `lang`. O que
+faltaba era que lle cambiase.
 
----
+O idioma sobe agora por riba do provedor. Efecto lateral bo: o modal de
+acceso xa está dentro do contexto de idioma, así que deixa de depender
+do apaño de ler o idioma de `localStorage`.
 
-## 2 · Liña de tempo da impro
-
-Unha fila por persoa, cada evento no seu minuto, debaixo da botonera.
-SVG a man. Marcador = **emoji da métrica**, non cor. A fila de quen
-xogou e non fixo nada **non se oculta**. Sen ▶ Comezar **non se debuxa
-e dise**.
-
----
-
-## 3 · Quen xoga con quen
-
-Matriz no Resumo. **Non precisa ningunha métrica**: sae da aliñación.
-O dato accionable **non é a cela máis escura, é a baleira** — debaixo
-lístanse as parellas que nunca coincidiron.
+E quitei o `invalidarCache()` que había no cambio: a caché de estímulos
+vai **por idioma** (trampa 6 do teu documento), así que volver a un
+idioma xa visto agora funciona **sen rede**. Antes forzaba unha
+descarga cada vez, tamén para ir e volver.
 
 ---
 
-## 4 · Exportación *(o novo)*
+## 2 · A cabeceira en móbil
 
-No Resumo: **CSV · eventos**, **CSV · aliñacións** e **JSON · todo**.
+⚠️ **O 🌐 sobe á cabeceira**, ao carón dos «…». O selector de idioma
+estaba só dentro do menú, así que cambiar de idioma eran tres toques —
+abrir, despregar, escoller. É das cousas que máis se tocan nunha app en
+seis idiomas.
 
-⚠️ **Saen DÚAS táboas e non é un descoido.** O ficheiro de eventos por
-si só non abonda: sen as aliñacións non se sabe cantas impros xogou
-cadaquén, e daquela «23 propostas» non se pode dividir por nada.
-Quedaría un total absoluto, que é xusto o número que engana. Se
-exportase só o log, estaría desfacendo fóra o que dentro se protexe
-obrigando a anotar a aliñación.
+O panel de idiomas sae colgando da cabeceira, en **tres columnas**, e é
+o mesmo panel para os dous sitios: non hai dúas listas que manter.
 
-Dous detalles:
-
-- **Van os nomes, non os uuid.** Un CSV que hai que cruzar con outros
-  catro para saber quen é `9f3a…` non o abre ninguén nunha folla de
-  cálculo, que é para o que se exporta.
-- ⚠️ **O minuto queda BALEIRO se a impro non se empezou con ▶**, non a
-  cero. Cero é un dato; «non se sabe» é outro.
-
-E o JSON leva dentro unha liña que explica que é, porque un ficheiro
-solto acaba nun cartafol seis meses despois sen que ninguén lembre nada.
-
-### E hai unha razón concreta para facer isto agora
-
-Levo tres entregas dicíndoche que os demais gráficos precisan **datos
-reais**. Con isto, despois da sesión de Feña podes baixarme os dous CSV
-e xa deseño os que teñan contido de verdade en vez de dez que enchan a
-pantalla.
+**E o menú dos «…» queda compactado.** Tres botóns de 56 px de alto cun
+icono pequeno no medio deixaban máis oco baleiro que contido: o menú
+ocupaba media pantalla para tres interruptores. Agora van en fila, coa
+icona e a etiqueta ao carón, a 38 px. O selector de idioma sae de aí,
+que era o que máis ocupaba.
 
 ---
 
-## Probas
+## 3 · Números romanos no plano
 
-`test_pendentes.mjs` (13), `test_obs_liña.jsx` (14),
-`test_obs_exportar.mjs` (18) e sete casos novos das parellas.
+`I · II · III …` por defecto na reixa cenital.
 
-⚠️ **Un CSV mal formado non peta: ábrese.** Unha coma sen escapar non dá
-erro; a folla de cálculo corre unha columna e queda unha táboa que
-parece correcta cos datos desprazados. Hai un caso cun nome que leva
-coma —«Souto, Brais», que pasa en canto alguén escribe «Apelido,
-Nome»— e outro que conta os separadores de cada fila para detectar
-exactamente iso.
+⚠️ **Os planos que xa dicían «arabiga» no seu JSON séguense
+respectando.** Cambiar a reserva non pode reescribir o que alguén xa
+tiña: o plano é del. Se algún che sae aínda en 1-9, é iso — pásoche a
+consulta para velos e o `update` para pasalos, e vai comentado a
+propósito.
 
-| Sabotaxe | Que marcou |
-|---|---|
-| Non escapar o CSV | *un nome con coma vai entre comiñas* · *ningunha fila corre de columna* · e o das aliñacións |
-| Minuto a cero sen comezo | *queda baleiro se a impro non se empezou* |
-| Contar como cero a cola que falla | *queda en null* · *dise cal foi* |
-| Non filtrar eventos pola impro | *un marcador por evento desta impro* e as tres posicións |
-| Marcar «nunca xuntos» a quen non xogou | *quen non xogou non conta como parella perdida* |
+Hai proba de que a reixa nova sae en romanos **e** de que un plano que
+xa dicía arábiga non se toca.
+
+---
+
+## 4 · ⚠️ O fallo intermitente era un bug do metrónomo
+
+Hai dúas entregas díxenche que unha corrida das probas fallara unha vez
+e non se repetía. Apareceu outra vez e xa a collín:
+`test_metronomo`, co erro máximo en **0,030 s exactos**. Ese número non
+é ruído de medición: é un `+ 0.03` no planificador.
+
+Cando o planificador queda atrás —pestana en segundo plano, aparello
+cargado— facía `seguinte = agora + 0.03`. Recupera, si, pero **despraza
+a reixa enteira**: todos os pulsos seguintes quedan 30 ms fóra do sitio
+ata que alguén pare e arranque o metrónomo. Nun ensaio con música por
+riba, iso óese.
+
+Agora avánzase por **pulsos enteiros** ata alcanzar o presente. Os
+perdidos pérdense —non se poden tocar no pasado— pero o seguinte cae
+exactamente onde tiña que caer.
+
+Caso novo que **forza o salto** en vez de agardar a que pase só: un
+salto de 1,7 s e comprobar que todo o de despois segue na mesma reixa.
+Coa versión vella marca (`1.7050 2.2050 2.7050`). Corrido oito veces
+seguidas: erro 0,000000 sempre.
+
+---
+
+## Apuntado para máis adiante
+
+**Euskera** como sétimo idioma. Cando o queiras: son 571 cadeas, e o
+detector de mestura de idiomas hai que ensinarlle as palabras
+exclusivas do éuscaro ou marcará todo.
 
 ---
 
 ## Verificación
 
 - `npx eslint src` → **0**
-- **50 ficheiros · 2.094 casos · 0 con fallos** (tres corridas seguidas)
+- **51 ficheiros · 2.107 casos · 0 con fallos** (catro corridas seguidas)

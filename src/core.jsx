@@ -359,7 +359,9 @@ export function EstimulosProvider({ lang, children }) {
   return <EstimulosCtx.Provider value={{ data, cats, cargando, recargar }}>{children}</EstimulosCtx.Provider>;
 }
 
-export const CAT_ICONS = {PROFESIÓN:"👤",OBJETO:"📦",LUGAR:"📍",EMOCIÓN:"💜",ACCIÓN:"🎭",NOMBRE:"📛",SUPERPODER:"⚡",ESTILO:"🎬",DUDA:"❓",CONFESIÓN:"🤫",FRASE:"💬"};
+// ⚠️ Reexportada, non copiada. Antes era un obxecto propio e xa
+// discordaba do de `estimulos.js`. Un só sitio onde cambiala.
+export { CAT_ICONS_FALLBACK as CAT_ICONS } from './estimulos.js';
 
 export const CATS_FALLBACK = Object.keys(FALLBACK_ESTIMULOS);
 

@@ -100,7 +100,14 @@ ok('⚠️ o SVG bloquea o xesto do navegador (touchAction none)',
   svg.props.style.touchAction === 'none');
 ok('o actor debúxase co seu número', texto(jv).includes('1'));
 ok('e co seu nome', texto(jv).includes('Ana'));
-ok('a reixa numérase 1-9 e o 1 é o de diante', texto(jv).includes('9') && texto(jv).includes('1'));
+// ⚠️ ROMANOS, e o I é o de diante. `includes('IX')` non abonda de seu:
+// «IX» tamén está dentro doutras cadeas, así que se esixe tamén o VII,
+// que só pode vir da cela 7.
+ok('a reixa numérase I-IX e o I é o de diante',
+   texto(jv).includes('IX') && texto(jv).includes('VII'), texto(jv).slice(0, 120));
+// E que non queden os arábigos, que é o que había antes.
+ok('  e non quedan os números arábigos das celas',
+   !/\b[2-9]\b/.test(texto(jv).replace(/\bAna\b/g, '')), texto(jv).slice(0, 120));
 // ⚠️ Apagadas de serie: acéndense para comprobalas.
 ok('⚠️ as cotas non se pintan por defecto', !texto(jv).includes('6,00 m'));
 let rvc = null;

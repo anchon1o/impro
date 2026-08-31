@@ -129,8 +129,11 @@ export const REIXA_DEFECTO = { cols: 3, filas: 3, visible: true, numeracion: 'ar
 export function normalizarReixa(r) {
   const cols = Math.round(clamp(num(r && r.cols, 3), 1, 12));
   const filas = Math.round(clamp(num(r && r.filas, 3), 1, 12));
+  // ⚠️ A reserva é ROMANA, non arábiga. Un plano gardado antes desta
+  // decisión trae 'arabiga' escrito no seu JSON e séguese respectando;
+  // o que non traia nada, ou traia algo que non existe, vai a romana.
   const numeracion = ['arabiga', 'romana', 'letras', 'nengunha'].includes(r && r.numeracion)
-    ? r.numeracion : 'arabiga';
+    ? r.numeracion : 'romana';
   return { cols, filas, visible: (r && r.visible) !== false, numeracion, iman: !!(r && r.iman) };
 }
 

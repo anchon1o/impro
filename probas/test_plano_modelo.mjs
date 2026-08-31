@@ -30,7 +30,7 @@ ok('sen elementos, sen transicións, sen recorridos',
   P0.elementos.length === 0 && P0.transicions.length === 0 && P0.recorridos.length === 0);
 ok('o escenario por defecto é 6 × 4,5 m', P0.escenario.anchoM === 6 && P0.escenario.fondoM === 4.5);
 ok('que é proporción 4:3', cerca(P0.escenario.anchoM / P0.escenario.fondoM, 4 / 3));
-ok('reixa 3×3 visible e numerada 1-9', P0.escenario.reixa.cols === 3 && P0.escenario.reixa.visible === true && P0.escenario.reixa.numeracion === 'arabiga');
+ok('reixa 3×3 visible e numerada I-IX', P0.escenario.reixa.cols === 3 && P0.escenario.reixa.visible === true && P0.escenario.reixa.numeracion === 'romana', P0.escenario.reixa.numeracion);
 // ⚠️ APAGADAS. Un plano de impro dise en celas —«ponte no dous»—, non
 // en metros; acesas de serie só lle quitan sitio ao escenario.
 ok('⚠️ as cotas nacen APAGADAS', P0.escenario.cotas === false, P0.escenario.cotas);

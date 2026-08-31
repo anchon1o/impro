@@ -63,5 +63,46 @@ ok('parar desactiva', m.activo === false);
 const m2 = crearMetronomo(() => null, () => null);
 ok('sen AudioContext non peta ao arrancar', m2.arrancar() === false && m2.activo === false);
 
+
+// ═══════════════════════════════════════════════════════════════════
+// RECUPERACIÓN DESPOIS DE QUEDAR ATRÁS
+// ═══════════════════════════════════════════════════════════════════
+// ⚠️ ESTA PROBA NACEU DUN FALLO INTERMITENTE.
+//
+// O caso de arriba fallaba unha vez de cada vinte co erro máximo en
+// 0,030 s EXACTOS. Non era ruído da medición: era un `+ 0.03` no
+// planificador. Cando quedaba atrás —pestana en segundo plano, aparello
+// cargado— facía `seguinte = agora + 0.03`, e iso recupera pero
+// DESPRAZA a reixa: todos os pulsos seguintes quedan 30 ms fóra do
+// sitio ata que alguén pare e arranque.
+//
+// Aquí fórzase o salto en vez de agardar a que pase só.
+disparos.length = 0;
+reloxo = 0; m.parar(); m.setBpm(120); m.arrancar();
+await new Promise(r => setTimeout(r, 20));
+const previos = disparos.map(d => d.t).sort((a, b) => a - b);
+
+// Un salto de 1,7 s: tres pulsos perdidos e medio. E despois o reloxo
+// segue a andar normal, para que o planificador teña onde planificar.
+reloxo += 1.7;
+for (let i = 0; i < 40; i++) {
+  reloxo += 0.025;
+  await new Promise(r => setTimeout(r, 5));
+}
+m.parar();
+
+const despois = disparos.map(d => d.t).sort((a, b) => a - b);
+ok('despois dun salto séguense planificando pulsos', despois.length > previos.length,
+  `${previos.length} → ${despois.length}`);
+
+// ⚠️ O que importa: os pulsos de despois do salto seguen caendo na
+// MESMA reixa. Non se comproba que estean seguidos —fáltanlle os
+// perdidos— senón que a distancia a calquera pulso anterior sexa un
+// múltiplo exacto de 0,5.
+const base = despois[0];
+const fóra = despois.filter((x) => Math.abs(((x - base) / 0.5) - Math.round((x - base) / 0.5)) > 1e-9);
+ok('⚠️ e caen na mesma reixa: o salto non despraza o metrónomo',
+  fóra.length === 0, fóra.map((x) => (x - base).toFixed(4)).join(' '));
+
 console.log(f ? `\n${f} FALLOS` : '\n✓ Os 13 casos do metrónomo pasan');
 process.exit(f ? 1 : 0);

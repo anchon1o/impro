@@ -121,7 +121,12 @@ export const ESCENARIO_DEFECTO = {
   // sala, que é a minoría dos casos; acesas de serie só quitan sitio ao
   // escenario, que é o que ten que mandar na pantalla.
   cotas: false,
-  reixa: { cols: 3, filas: 3, visible: true, numeracion: 'arabiga', iman: false },
+  // ⚠️ NUMERACIÓN ROMANA, decidido. Distingue dun golpe o número de
+  // CELA doutros números que hai por riba do mesmo plano —medidas en
+  // metros, orde dos momentos, numeración de elementos—. «Ponte no
+  // tres» e «vai ao momento 3» son cousas distintas e antes escribíanse
+  // igual.
+  reixa: { cols: 3, filas: 3, visible: true, numeracion: 'romana', iman: false },
 };
 
 let contador = 0;

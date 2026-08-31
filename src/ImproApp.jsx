@@ -121,9 +121,7 @@ function AppInner({perfil,publico}={}){
   const [pubTimerRunning,setPubTimerRunning]=useState(false);
   const [pubRundown,setPubRundown]=useState([]);
   const [modoShow,setModoShow]=useState(false);
-  const [lang,setLangState]=useState(idiomaGardado);
-  const {recargar:recargarEstimulos}=useEstimulos();
-  const setLang=l=>{setLangState(l);ls.set("impro_lang",l);invalidarCache();recargarEstimulos(true);};
+  const {lang,setLang}=useLang();
   const [grupoActivo,setGrupoActivo]=useState(()=>ls.get("impro_grupo_activo",null));
   const setGrupo=g=>{setGrupoActivo(g);ls.set("impro_grupo_activo",g);};
   const timerLaunchRef=useRef(null);
@@ -137,7 +135,7 @@ function AppInner({perfil,publico}={}){
   const audio=useAudio();
   useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get("sala"))setTab("qr");},[]);
   const changeTab=newTab=>{if(newTab===tab||animating)return;setAnimating(true);setTab(newTab);setTimeout(()=>setAnimating(false),280);};
-  return(<LangCtx.Provider value={{lang,setLang}}><div style={{minHeight:"100vh",background:T.bg,color:T.text,fontFamily:FONT_UI,transition:"background 0.3s,color 0.3s"}}>
+  return(<div style={{minHeight:"100vh",background:T.bg,color:T.text,fontFamily:FONT_UI,transition:"background 0.3s,color 0.3s"}}>
     <style>{`
       @keyframes fadeIn{from{opacity:0}to{opacity:1}}
       @keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
@@ -232,28 +230,47 @@ function AppInner({perfil,publico}={}){
                   que na cabeceira non hai sitio. */}
               {pendentes>0&&<span style={{position:"absolute",top:-3,right:-3,background:T.danger,color:T.bg,borderRadius:9,minWidth:15,padding:"0 3px",fontSize:"0.6rem",fontWeight:900,lineHeight:"15px"}}>{pendentes>99?"99+":pendentes}</span>}
             </button>}
-            {esMovil&&<button onClick={()=>setMenuAberto(v=>!v)} title="Máis" style={{background:menuAberto?T.accent+"22":T.bg3,border:`1px solid ${menuAberto?T.accent:T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.85rem",color:menuAberto?T.accent:T.text3,flexShrink:0,lineHeight:1}}>⋯</button>}
+            {/* ⚠️ O idioma sobe á cabeceira en MÓBIL. Estaba só dentro
+                do menú de «…», así que cambiar de idioma eran tres
+                toques: abrir o menú, despregar e escoller. É das cousas
+                que máis se tocan nunha app en seis idiomas. */}
+            {esMovil&&<button onClick={()=>{setMenuAberto(false);setLangAberto(v=>!v);}} title="Idioma"
+              style={{background:langAberto?T.accent+"22":T.bg3,borderStyle:"solid",borderWidth:1,
+                borderColor:langAberto?T.accent:T.border,borderRadius:8,padding:"0.3rem 0.45rem",
+                cursor:"pointer",color:langAberto?T.accent:T.text2,fontFamily:"inherit",
+                display:"flex",alignItems:"center",gap:"0.25rem",minHeight:34,flexShrink:0}}>
+              <Icona nome="idioma" size={18}/>
+            </button>}
+            {esMovil&&<button onClick={()=>{setLangAberto(false);setMenuAberto(v=>!v);}} title="Máis" style={{background:menuAberto?T.accent+"22":T.bg3,border:`1px solid ${menuAberto?T.accent:T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.85rem",color:menuAberto?T.accent:T.text3,flexShrink:0,lineHeight:1}}>⋯</button>}
             {logueado?<button onClick={()=>{if(confirm("Pechar sesión?"))signOut();}} title={perfil?.email} style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.75rem",color:T.text3,flexShrink:0}}><Icona nome="salir" size={16}/></button>:<button onClick={pedirLogin} style={{background:T.accent,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#fff",fontWeight:700,fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"}}>Entrar</button>}
           </div>
         </div>
 
+        {/* ⚠️ O selector de idioma en móbil sae AQUÍ, colgando da
+            cabeceira, e non dentro do menú de «…»: é o mesmo panel para
+            os dous botóns, así que non hai dúas listas que manter. */}
+        {esMovil&&langAberto&&<div style={{marginTop:"0.5rem"}}>
+          <div style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:10,padding:"0.4rem",
+            display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:"0.3rem"}}>
+            {LANGS.map(L=><button key={L.id} onClick={()=>{setLang(L.id);setLangAberto(false);}}
+              style={{display:"flex",alignItems:"center",gap:"0.35rem",
+                background:lang===L.id?T.accent+"22":T.bg2,borderStyle:"solid",borderWidth:1,
+                borderColor:lang===L.id?T.accent:T.border,borderRadius:7,padding:"0.4rem 0.45rem",
+                cursor:"pointer",color:lang===L.id?T.accent:T.text2,fontSize:"0.75rem",
+                fontFamily:"inherit",textAlign:"left",minHeight:38}}>
+              <Bandeira id={L.id} size={16}/>
+              <span style={{flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{L.nativo}</span>
+            </button>)}
+          </div>
+        </div>}
+
         {/* Menú de desbordamento: só móbil. Recolle o que se retirou da fila. */}
         {esMovil&&menuAberto&&<div style={{paddingBottom:"0.6rem",animation:"slideUp 0.2s ease"}}>
-          <div style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:10,padding:"0.6rem"}}>
-            <div style={{marginBottom:"0.5rem"}}>
-              <button onClick={()=>setLangAberto(v=>!v)} style={{display:"flex",alignItems:"center",gap:"0.5rem",width:"100%",background:T.bg2,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.55rem",cursor:"pointer",color:T.text2,fontSize:"0.78rem",fontFamily:"inherit",minHeight:38}}>
-                <Icona nome="idioma" size={19}/>
-                <span style={{flex:1,textAlign:"left"}}>{LANGS.find(L=>L.id===lang)?.nativo||lang}</span>
-                <span style={{color:T.text4,fontSize:"0.8rem"}}>{langAberto?"▴":"▾"}</span>
-              </button>
-              {langAberto&&<div style={{marginTop:"0.35rem",display:"flex",flexDirection:"column",gap:"0.2rem"}}>
-                {LANGS.map(L=><button key={L.id} onClick={()=>{setLang(L.id);setLangAberto(false);}} style={{display:"flex",alignItems:"center",gap:"0.5rem",background:lang===L.id?T.accent+"22":T.bg2,border:`1px solid ${lang===L.id?T.accent:T.border}`,borderRadius:7,padding:"0.5rem 0.55rem",cursor:"pointer",color:lang===L.id?T.accent:T.text2,fontSize:"0.78rem",fontFamily:"inherit",textAlign:"left",minHeight:38}}>
-                  <Bandeira id={L.id} size={20}/>
-                  <span style={{flex:1}}>{L.nativo}</span>
-                  {!L.uiCompleta&&<span style={{fontSize:"0.6rem",color:T.text4}}>só contido</span>}
-                </button>)}
-              </div>}
-            </div>
+          {/* ⚠️ Compactado. Tres botóns de 56 px de alto cun icono pequeno
+              no medio deixaban máis oco baleiro que contido, e o menú
+              ocupaba media pantalla para tres interruptores. Agora van
+              en fila, coa icona e a etiqueta ao carón. */}
+          <div style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:10,padding:"0.4rem"}}>
             {/* V03 · Antes era `auth-fit` con minmax(100px): nun móbil de 360
                 non chegaban os 100 px por columna e caía a dúas, coas
                 etiquetas partidas en dúas liñas. Agora son tres columnas
@@ -265,15 +282,15 @@ function AppInner({perfil,publico}={}){
                 {k:"timer", icona:"temporizador", etiqueta:"Temporizador",        activo:timerAberto, onClick:()=>{setTimerAberto(v=>!v);setMenuAberto(false);}},
                 {k:"pub",   icona:"proxeccion",   etiqueta:"Proxección",          activo:pubOpen,     onClick:()=>{setPubOpen(p=>!p);setMenuAberto(false);}},
               ].map(b=>(
-                <button key={b.k} onClick={b.onClick} style={{background:b.activo?T.accent+"22":T.bg2,borderStyle:"solid",borderWidth:1,borderColor:b.activo?T.accent:T.border,borderRadius:8,padding:"0.5rem 0.3rem",cursor:"pointer",color:b.activo?T.accent:T.text2,fontFamily:"inherit",minHeight:56,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:"0.22rem"}}>
-                  <Icona nome={b.icona} size={20}/>
-                  <span style={{fontSize:"0.66rem",lineHeight:1.15,textAlign:"center",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"100%"}}>{b.etiqueta}</span>
+                <button key={b.k} onClick={b.onClick} style={{background:b.activo?T.accent+"22":T.bg2,borderStyle:"solid",borderWidth:1,borderColor:b.activo?T.accent:T.border,borderRadius:8,padding:"0.35rem 0.4rem",cursor:"pointer",color:b.activo?T.accent:T.text2,fontFamily:"inherit",minHeight:38,display:"flex",alignItems:"center",justifyContent:"center",gap:"0.35rem"}}>
+                  <Icona nome={b.icona} size={17}/>
+                  <span style={{fontSize:"0.7rem",lineHeight:1.15,textAlign:"center",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"100%"}}>{b.etiqueta}</span>
                 </button>
               ))}
             </div>
             {/* V01 · Admin en móbil. Vai fóra da reixa a propósito: os tres de
                 arriba son interruptores e este leva a outra pantalla. */}
-            {esAdmin&&<button onClick={()=>{setMenuAberto(false);changeTab("admin");}} style={{display:"flex",alignItems:"center",gap:"0.5rem",width:"100%",marginTop:"0.4rem",background:T.bg2,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.55rem",cursor:"pointer",color:T.text2,fontSize:"0.78rem",fontFamily:"inherit",minHeight:38}}>
+            {esAdmin&&<button onClick={()=>{setMenuAberto(false);changeTab("admin");}} style={{display:"flex",alignItems:"center",gap:"0.5rem",width:"100%",marginTop:"0.35rem",background:T.bg2,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.55rem",cursor:"pointer",color:T.text2,fontSize:"0.78rem",fontFamily:"inherit",minHeight:38}}>
               <Icona nome="admin" size={19}/>
               <span style={{flex:1,textAlign:"left"}}>Admin</span>
               {/* En móbil hai sitio para o texto, así que dise enteiro:
@@ -324,7 +341,7 @@ function AppInner({perfil,publico}={}){
     </main>
     <BotonReporte onde={tab}/>
     {timerAberto&&<TimerBar audio={audio} launchRef={timerLaunchRef} onClose={()=>setTimerAberto(false)} onTimerChange={(d,r,p)=>{setPubTimerDisplay(d);setPubTimerRunning(r);}} />}
-  </div></LangCtx.Provider>);
+  </div>);
 }
 
 function AuthGate(){
@@ -333,6 +350,12 @@ function AuthGate(){
   const [perfil,setPerfil]=useState(null);
   const [showLogin,setShowLogin]=useState(false);
   const [migrando,setMigrando]=useState(false);
+  const [lang,setLangState]=useState(idiomaGardado);
+  // ⚠️ Sen `invalidarCache()`: a caché de estímulos vai POR IDIOMA
+  // (trampa 6 do documento), así que volver a un idioma xa visto
+  // funciona sen rede. Baleirala forzaría unha descarga cada vez que
+  // alguén cambia de idioma, tamén para ir e volver.
+  const setLang=l=>{setLangState(l);ls.set("impro_lang",l);};
   // Chegou pola ligazón de recuperación: hai que pedir contrasinal novo.
   const [recuperando,setRecuperando]=useState(false);
   const [avisoUrl,setAvisoUrl]=useState(null);
@@ -388,9 +411,18 @@ function AuthGate(){
     migrando,
   };
 
-  const langActual=idiomaGardado();
   return(<AuthCtx.Provider value={authValue}>
-    <EstimulosProvider lang={langActual}>
+    {/* ⚠️ O IDIOMA VIVE AQUÍ, POR RIBA DE `EstimulosProvider`.
+        Antes o estado estaba dentro de `AppInner` e a este provedor
+        pasábaselle `idiomaGardado()`, lido UNHA VEZ. Cambiar de idioma
+        actualizaba as etiquetas da interface pero non este `lang`, así
+        que os estímulos e as categorías seguían no idioma vello ata
+        recargar a páxina. Non era o menú: era que o provedor non se
+        enteraba.
+        `EstimulosProvider` xa recarga só cando lle cambia `lang`; o que
+        faltaba era que lle cambiase. */}
+    <LangCtx.Provider value={{lang,setLang}}>
+    <EstimulosProvider lang={lang}>
       <AppInner perfil={perfil}/>
       {showLogin&&!recuperando&&<LoginModal aviso={avisoUrl} onClose={()=>setShowLogin(false)}/>}
       {/* ⚠️ Sen `onCancelar`: non se pode saír de aquí sen poñer un
@@ -398,6 +430,7 @@ function AuthGate(){
           recuperación seguiría sen servir para nada. */}
       {recuperando&&<NovoContrasinal modal onFeito={()=>setRecuperando(false)}/>}
     </EstimulosProvider>
+    </LangCtx.Provider>
   </AuthCtx.Provider>);
 }
 

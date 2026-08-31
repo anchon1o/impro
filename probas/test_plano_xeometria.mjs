@@ -70,11 +70,22 @@ ok('e non coincide coa conta ingenua', !cerca(dm, distancia({ x: 0, y: 0 }, { x:
 // ── reixa ─────────────────────────────────────────────────────────
 const R = normalizarReixa();
 ok('a reixa por defecto é 3×3 visible', R.cols === 3 && R.filas === 3 && R.visible === true);
-ok('a numeración por defecto é arábiga', R.numeracion === 'arabiga', R.numeracion);
+// ⚠️ ROMANA por decisión: distingue dun golpe o número de CELA doutros
+// números que hai sobre o mesmo plano —metros, orde dos momentos—.
+ok('a numeración por defecto é romana', R.numeracion === 'romana', R.numeracion);
 ok('o imán está apagado por defecto', R.iman === false);
 ok('unha reixa de 0 columnas sóbese a 1', normalizarReixa({ cols: 0, filas: 0 }).cols === 1);
 ok('unha reixa de 99 columnas tópase', normalizarReixa({ cols: 99 }).cols === 12);
-ok('unha numeración inventada cae a arábiga', normalizarReixa({ numeracion: 'xyz' }).numeracion === 'arabiga');
+ok('unha numeración inventada cae a romana', normalizarReixa({ numeracion: 'xyz' }).numeracion === 'romana');
+// ⚠️ E un plano gardado antes desta decisión trae 'arabiga' escrito e
+// SÉGUESE RESPECTANDO. Cambiar a reserva non pode reescribir o que
+// alguén xa tiña: o plano é del, non meu.
+ok('⚠️ pero un plano que xa dicía arábiga segue en arábiga',
+   normalizarReixa({ numeracion: 'arabiga' }).numeracion === 'arabiga');
+ok('  e as etiquetas saen en romano cunha reixa nova',
+   etiquetaCela(0, normalizarReixa({}).numeracion) === 'I'
+   && etiquetaCela(8, normalizarReixa({}).numeracion) === 'IX',
+   etiquetaCela(8, normalizarReixa({}).numeracion));
 ok('visible:false respéctase', normalizarReixa({ visible: false }).visible === false);
 
 // ⚠️ O PÚBLICO VAI ARRIBA e a numeración empeza ARRIBA Á ESQUERDA: a
