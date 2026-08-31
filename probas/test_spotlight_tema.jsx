@@ -1,3 +1,14 @@
+// ⚠️ ARRIBA DO TODO, ANTES DOS IMPORTS. Os idiomas cárganse baixo
+// demanda e só o galego vén de serie; sen isto, unha comparación
+// entre idiomas estaría comparando o galego consigo mesmo e pasaría
+// sen probar nada. Vai aquí porque os `import` estáticos avalíanse
+// igual —están izados—, pero as SENTENZAS execútanse en orde, e esta
+// ten que ser a primeira.
+const { cargarTodosOsTextos } = await import('../src/textos.js');
+const { activarIdioma } = await import('../src/core.jsx');
+await cargarTodosOsTextos();
+for (const l of ['es', 'en', 'pt', 'it', 'ca']) await activarIdioma(l);
+
 // ═══════════════════════════════════════════════════════════════════
 // PROBAS · o estímulo a pantalla completa segue o tema
 // ═══════════════════════════════════════════════════════════════════
@@ -17,6 +28,7 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { ThemeCtx, LangCtx, TEMAS, completarTema, Spotlight } from '../src/core.jsx';
+
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

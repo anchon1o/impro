@@ -1,3 +1,14 @@
+// ⚠️ ARRIBA DO TODO, ANTES DOS IMPORTS. Os idiomas cárganse baixo
+// demanda e só o galego vén de serie; sen isto, unha comparación
+// entre idiomas estaría comparando o galego consigo mesmo e pasaría
+// sen probar nada. Vai aquí porque os `import` estáticos avalíanse
+// igual —están izados—, pero as SENTENZAS execútanse en orde, e esta
+// ten que ser a primeira.
+const { cargarTodosOsTextos } = await import('../src/textos.js');
+const { activarIdioma } = await import('../src/core.jsx');
+await cargarTodosOsTextos();
+for (const l of ['es', 'en', 'pt', 'it', 'ca']) await activarIdioma(l);
+
 // ═══════════════════════════════════════════════════════════════════
 // PROBAS · render de TabQR (I02)
 // ═══════════════════════════════════════════════════════════════════
@@ -26,6 +37,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { ThemeCtx, AuthCtx, LangCtx, TEMAS, completarTema } from '../src/core.jsx';
 import { TabQR } from '../src/tabs/TabQR.jsx';
 import { TEXTOS } from '../src/textos.js';
+
 
 let f = 0;
 const ok = (t, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + t + (c ? '' : ' — ' + e)); if (!c) f++; };

@@ -1,8 +1,20 @@
+// ⚠️ ARRIBA DO TODO, ANTES DOS IMPORTS. Os idiomas cárganse baixo
+// demanda e só o galego vén de serie; sen isto, unha comparación
+// entre idiomas estaría comparando o galego consigo mesmo e pasaría
+// sen probar nada. Vai aquí porque os `import` estáticos avalíanse
+// igual —están izados—, pero as SENTENZAS execútanse en orde, e esta
+// ten que ser a primeira.
+const { cargarTodosOsTextos } = await import('../src/textos.js');
+const { activarIdioma } = await import('../src/core.jsx');
+await cargarTodosOsTextos();
+for (const l of ['es', 'en', 'pt', 'it', 'ca']) await activarIdioma(l);
+
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { TabGenerar } from '../src/tabs/TabGenerar.jsx';
 import { ThemeCtx, AuthCtx, LangCtx, EstimulosProvider, TEMAS, completarTema } from '../src/core.jsx';
 import { escenario } from './supabase_stub_son.js';
+
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 const T=completarTema(TEMAS[0].escuro,'escuro');
 function todos(j,p,a=[]){if(!j||typeof j!=='object')return a;if(Array.isArray(j)){j.forEach(n=>todos(n,p,a));return a;}if(p(j))a.push(j);(j.children||[]).forEach(n=>todos(n,p,a));return a;}

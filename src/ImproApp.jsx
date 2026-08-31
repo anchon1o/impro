@@ -8,7 +8,7 @@ import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import {
   ThemeCtx, LangCtx, AuthCtx, useAuth, useLang, useTheme, useThemeProvider,
   EstimulosProvider, useEstimulos, TAB_LABELS, LANGS, ls, mkS, TimerBar, useAudio,
-  FONT_UI, FONT_MONO, TYPE, useViewport, idiomaGardado, t,
+  FONT_UI, FONT_MONO, TYPE, useViewport, idiomaGardado, t, activarIdioma,
 } from './core.jsx';
 import { Icona, useEstiloIconos } from './iconos.jsx';
 import {
@@ -56,10 +56,10 @@ const TabPlano  = lazy(() => import('./tabs/TabPlano.jsx').then(m => ({ default:
 // Mentres chega o anaco. Non é un spinner animado a propósito: aparece
 // e desaparece nun intre, e un spinner que parpadea molesta máis que
 // unha liña de texto.
-function Cargando({ T }) {
+function Cargando({ T, lang }) {
   return (
     <p style={{ color: T.text4, fontSize: '0.85rem', padding: '2rem 0', textAlign: 'center' }}>
-      Cargando…
+      {t(lang,"comun.cargando")}
     </p>
   );
 }
@@ -194,7 +194,7 @@ function AppInner({perfil,publico}={}){
           </button>
           <div style={{display:"flex",gap:"0.4rem",alignItems:"center",flexShrink:0}}>
             {!esMovil&&<div style={{position:"relative"}}>
-              <button onClick={()=>setLangAberto(v=>!v)} title="Idioma" style={{background:"none",border:"none",borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.78rem",color:T.text3,fontFamily:"inherit",display:"flex",alignItems:"center",gap:"0.25rem"}}>
+              <button onClick={()=>setLangAberto(v=>!v)} title={t(lang,"comun.idioma")} style={{background:"none",border:"none",borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.78rem",color:T.text3,fontFamily:"inherit",display:"flex",alignItems:"center",gap:"0.25rem"}}>
                 <Bandeira id={lang} size={20}/>
               </button>
               {langAberto&&<>
@@ -211,16 +211,16 @@ function AppInner({perfil,publico}={}){
             {/* Secundarios: icona soa, sen recadro. Antes tiñan o mesmo peso
                 visual có botón de Modo Show, que si é a acción principal. */}
             {!esMovil&&<button onClick={toggle} title={dark?"Tema claro":"Tema escuro"} style={{background:"none",border:"none",borderRadius:8,padding:"0.3rem 0.35rem",cursor:"pointer",fontSize:"0.9rem",opacity:0.65,transition:"opacity 0.2s",fontFamily:"inherit"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=0.65}><Icona nome="tema" size={18}/></button>}
-            {!esMovil&&<button onClick={()=>setTimerAberto(v=>!v)} title="Temporizador" style={{background:"none",border:"none",borderRadius:8,padding:"0.3rem 0.35rem",cursor:"pointer",fontSize:"0.9rem",opacity:timerAberto?1:0.65,filter:timerAberto?"none":"grayscale(0.4)",transition:"opacity 0.2s"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=timerAberto?1:0.65}><Icona nome="temporizador" size={18}/></button>}
+            {!esMovil&&<button onClick={()=>setTimerAberto(v=>!v)} title={t(lang,"comun.temporizador")} style={{background:"none",border:"none",borderRadius:8,padding:"0.3rem 0.35rem",cursor:"pointer",fontSize:"0.9rem",opacity:timerAberto?1:0.65,filter:timerAberto?"none":"grayscale(0.4)",transition:"opacity 0.2s"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=timerAberto?1:0.65}><Icona nome="temporizador" size={18}/></button>}
             {/* V05 · As dúas levaban só a icona, e `title` non existe nun
                 móbil nin nunha tableta táctil: eran dous debuxos sen nome.
                 A etiqueta só aparece en escritorio (esPC, non !esMovil): en
                 tableta a fila medía máis do ancho dispoñible, que é a causa
                 exacta de B22. */}
-            {!esMovil&&<button onClick={()=>setPubOpen(p=>!p)} title="Proxección" style={{background:"none",border:"none",borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.9rem",opacity:pubOpen?1:0.65,filter:pubOpen?"none":"grayscale(0.4)",transition:"opacity 0.2s",display:"flex",alignItems:"center",gap:"0.3rem",color:T.text2,fontFamily:"inherit"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=pubOpen?1:0.65}>
+            {!esMovil&&<button onClick={()=>setPubOpen(p=>!p)} title={t(lang,"proxeccion.titulo")} style={{background:"none",border:"none",borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.9rem",opacity:pubOpen?1:0.65,filter:pubOpen?"none":"grayscale(0.4)",transition:"opacity 0.2s",display:"flex",alignItems:"center",gap:"0.3rem",color:T.text2,fontFamily:"inherit"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=pubOpen?1:0.65}>
               <Icona nome="proxeccion" size={18}/>{esPC&&<span style={{fontSize:"0.72rem",fontWeight:600,whiteSpace:"nowrap"}}>Proxección</span>}
             </button>}
-            <button onClick={()=>setModoShow(true)} title="En directo" style={{background:T.info,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#000",fontWeight:700,fontFamily:"inherit",flexShrink:0,display:"flex",alignItems:"center",gap:"0.3rem"}}>
+            <button onClick={()=>setModoShow(true)} title={t(lang,"show.enDirecto")} style={{background:T.info,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#000",fontWeight:700,fontFamily:"inherit",flexShrink:0,display:"flex",alignItems:"center",gap:"0.3rem"}}>
               <Icona nome="endirecto" size={18}/>{esPC&&<span style={{whiteSpace:"nowrap"}}>En directo</span>}
             </button>
             {/* V01 · Admin sae da botonera e sobe aquí. Só para admins. */}
@@ -234,15 +234,15 @@ function AppInner({perfil,publico}={}){
                 do menú de «…», así que cambiar de idioma eran tres
                 toques: abrir o menú, despregar e escoller. É das cousas
                 que máis se tocan nunha app en seis idiomas. */}
-            {esMovil&&<button onClick={()=>{setMenuAberto(false);setLangAberto(v=>!v);}} title="Idioma"
+            {esMovil&&<button onClick={()=>{setMenuAberto(false);setLangAberto(v=>!v);}} title={t(lang,"comun.idioma")}
               style={{background:langAberto?T.accent+"22":T.bg3,borderStyle:"solid",borderWidth:1,
                 borderColor:langAberto?T.accent:T.border,borderRadius:8,padding:"0.3rem 0.45rem",
                 cursor:"pointer",color:langAberto?T.accent:T.text2,fontFamily:"inherit",
                 display:"flex",alignItems:"center",gap:"0.25rem",minHeight:34,flexShrink:0}}>
               <Icona nome="idioma" size={18}/>
             </button>}
-            {esMovil&&<button onClick={()=>{setLangAberto(false);setMenuAberto(v=>!v);}} title="Máis" style={{background:menuAberto?T.accent+"22":T.bg3,border:`1px solid ${menuAberto?T.accent:T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.85rem",color:menuAberto?T.accent:T.text3,flexShrink:0,lineHeight:1}}>⋯</button>}
-            {logueado?<button onClick={()=>{if(confirm("Pechar sesión?"))signOut();}} title={perfil?.email} style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.75rem",color:T.text3,flexShrink:0}}><Icona nome="salir" size={16}/></button>:<button onClick={pedirLogin} style={{background:T.accent,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#fff",fontWeight:700,fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"}}>Entrar</button>}
+            {esMovil&&<button onClick={()=>{setLangAberto(false);setMenuAberto(v=>!v);}} title={t(lang,"comun.mais")} style={{background:menuAberto?T.accent+"22":T.bg3,border:`1px solid ${menuAberto?T.accent:T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.85rem",color:menuAberto?T.accent:T.text3,flexShrink:0,lineHeight:1}}>⋯</button>}
+            {logueado?<button onClick={()=>{if(confirm(t(lang,"comun.pecharSesion")))signOut();}} title={perfil?.email} style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.75rem",color:T.text3,flexShrink:0}}><Icona nome="salir" size={16}/></button>:<button onClick={pedirLogin} style={{background:T.accent,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#fff",fontWeight:700,fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"}}>Entrar</button>}
           </div>
         </div>
 
@@ -278,9 +278,9 @@ function AppInner({perfil,publico}={}){
                 único que cabe ben nun ancho de teléfono. */}
             <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:"0.4rem"}}>
               {[
-                {k:"tema",  icona:"tema",         etiqueta:dark?"Claro":"Escuro", activo:false,       onClick:toggle},
-                {k:"timer", icona:"temporizador", etiqueta:"Temporizador",        activo:timerAberto, onClick:()=>{setTimerAberto(v=>!v);setMenuAberto(false);}},
-                {k:"pub",   icona:"proxeccion",   etiqueta:"Proxección",          activo:pubOpen,     onClick:()=>{setPubOpen(p=>!p);setMenuAberto(false);}},
+                {k:"tema",  icona:"tema",         etiqueta:t(lang,dark?"comun.temaClaro":"comun.temaEscuro"), activo:false,       onClick:toggle},
+                {k:"timer", icona:"temporizador", etiqueta:t(lang,"comun.temporizador"), activo:timerAberto, onClick:()=>{setTimerAberto(v=>!v);setMenuAberto(false);}},
+                {k:"pub",   icona:"proxeccion",   etiqueta:t(lang,"proxeccion.titulo"), activo:pubOpen,     onClick:()=>{setPubOpen(p=>!p);setMenuAberto(false);}},
               ].map(b=>(
                 <button key={b.k} onClick={b.onClick} style={{background:b.activo?T.accent+"22":T.bg2,borderStyle:"solid",borderWidth:1,borderColor:b.activo?T.accent:T.border,borderRadius:8,padding:"0.35rem 0.4rem",cursor:"pointer",color:b.activo?T.accent:T.text2,fontFamily:"inherit",minHeight:38,display:"flex",alignItems:"center",justifyContent:"center",gap:"0.35rem"}}>
                   <Icona nome={b.icona} size={17}/>
@@ -292,7 +292,7 @@ function AppInner({perfil,publico}={}){
                 arriba son interruptores e este leva a outra pantalla. */}
             {esAdmin&&<button onClick={()=>{setMenuAberto(false);changeTab("admin");}} style={{display:"flex",alignItems:"center",gap:"0.5rem",width:"100%",marginTop:"0.35rem",background:T.bg2,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.55rem",cursor:"pointer",color:T.text2,fontSize:"0.78rem",fontFamily:"inherit",minHeight:38}}>
               <Icona nome="admin" size={19}/>
-              <span style={{flex:1,textAlign:"left"}}>Admin</span>
+              <span style={{flex:1,textAlign:"left"}}>{t(lang,"admin")}</span>
               {/* En móbil hai sitio para o texto, así que dise enteiro:
                   o número solo, aquí, non se sabe de que é. */}
               {pendentes>0&&<span style={{background:T.danger,color:T.bg,borderRadius:9,padding:"0 7px",fontSize:"0.68rem",fontWeight:900,lineHeight:"18px"}}>
@@ -320,7 +320,7 @@ function AppInner({perfil,publico}={}){
     <main style={{maxWidth:pantallaChea?"none":1100,margin:"0 auto",padding:esMovil?`0.9rem 0.75rem ${timerAberto?"6.5rem":"1.5rem"}`:`1.4rem 1.25rem ${timerAberto?"6rem":"2rem"}`}}>
       <div className="tab-content" key={tab}>
         <LimiteErro onde={tab} T={T}>
-        <Suspense fallback={<Cargando T={T}/>}>
+        <Suspense fallback={<Cargando T={T} lang={lang}/>}>
         {tab==="inicio"&&<Inicio lang={lang} onIr={id=>changeTab(id)}/>}
         {tab==="generar"&&<TabGenerar onStimulus={s=>setPubStimulus(s)}/>}
         {tab==="sesiones"&&<LoginGate titulo="Garda as túas sesións" descricion="Cunha conta podes gardar o historial de sesións e recuperalo en calquera dispositivo."><TabSesiones onLaunchTimer={launchTimer} grupoActivo={grupoActivo}/></LoginGate>}
@@ -351,11 +351,27 @@ function AuthGate(){
   const [showLogin,setShowLogin]=useState(false);
   const [migrando,setMigrando]=useState(false);
   const [lang,setLangState]=useState(idiomaGardado);
+  // ⚠️ `listo` non é un detalle: as cadeas do idioma escollido cárganse
+  // aparte (ver textos.js), e ata que chegan `t()` cae ao galego. Se se
+  // pintase antes, alguén en italiano vería medio segundo de galego en
+  // cada arranque. Como xa hai pantalla de carga mentres se resolve a
+  // sesión, agárdase alí e non se ve nada.
+  const [textosListos,setTextosListos]=useState(()=>idiomaGardado()==="gl");
+  useEffect(()=>{
+    let vivo=true;
+    activarIdioma(lang).then(()=>{ if(vivo) setTextosListos(true); });
+    return ()=>{ vivo=false; };
+  },[lang]);
   // ⚠️ Sen `invalidarCache()`: a caché de estímulos vai POR IDIOMA
   // (trampa 6 do documento), así que volver a un idioma xa visto
   // funciona sen rede. Baleirala forzaría unha descarga cada vez que
   // alguén cambia de idioma, tamén para ir e volver.
-  const setLang=l=>{setLangState(l);ls.set("impro_lang",l);};
+  //
+  // ⚠️ E o cambio aplícase JA, sen agardar á descarga: as áreas e o
+  // menú xa están en memoria, e o resto chega nun intre. Bloquear a
+  // pantalla ao cambiar de idioma sería peor cá medio segundo de
+  // galego que evita.
+  const setLang=l=>{setLangState(l);ls.set("impro_lang",l);activarIdioma(l);};
   // Chegou pola ligazón de recuperación: hai que pedir contrasinal novo.
   const [recuperando,setRecuperando]=useState(false);
   const [avisoUrl,setAvisoUrl]=useState(null);
@@ -393,12 +409,12 @@ function AuthGate(){
     });
   },[session?.user?.id]);
 
-  const loading=session===undefined;
+  const loading=session===undefined||!textosListos;
 
   if(loading)return(<div style={{minHeight:"100vh",background:T.bg,display:"flex",alignItems:"center",justifyContent:"center"}}>
     <div style={{textAlign:"center"}}>
       <div style={{fontWeight:800,fontSize:"1.6rem",letterSpacing:"-0.03em",marginBottom:"0.5rem",color:T.text}}>impro<span style={{color:T.accent}}>App</span></div>
-      <p style={{color:T.text4,fontSize:"0.85rem"}}>Cargando...</p>
+      <p style={{color:T.text4,fontSize:"0.85rem"}}>{t(lang,"comun.cargando")}</p>
     </div>
   </div>);
 

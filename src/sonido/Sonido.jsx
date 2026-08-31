@@ -213,11 +213,11 @@ export function Sonido({
         </p>
         <button onClick={m.arrancar}
           style={{ ...S.btn(T.accent), fontSize: '1rem', padding: '0.9rem 2rem', minHeight: 54 }}>
-          Preparar
+          {t(lang,"son.preparar")}
         </button>
         {m.estado === 'erro' && (
           <p style={{ ...S.t.caption, color: T.danger }}>
-            Este navegador non admite Web Audio.
+            {t(lang,"son.senWebAudio")}
           </p>
         )}
       </div>
@@ -328,7 +328,7 @@ export function Sonido({
         ))}
         <button onClick={() => m.fadeTodo(segFade)}
           style={{ ...S.btn(T.warn, '#000'), minHeight: 44 }}>
-          FADE TODO
+          {t(lang,"son.fadeTodo")}
         </button>
       </div>
 
@@ -336,7 +336,7 @@ export function Sonido({
 
       {modoFuncion && wake === 'rexeitado' && (
         <span style={{ ...S.t.caption, color: T.warn }}>
-          A pantalla pode apagarse soa
+          {t(lang,"son.pantallaApagase")}
         </span>
       )}
 
@@ -347,7 +347,7 @@ export function Sonido({
           ...S.btn(T.danger), minHeight: 48, minWidth: 128,
           fontSize: '0.95rem', fontWeight: 800, letterSpacing: '0.02em',
         }}>
-        STOP TODO
+        {t(lang,"son.stopTodo")}
       </button>
     </div>
   );
@@ -687,7 +687,7 @@ export function Sonido({
       {modoFuncion && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
           <span style={{ ...S.t.caption, color: T.text4 }}>
-            Modo función · non bloquees a pantalla nin saias da app
+            {t(lang,"son.modoFuncion")} · {t(lang,"son.nonBloquees")}
           </span>
           {onSairFuncion && (
             <button onClick={onSairFuncion} style={S.btn(T.bg4, T.text)}>{t(lang,"son.sair")}</button>

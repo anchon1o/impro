@@ -31,7 +31,7 @@ export const useAuth = () => useContext(AuthCtx) || {};
 
 export const useLang = () => useContext(LangCtx);
 
-import { TEXTOS } from './textos.js';
+import { TEXTOS, cargarTextos } from './textos.js';
 
 export const UI_STRINGS = {
   es:{generar:"Generar",reto:"Reto",plano:"Plano",sesiones:"Sesiones",guia:"Guía",sonido:"Sonido",grupos:"Grupos",qr:"QR",ajustes:"Ajustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Estadísticas"},
@@ -106,6 +106,21 @@ export const LANGS = [
 // idioma non pode volver esquecer este paso.
 const IDIOMAS_UI = LANGS.map((l) => l.id);
 IDIOMAS_UI.forEach((l) => { UI_STRINGS[l] = { ...UI_STRINGS[l], ...(TEXTOS[l] || {}) }; });
+
+// ⚠️ Os idiomas cárganse baixo demanda (ver `textos.js`), así que a
+// fusión de arriba só alcanza ao galego. Isto fai a mesma fusión cando
+// chega calquera outro. Un só punto de entrada: quen chame a isto non
+// ten que saber que hai dúas táboas detrás.
+//
+// Devolve `false` se non se puido cargar. Quen chama pode seguir igual:
+// `t()` cae ao galego, que é o que xa facía cunha clave que falta.
+export async function activarIdioma(lang) {
+  if (!lang || lang === IDIOMA_RESERVA) return true;
+  const tab = await cargarTextos(lang);
+  if (!tab) return false;
+  UI_STRINGS[lang] = { ...UI_STRINGS[lang], ...tab };
+  return true;
+}
 
 export const GrupoCtx = createContext(null);
 
