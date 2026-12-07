@@ -179,13 +179,16 @@ const ACENTOS = ACENTOS_ESCUROS;
 export const TEMAS = [
   {
     id:"impro", nome:"ImproApp", emoji:"🎭",
-    desc:"O de sempre. Magenta sobre gris.",
+    // ⚠️ `nome` queda literal: é a MARCA do tema por defecto, coma
+    // "FIT" ou "aescoladeimpro" máis abaixo — non se traduce un nome
+    // propio. `desc` si, e vai como clave.
+    desc:"axustes.tema.preset.impro",
     escuro:{...NEUTRO_ESCURO,...ACENTOS_ESCUROS,accent:"#e040fb"},
     claro: {...NEUTRO_CLARO, ...ACENTOS_CLAROS, accent:"#9c27b0"},
   },
   {
     id:"fit", nome:"FIT", emoji:"💛",
-    desc:"Formación Específica en Improvisación Teatral. Azul e amarelo.",
+    desc:"axustes.tema.preset.fit",
     // Cores tomadas do logo: fondo #0199DC, letras #FEFB4E.
     escuro:{
       // O azul do logo (#0199DC) é cor de marca, non de panel: usalo como
@@ -211,7 +214,7 @@ export const TEMAS = [
   },
   {
     id:"aescola", nome:"aescoladeimpro", emoji:"🟢",
-    desc:"Verde augamariña sobre branco.",
+    desc:"axustes.tema.preset.aescola",
     // Cor tomada do logo: #3A8C86.
     escuro:{
       bg:"#0B1A19",bg2:"#122927",bg3:"#183532",bg4:"#1F423E",
@@ -231,8 +234,10 @@ export const TEMAS = [
     },
   },
   {
-    id:"escenario", nome:"Escenario", emoji:"🌑",
-    desc:"Alto contraste para salas escuras. Pensado para shows.",
+    // ⚠️ Este SI se traduce: "Escenario" non é unha marca, é a
+    // palabra común "stage". Os outros tres son nomes propios.
+    id:"escenario", nome:"axustes.tema.preset.escenarioNome", emoji:"🌑",
+    desc:"axustes.tema.preset.escenario",
     escuro:{
       bg:"#000",bg2:"#0a0a0a",bg3:"#141414",bg4:"#1f1f1f",
       border:"#333",border2:"#444",
@@ -251,16 +256,19 @@ export const TEMAS = [
 ];
 
 // Tokens que un tema personalizado pode axustar desde Axustes.
+// ⚠️ `label` garda a CLAVE, non o texto: resólvese con `t(lang,…)` en
+// `SelectorTemas.jsx`, o único sitio que a pinta. Antes era texto fixo
+// e o editor de tema propio quedaba en galego con calquera idioma.
 export const TOKENS_EDITABLES = [
-  {id:"bg",    label:"Fondo",        sobre:null},
-  {id:"bg2",   label:"Panel",        sobre:null},
-  {id:"text",  label:"Texto",        sobre:"bg"},
-  {id:"text2", label:"Texto suave",  sobre:"bg2"},
-  {id:"accent",label:"Acento",       sobre:"bg2"},
-  {id:"ok",    label:"Éxito",        sobre:"bg2"},
-  {id:"warn",  label:"Aviso",        sobre:"bg2"},
-  {id:"info",  label:"Info",         sobre:"bg2"},
-  {id:"danger",label:"Erro",         sobre:"bg2"},
+  {id:"bg",    label:"axustes.tema.token.bg",    sobre:null},
+  {id:"bg2",   label:"axustes.tema.token.bg2",   sobre:null},
+  {id:"text",  label:"axustes.tema.token.text",  sobre:"bg"},
+  {id:"text2", label:"axustes.tema.token.text2", sobre:"bg2"},
+  {id:"accent",label:"axustes.tema.token.accent",sobre:"bg2"},
+  {id:"ok",    label:"axustes.tema.token.ok",    sobre:"bg2"},
+  {id:"warn",  label:"axustes.tema.token.warn",  sobre:"bg2"},
+  {id:"info",  label:"axustes.tema.token.info",  sobre:"bg2"},
+  {id:"danger",label:"axustes.tema.token.danger",sobre:"bg2"},
 ];
 
 // Deriva os tokens que non se editan a man, para que un tema propio non

@@ -1,92 +1,104 @@
-# ImproApp · −164 kB no arranque
+# ImproApp · o sistema de temas e as escaletas, en seis idiomas
 
 Entrega completa e acumulativa. **Fusionar, nunca substituír.**
 **Sen SQL novo.**
-
-⚠️ **Hai un cartafol NOVO: `src/textos/`**, con seis ficheiros. Se
-arrastras `src/` enteiro entra só. Se non aparece, non arranca: mira que
-estea antes de facer Commit.
 
 ---
 
 ## O que atopei
 
-`textos.js` eran **196 kB cos seis idiomas dentro**, e ían enteiros no
-anaco de arranque. Nunha sesión úsase **un**: 164 deses 196 kB
-baixábanse para non usarse nunca.
-
-Nun arranque de ~673 kB iso é case o **25 %** do que se descarga a
-primeira vez. E esta app ábrese en teatros, con datos móbiles e présa.
-
----
-
-## O cambio
-
-Cada idioma é agora un módulo (`src/textos/gl.js`, `es.js`…) e cárgase
-o que faga falta.
-
-⚠️ **O galego vai estático, e non é por preferencia: é a reserva de
-`t()`.** Se non estivese sempre en memoria, calquera clave que falte —ou
-calquera render antes de que chegue o idioma escollido— caería ao
-identificador cru na pantalla.
-
-**Custo real: 32 kB sempre + 32 kB do idioma activo.** Antes, 196.
-Para quen usa a app en galego, 32 en vez de 196.
-
-Dous detalles que decidiron como está escrito:
-
-- ⚠️ **As rutas van escritas enteiras**, non `import('./textos/'+l)`.
-  Cunha ruta armada así o empaquetador non sabe que ficheiros existen: ou
-  mete os seis no mesmo anaco —e non aforramos nada— ou non atopa
-  ningún.
-- ⚠️ **Agárdase ao idioma antes do primeiro pintado.** Como xa había
-  pantalla de carga mentres se resolve a sesión, faise alí e non se ve
-  nada. Sen iso, alguén en italiano vería medio segundo de galego en
-  cada arranque. ⚠️ Pero ao CAMBIAR de idioma non se bloquea: aplícase
-  xa e o resto chega nun intre, porque bloquear a pantalla sería peor có
-  medio segundo que evita.
+Buscando o que quedaba sen traducir, atopei que **o sistema de temas
+nunca estivera conectado a idiomas**. Nin un só `t()` nin `useLang()`
+en `SelectorTemas.jsx`, e as táboas de datos das que tira —`TEMAS` e
+`TOKENS_EDITABLES` en `core.jsx`— tiñan o texto escrito a fío. Tirando
+do fío atopei o mesmo problema en tres ficheiros máis, todos da mesma
+área de Sesións: `EditorEscaleta.jsx`, `SelectorEscaleta.jsx` e a táboa
+`TIPOS_ESCALETA`.
 
 ---
 
-## O risco, que é o contrario do aforro
+## 1 · O sistema de temas
 
-Se `t()` deixa de atopar unha cadea mentres o idioma viaxa, o que se ve
-é o identificador cru no medio da pantalla. `test_textos_carga.mjs`
-(17 casos) proba exactamente iso:
+**36 claves novas.** Convertín a claves:
 
-- que pedir unha cadea nun idioma **aínda non cargado** devolva o galego
-  e **non a clave crúa**;
-- que cargar a táboa **non abonde**: `t()` le de `UI_STRINGS`, que é
-  unha fusión aparte, e cargar sen fundir non cambia nada na pantalla
-  **sen dar erro ningún**;
-- que un idioma que non existe —o **éuscaro**, ata que o fagamos—
-  devolva `null` e non rompa nada;
-- e que os seis ficheiros teñan **exactamente as mesmas claves**: ao
-  partir un ficheiro en seis é fácil que un quede curto, e iso non peta,
-  sae o galego no medio.
+- As catro descricións dos temas de serie (`TEMAS[*].desc`)
+- O nome de «Escenario» — trádúcese porque é palabra común («stage»);
+  **«ImproApp», «FIT» e «aescoladeimpro» quedan literais**, por seren
+  marcas e non palabras
+- As nove etiquetas do editor de tema propio (Fondo, Panel, Texto,
+  Acento, Éxito, Aviso, Erro…)
+
+E traducín `SelectorTemas.jsx` enteiro: título, intro, vista previa,
+avisos de contraste, botóns de gardar/cancelar/borrar.
+
+⚠️ Isto obrigou a engadir unha excepción no detector de mestura de
+idiomas: o nome da organización «Formación Específica en Improvisación
+Teatral» ten que quedar igual en inglés, coa razón escrita no propio
+ficheiro de probas.
+
+---
+
+## 2 · O editor de escaletas
+
+**39 claves novas** en `EditorEscaleta.jsx` — o ÚNICO sitio onde se
+edita unha escaleta, segundo o propio aviso que xa levaba escrito o
+ficheiro. Reutilicei dúas claves que xa existían en `sesions.*` e
+ninguén usaba (`sesions.volverEscaletas`, `sesions.engadirBloque`), en
+vez de duplicalas.
+
+⚠️ **E arranxei un bug real de paso**: unha sesión nova en
+`TabSesiones.jsx` creábase co nome `"Mi sesión"` **en castelán**, fixo
+no código. Non era texto de interface: é o dato que se garda e que ve
+o usuario ata que o cambie.
+
+---
+
+## 3 · A táboa compartida `TIPOS_ESCALETA`, e o segundo ficheiro
+
+Mentres traducía `EditorEscaleta.jsx` atopei que os catro tipos de
+escaleta (Ensaio, Espectáculo, Clase, Obradoiro) viñan dunha táboa en
+`escaleta.js` con `nome` fixo en galego — **e que esa táboa a usa
+tamén `SelectorEscaleta.jsx`**, que non tiña nin un `t()`.
+
+Convertida a táboa a claves e traducido `SelectorEscaleta.jsx` enteiro
+(**9 claves novas**). Se só arranxase un dos dous consumidores, a
+metade da app quedaría traducida e a outra metade non, sen que ningún
+erro o dixese — é o mesmo patrón que xa vin coas categorías de
+Universo e os tipos de evento da Axenda.
+
+---
+
+## Probas
+
+Tres ficheiros novos, mesmo criterio de sempre: que o texto CAMBIE
+entre idiomas, non que "conteña" o agardado; que non queden claves
+crúas; e sabotaxe confirmado en cada un.
+
+- `test_selector_temas.jsx` — inclúe o caso ao revés das demais probas
+  de idioma: que **"ImproApp" e "FIT" queden IGUAIS** en calquera
+  idioma, porque son marcas.
+- `test_editor_escaleta_idiomas.jsx` — proba de idioma aparte da
+  funcional existente (`test_editor_escaleta.jsx`, que segue pasando
+  sen tocar: o galego é a reserva estática, así que o texto que
+  comproba non cambiou).
+- `test_selector_escaleta_idiomas.jsx` — comproba explicitamente que a
+  táboa compartida `TIPOS_ESCALETA` se traduce igual nos dous
+  consumidores.
 
 | Sabotaxe | Que marcou |
 |---|---|
-| Quitar o galego estático | *de serie só está cargado o galego* · *pedir en italiano non devolve a clave crúa* |
-| Cargar sen fundir en `UI_STRINGS` | *despois de activarIdioma si* |
-
-⚠️ E hai un arranxo que fixen nunha proba existente: o medidor de
-castelán a fío contaba os 168 do novo `textos/es.js` como «castelán
-escrito a fío». O ficheiro de castelán é castelán enteiro **por
-definición**: engadida a exclusión do cartafol.
+| Etiquetas dos tokens sen resolver | *as etiquetas dos tokens tamén cambian* · *sen claves crúas* |
+| Traducir "ImproApp" por erro | *"ImproApp" queda igual nos tres idiomas* |
+| Un campo do editor de escaletas sen resolver | *o editor ábrese e está en inglés* |
+| `TIPOS_ESCALETA` sen resolver en `SelectorEscaleta` | *o tipo da escaleta tamén cambia* |
 
 ---
 
 ## Verificación
 
 - `npx eslint src` → **0**
-- **53 ficheiros · 2.139 casos · 0 con fallos** (tres corridas seguidas)
+- **57 ficheiros · 2.223 casos · 0 con fallos** (catro corridas
+  seguidas, sobre unha copia illada e independente do repo de traballo)
 
----
-
-## Se algo vai mal
-
-O síntoma sería ver claves cruas (`comun.cancelar`) na pantalla, ou a
-app en galego tendo outro idioma escollido. Nese caso, en Vercel →
-Deployments → o anterior → *Promote to Production*, e dimo: revértese
-volvendo xuntar os seis ficheiros nun, que é mecánico.
+I02 total: **736 cadeas** (era 651). Quedan **147 cadeas a fío en 31
+ficheiros**, case todas en paneis de Admin (era 177 en 33).

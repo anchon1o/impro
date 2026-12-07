@@ -19,21 +19,11 @@ import { invalidarCache } from './estimulos.js';
 import { supabaseConfigured } from './supabase.js';
 import { Bandeira } from './bandeiras.jsx';
 
-import { TabGenerar } from './tabs/TabGenerar.jsx';
-import { TabSesiones } from './tabs/TabSesiones.jsx';
-import { TabGuia } from './tabs/TabGuia.jsx';
-import { TabGrupos } from './tabs/TabGrupos.jsx';
-import { TabQR } from './tabs/TabQR.jsx';
-import { TabAjustes } from './tabs/TabAjustes.jsx';
-import { TabUniverso } from './tabs/TabUniverso.jsx';
-import { PantallaPublica } from './PantallaPublica.jsx';
 import { contarPendentes } from './pendentes.js';
-import { ModoShow } from './ModoShow.jsx';
 import { LoginModal } from './auth/LoginModal.jsx';
 import { NovoContrasinal } from './auth/NovoContrasinal.jsx';
 import { LoginGate } from './auth/LoginGate.jsx';
 import { Inicio } from './Inicio.jsx';
-import { TabAxenda } from './tabs/TabAxenda.jsx';
 import { BotonReporte } from './tabs/BotonReporte.jsx';
 import { LimiteErro } from './LimiteErro.jsx';
 
@@ -48,10 +38,28 @@ const TabSonido = lazy(() => import('./sonido/TabSonido.jsx').then(m => ({ defau
 const TabAdmin  = lazy(() => import('./tabs/TabAdmin.jsx').then(m => ({ default: m.TabAdmin })));
 const TabManual = lazy(() => import('./tabs/TabManual.jsx').then(m => ({ default: m.TabManual })));
 const TabEstatisticas = lazy(() => import('./tabs/TabEstatisticas.jsx').then(m => ({ default: m.TabEstatisticas })));
+// ⚠️ As dúas pantallas de directo tamén baixo demanda. Estaban no anaco
+// de arranque —24 kB `ModoShow`— e só se abren cando hai función: quen
+// entra a mirar unha dinámica no autobús descargábaas igual.
+const ModoShow = lazy(() => import('./ModoShow.jsx').then(m => ({ default: m.ModoShow })));
+const PantallaPublica = lazy(() => import('./PantallaPublica.jsx').then(m => ({ default: m.PantallaPublica })));
 // ⚠️ Plano tamén baixo demanda, e por unha razón máis forte cás outras:
 // vai ser o anaco máis grande do proxecto. O arranque son 673 kB e T10
 // xa quere baixalo; isto non pode subilo.
 const TabPlano  = lazy(() => import('./tabs/TabPlano.jsx').then(m => ({ default: m.TabPlano })));
+// ⚠️ Estes oito ían con import estático: 140 kB entre todos, cargados
+// sempre, aínda que a maioría dunha sesión só visite dous ou tres.
+// `Inicio` segue eager porque é a pantalla de arranque; todo o que se
+// alcanza premendo unha área xa é lazy() nesta app —é o mesmo criterio
+// que xa levaban Admin, Plano, Son, Manual e Estatísticas—.
+const TabGenerar  = lazy(() => import('./tabs/TabGenerar.jsx').then(m => ({ default: m.TabGenerar })));
+const TabSesiones = lazy(() => import('./tabs/TabSesiones.jsx').then(m => ({ default: m.TabSesiones })));
+const TabGuia     = lazy(() => import('./tabs/TabGuia.jsx').then(m => ({ default: m.TabGuia })));
+const TabGrupos   = lazy(() => import('./tabs/TabGrupos.jsx').then(m => ({ default: m.TabGrupos })));
+const TabQR       = lazy(() => import('./tabs/TabQR.jsx').then(m => ({ default: m.TabQR })));
+const TabAjustes  = lazy(() => import('./tabs/TabAjustes.jsx').then(m => ({ default: m.TabAjustes })));
+const TabUniverso = lazy(() => import('./tabs/TabUniverso.jsx').then(m => ({ default: m.TabUniverso })));
+const TabAxenda   = lazy(() => import('./tabs/TabAxenda.jsx').then(m => ({ default: m.TabAxenda })));
 
 // Mentres chega o anaco. Non é un spinner animado a propósito: aparece
 // e desaparece nun intre, e un spinner que parpadea molesta máis que
@@ -166,8 +174,11 @@ function AppInner({perfil,publico}={}){
       details summary::-webkit-details-marker{display:none}
       @media (prefers-color-scheme:dark){html,body{background:#0d0d0d}}
     `}</style>
-    {modoShow&&<ModoShow audio={audio} onClose={()=>setModoShow(false)} onStimulus={s=>setPubStimulus(s)} rundown={pubRundown} setRundown={setPubRundown}/>}
-    {pubOpen&&<PantallaPublica stimulus={pubStimulus} timerDisplay={pubTimerDisplay} timerRunning={pubTimerRunning} rundown={pubRundown} onClose={()=>setPubOpen(false)}/>}
+    {/* ⚠️ Suspense propio: estas dúas van FÓRA do que envolve as
+        pestanas, e sen el a app quedaría en branco mentres baixa o
+        anaco. O `fallback` é a mesma pantalla de carga de sempre. */}
+    {modoShow&&<Suspense fallback={<Cargando T={T} lang={lang}/>}><ModoShow audio={audio} onClose={()=>setModoShow(false)} onStimulus={s=>setPubStimulus(s)} rundown={pubRundown} setRundown={setPubRundown}/></Suspense>}
+    {pubOpen&&<Suspense fallback={<Cargando T={T} lang={lang}/>}><PantallaPublica stimulus={pubStimulus} timerDisplay={pubTimerDisplay} timerRunning={pubTimerRunning} rundown={pubRundown} onClose={()=>setPubOpen(false)}/></Suspense>}
     {!pantallaChea&&<header style={{borderBottom:`1px solid ${T.navBorder}`,padding:"0.8rem 1rem 0",background:T.nav,position:"sticky",top:0,zIndex:100,transition:"background 0.3s,border-color 0.3s"}}>
       <div style={{maxWidth:960,margin:"0 auto"}}>
         {/* IM-B02 / IM-M01. A fila anterior era un flex space-between sen

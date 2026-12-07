@@ -40,7 +40,11 @@ jobs:
       # e non teñen por que entrar no que se despregue en Vercel.
       # `--no-save` deixa o package.json tal cal.
       - name: Dependencias das probas
-        run: npm install --no-save --no-audit --no-fund react-test-renderer@18 esbuild fake-indexeddb
+        # ⚠️ `eslint` e `eslint-plugin-react` TEÑEN que ir aquí: o
+        # eslint.config.js importa o plugin, e sen el o paso ESLint
+        # petaba sempre (desde o 23/08 todas as corridas en vermello) e
+        # as probas e o build nin chegaban a executarse.
+        run: npm install --no-save --no-audit --no-fund react-test-renderer@18 esbuild fake-indexeddb eslint@9 eslint-plugin-react
 
       # ⚠️ O `src/supabase.js` real le `import.meta.env`, que en Node non
       # existe: petaría ao importalo. Aquí substitúese por un remedo

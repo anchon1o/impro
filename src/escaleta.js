@@ -24,11 +24,15 @@ import { supabase } from './supabase.js';
 
 const CLAVE = 'impro_escaletas_v1';
 
+// ⚠️ `nome` garda a CLAVE, non o texto: resólvese con `t(lang,…)` en
+// EditorEscaleta.jsx e SelectorEscaleta.jsx, que son os dous sitios
+// que a pintan. Antes era texto fixo e os catro tipos de escaleta
+// saían en galego en calquera idioma.
 export const TIPOS_ESCALETA = [
-  { id: 'ensaio', nome: 'Ensaio' },
-  { id: 'espectaculo', nome: 'Espectáculo' },
-  { id: 'clase', nome: 'Clase' },
-  { id: 'obradoiro', nome: 'Obradoiro' },
+  { id: 'ensaio', nome: 'sesions.tipo.ensaio' },
+  { id: 'espectaculo', nome: 'sesions.tipo.espectaculo' },
+  { id: 'clase', nome: 'sesions.tipo.clase' },
+  { id: 'obradoiro', nome: 'sesions.tipo.obradoiro' },
 ];
 
 let contador = 0;

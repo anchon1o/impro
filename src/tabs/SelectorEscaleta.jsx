@@ -11,12 +11,13 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useEffect } from 'react';
-import { useTheme, mkS, useAuth, TYPE } from '../core.jsx';
+import { useTheme, mkS, useAuth, useLang, t, TYPE } from '../core.jsx';
 import { cargarEscaletas, resumo, paraDirecto, TIPOS_ESCALETA } from '../escaleta.js';
 
 export function SelectorEscaleta({ onEscoller, onPechar, compacto }) {
   const { T } = useTheme();
   const S = mkS(T);
+  const { lang } = useLang() || {};
   const { perfil } = useAuth();
   const [lista, setLista] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -37,25 +38,25 @@ export function SelectorEscaleta({ onEscoller, onPechar, compacto }) {
       borderRadius: 12, padding: '0.7rem',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-        <span style={{ ...TYPE.label, color: T.text3 }}>Importar escaleta</span>
+        <span style={{ ...TYPE.label, color: T.text3 }}>{t(lang, "sesions.selector.titulo")}</span>
         <div style={{ flex: 1 }} />
         {onPechar && (
-          <button onClick={onPechar} aria-label="Pechar"
+          <button onClick={onPechar} aria-label={t(lang, "comun.pechar")}
             style={{ ...S.btn(T.bg3, T.text3), minHeight: 30, padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}>✕</button>
         )}
       </div>
 
-      {cargando && <p style={{ ...TYPE.caption, color: T.text4, margin: 0 }}>Cargando…</p>}
+      {cargando && <p style={{ ...TYPE.caption, color: T.text4, margin: 0 }}>{t(lang, "comun.cargando")}</p>}
 
       {!cargando && motivo === 'sen-conexion' && (
         <p style={{ ...TYPE.caption, color: T.warn, margin: '0 0 0.4rem' }}>
-          Sen conexión: só as gardadas neste dispositivo.
+          {t(lang, "sesions.selector.senConexion")}
         </p>
       )}
 
       {!cargando && !lista.length && (
         <p style={{ ...TYPE.caption, color: T.text4, margin: 0 }}>
-          Non hai escaletas. Créaas en Sesións → Escaletas.
+          {t(lang, "sesions.selector.senEscaletas")}
         </p>
       )}
 
@@ -64,7 +65,7 @@ export function SelectorEscaleta({ onEscoller, onPechar, compacto }) {
           const r = resumo(e);
           return (
             <button key={e.id} onClick={() => onEscoller(e, paraDirecto(e))}
-              aria-label={'Importar ' + e.nome}
+              aria-label={t(lang, 'sesions.selector.importar', { nome: e.nome })}
               style={{
                 background: T.bg3, borderStyle: 'solid', borderWidth: 1, borderColor: T.border,
                 borderRadius: 9, padding: '0.5rem 0.6rem', cursor: 'pointer',
@@ -72,8 +73,8 @@ export function SelectorEscaleta({ onEscoller, onPechar, compacto }) {
               }}>
               <div style={{ color: T.text, fontWeight: 650, fontSize: '0.84rem' }}>{e.nome}</div>
               <div style={{ ...TYPE.caption, color: T.text4 }}>
-                {(TIPOS_ESCALETA.find((t) => t.id === e.tipo) || {}).nome}
-                {' · '}{r.minutos} min · {r.itens} dinámicas
+                {t(lang, (TIPOS_ESCALETA.find((tp) => tp.id === e.tipo) || {}).nome)}
+                {' · '}{t(lang, 'sesions.editor.minDinamicas', { min: r.minutos, n: r.itens })}
                 {e.notas ? ` · ${e.notas}` : ''}
               </div>
             </button>
@@ -83,8 +84,7 @@ export function SelectorEscaleta({ onEscoller, onPechar, compacto }) {
 
       {!cargando && lista.length > 0 && (
         <p style={{ ...TYPE.caption, color: T.text4, margin: '0.5rem 0 0' }}>
-          ⚠️ Impórtase unha copia para esta función. Marcar feito ou avanzar
-          non cambia a escaleta gardada.
+          ⚠️ {t(lang, "sesions.selector.copiaAviso")}
         </p>
       )}
     </div>

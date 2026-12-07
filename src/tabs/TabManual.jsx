@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { t, useTheme, mkS, useLang } from '../core.jsx';
-import { MANUAL_SECCIONES } from '../datos.js';
+import { MANUAL_SECCIONES } from '../manual.js';
 
 export function TabManual(){
   const {T}=useTheme();const S=mkS(T);
