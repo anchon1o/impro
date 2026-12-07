@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useTheme, mkS, useAuth, useDinamicas, colorTipo, TYPE, useViewport} from '../core.jsx';
+import { useTheme, mkS, useAuth, useDinamicas, colorTipo, TYPE, useViewport, t, useLang} from '../core.jsx';
 import { cargarTiposDinamica, aoCambiarTipos, getGrupos } from '../db.js';
 import { filtrarEOrdenar } from '../dinamicasBusca.js';
 import {
@@ -33,6 +33,7 @@ export function EditorEscaleta({ grupoActivo }) {
   const v = useViewport();
   const S = mkS(T);
   const { perfil } = useAuth();
+  const { lang } = useLang() || {};
   const userId = perfil ? perfil.id : null;
   const { dinamicas } = useDinamicas();
 
@@ -52,14 +53,14 @@ export function EditorEscaleta({ grupoActivo }) {
   useEffect(() => { getGrupos().then((g) => setGrupos(Array.isArray(g) ? g : [])); }, []);
 
   const cargarT = useCallback(() => cargarTiposDinamica().then((r) => (
-    setTipos((Array.isArray(r) ? r : (r?.tipos || [])).filter((t) => t.activo !== false))
+    setTipos((Array.isArray(r) ? r : (r?.tipos || [])).filter((tp) => tp.activo !== false))
   )), []);
   useEffect(() => { cargarT(); return aoCambiarTipos(cargarT); }, [cargarT]);
 
   const recargar = useCallback(async () => {
     const r = await cargarEscaletas(userId);
     setLista(r.escaletas);
-    if (r.motivo === 'sen-conexion') setMsg('Sen conexión: velas as gardadas neste dispositivo.');
+    if (r.motivo === 'sen-conexion') setMsg(t(lang, 'sesions.editor.senConexion'));
   }, [userId]);
   useEffect(() => { recargar(); }, [recargar]);
 
@@ -69,7 +70,7 @@ export function EditorEscaleta({ grupoActivo }) {
     if (!actual) return;
     const g = await gardarEscaleta(actual, userId);
     if (!g.ok) { setMsg(g.erro); return; }
-    setActual(g.escaleta); setSucia(false); setMsg('Gardada.');
+    setActual(g.escaleta); setSucia(false); setMsg(t(lang, 'sesions.editor.gardada'));
     recargar();
   };
 
@@ -98,10 +99,10 @@ export function EditorEscaleta({ grupoActivo }) {
       <div>
         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.9rem' }}>
           <button onClick={() => { setActual(escaletaBaleira()); setSucia(true); }}
-            style={S.btn(T.accent)}>+ Nova escaleta</button>
+            style={S.btn(T.accent)}>{t(lang, "sesions.editor.novaEscaleta")}</button>
           {!userId && (
             <span style={{ ...TYPE.caption, color: T.text4, alignSelf: 'center' }}>
-              Sen conta gárdanse neste dispositivo.
+              {t(lang, 'sesions.editor.senConta')}
             </span>
           )}
         </div>
@@ -114,18 +115,17 @@ export function EditorEscaleta({ grupoActivo }) {
             color: T.text4, fontSize: '0.76rem', marginBottom: '0.7rem', cursor: 'pointer',
           }}>
             <input type="checkbox" checked={soDoGrupo} onChange={(e) => setSoDoGrupo(e.target.checked)} />
-            Só as de <b style={{ color: grupoActivo.color || T.accent }}>{grupoActivo.nombre}</b> e as persoais
+            {t(lang, 'sesions.editor.soAsDe')} <b style={{ color: grupoActivo.color || T.accent }}>{grupoActivo.nombre}</b> {t(lang, 'sesions.editor.easPersoais')}
           </label>
         )}
 
         {!lista.length && (
           <div style={{ ...S.panel, textAlign: 'center', padding: '2rem 1rem' }}>
             <p style={{ ...TYPE.bodySm, color: T.text3, margin: '0 0 0.3rem', fontWeight: 650 }}>
-              Aínda non hai escaletas
+              {t(lang, 'sesions.editor.aindaNonHai')}
             </p>
             <p style={{ ...TYPE.caption, color: T.text4, margin: 0 }}>
-              Unha escaleta é a estrutura dunha sesión ou dun espectáculo: bloques
-              por tipo de dinámica, e dentro as que escollas da Guía.
+              {t(lang, 'sesions.editor.queEUnhaEscaleta')}
             </p>
           </div>
         )}
@@ -138,15 +138,15 @@ export function EditorEscaleta({ grupoActivo }) {
                 style={{ ...S.panel, cursor: 'pointer', textAlign: 'left', width: '100%' }}>
                 <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', marginBottom: '0.3rem' }}>
                   <span style={S.tag(T.accent)}>
-                    {(TIPOS_ESCALETA.find((t) => t.id === e.tipo) || {}).nome || e.tipo}
+                    {t(lang, (TIPOS_ESCALETA.find((tp) => tp.id === e.tipo) || {}).nome) || e.tipo}
                   </span>
                   <span style={{ ...TYPE.caption, color: T.text4 }}>
-                    {r.minutos} min · {r.itens} dinámicas
+                    {t(lang, 'sesions.editor.minDinamicas', { min: r.minutos, n: r.itens })}
                   </span>
-                  {e.local && <span style={{ ...TYPE.caption, color: T.text4 }}>· local</span>}
+                  {e.local && <span style={{ ...TYPE.caption, color: T.text4 }}>· {t(lang, 'sesions.editor.local')}</span>}
                   {e.grupoId && (
                     <span style={{ ...TYPE.caption, color: (grupos.find((g) => g.id === e.grupoId) || {}).color || T.text4 }}>
-                      · {(grupos.find((g) => g.id === e.grupoId) || {}).nombre || 'grupo'}
+                      · {(grupos.find((g) => g.id === e.grupoId) || {}).nombre || t(lang, 'sesions.editor.grupo')}
                     </span>
                   )}
                 </div>
@@ -168,11 +168,11 @@ export function EditorEscaleta({ grupoActivo }) {
   return (
     <div>
       <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.8rem', alignItems: 'center' }}>
-        <button onClick={() => { setActual(null); setMsg(null); }} style={S.btn(T.bg3, T.text2)}>← Escaletas</button>
+        <button onClick={() => { setActual(null); setMsg(null); }} style={S.btn(T.bg3, T.text2)}>{t(lang, 'sesions.volverEscaletas')}</button>
         <div style={{ flex: 1 }} />
-        {sucia && <span style={{ ...TYPE.caption, color: T.warn }}>Sen gardar</span>}
+        {sucia && <span style={{ ...TYPE.caption, color: T.warn }}>{t(lang, 'sesions.editor.senGardar')}</span>}
         <button onClick={gardar} style={S.btn(sucia ? T.accent : T.bg3, sucia ? '#fff' : T.text3)}>
-          💾 Gardar
+          💾 {t(lang, 'sesions.editor.gardar')}
         </button>
         <button onClick={() => { setActual(duplicar(actual)); setSucia(true); }}
           style={S.btn(T.bg3, T.text2)}>⧉</button>
@@ -189,24 +189,24 @@ export function EditorEscaleta({ grupoActivo }) {
       <div style={{ ...S.panel, marginBottom: '0.8rem', padding: '0.6rem 0.75rem' }}>
         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
           <input value={actual.nome} onChange={(e) => editar((a) => ({ ...a, nome: e.target.value }))}
-            placeholder="Nome da escaleta" aria-label="Nome da escaleta"
+            placeholder={t(lang, 'sesions.editor.nomeDaEscaleta')} aria-label={t(lang, 'sesions.editor.nomeDaEscaleta')}
             style={{ ...S.input, fontWeight: 700, flex: '3 1 220px', width: 'auto' }} />
           <select value={actual.tipo} onChange={(e) => editar((a) => ({ ...a, tipo: e.target.value }))}
-            aria-label="Tipo de escaleta"
+            aria-label={t(lang, 'sesions.editor.tipoDeEscaleta')}
             style={{ ...S.input, width: 'auto', flex: '0 0 auto' }}>
-            {TIPOS_ESCALETA.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+            {TIPOS_ESCALETA.map((tp) => <option key={tp.id} value={tp.id}>{t(lang, tp.nome)}</option>)}
           </select>
           {/* Texto libre a propósito: cada quen apunta data, lugar ou
               nome do espectáculo, e non hai que adiviñar campos. */}
           <input value={actual.notas} onChange={(e) => editar((a) => ({ ...a, notas: e.target.value }))}
-            placeholder="Data, lugar, espectáculo…" aria-label="Notas"
+            placeholder={t(lang, 'sesions.editor.dataLugarEspectaculo')} aria-label={t(lang, 'sesions.editor.notas')}
             style={{ ...S.input, flex: '2 1 160px', width: 'auto' }} />
           {grupos.length > 0 && (
             <select value={actual.grupoId || ''}
               onChange={(e) => editar((a) => ({ ...a, grupoId: e.target.value || null }))}
               aria-label="Grupo"
               style={{ ...S.input, width: 'auto', flex: '0 0 auto' }}>
-              <option value="">Persoal</option>
+              <option value="">{t(lang, 'sesions.editor.persoal')}</option>
               {grupos.map((g) => <option key={g.id} value={g.id}>{g.nombre}</option>)}
             </select>
           )}
@@ -226,16 +226,16 @@ export function EditorEscaleta({ grupoActivo }) {
           return (
             <div style={{ marginTop: '0.6rem' }}>
               <div style={{ display: 'flex', height: 12, borderRadius: 6, overflow: 'hidden', background: T.bg3 }}>
-                {liña.tramos.map((t) => (
+                {liña.tramos.map((tr) => (
                   <div
-                    key={t.i}
-                    title={`${t.b.nome || (tipos.find((x) => x.id === t.b.tipoId) || {}).nome || ''} · ${t.senTempo ? '—' : `${t.min} min`}`}
+                    key={tr.i}
+                    title={`${tr.b.nome || (tipos.find((x) => x.id === tr.b.tipoId) || {}).nome || ''} · ${tr.senTempo ? '—' : `${tr.min} ${t(lang, 'sesions.editor.min')}`}`}
                     style={{
-                      width: `${t.pct}%`,
-                      background: colorTipo(T, t.b.tipoId) || T.accent,
+                      width: `${tr.pct}%`,
+                      background: colorTipo(T, tr.b.tipoId) || T.accent,
                       // ⚠️ Raiado se aínda non ten tempo: é un bloque a
                       // medio montar, non un oco.
-                      backgroundImage: t.senTempo ? `repeating-linear-gradient(45deg,transparent 0 4px,${T.bg}55 4px 8px)` : undefined,
+                      backgroundImage: tr.senTempo ? `repeating-linear-gradient(45deg,transparent 0 4px,${T.bg}55 4px 8px)` : undefined,
                       borderRightStyle: 'solid', borderRightWidth: 1, borderRightColor: T.bg,
                     }}
                   />
@@ -245,9 +245,9 @@ export function EditorEscaleta({ grupoActivo }) {
           );
         })()}
         <p style={{ ...TYPE.caption, color: T.text3, margin: '0.4rem 0 0' }}>
-          {r.bloques} bloques · {r.itens} dinámicas · <b>{duracionLexible(r.minutos)}</b>
+          {t(lang, 'sesions.editor.resumoCabeceira', { bloques: r.bloques, n: r.itens })} <b>{duracionLexible(r.minutos)}</b>
           {r.senContido.length > 0 && (
-            <span style={{ color: T.warn }}> · {r.senContido.length} sen contido</span>
+            <span style={{ color: T.warn }}> · {t(lang, 'sesions.editor.senContido', { n: r.senContido.length })}</span>
           )}
         </p>
       </div>
@@ -267,7 +267,7 @@ export function EditorEscaleta({ grupoActivo }) {
       {/* ── Bloques ── */}
       {actual.bloques.map((b, bi) => {
         const cor = colorTipo(T, b.tipoId) || T.accent;
-        const tipoNome = (tipos.find((t) => t.id === b.tipoId) || {}).nome || 'Sen tipo';
+        const tipoNome = (tipos.find((tp) => tp.id === b.tipoId) || {}).nome || t(lang, 'sesions.editor.senTipo');
         return (
           <div key={b.id} style={{
             ...S.panel, marginBottom: '0.55rem',
@@ -281,23 +281,23 @@ export function EditorEscaleta({ grupoActivo }) {
                   ...a,
                   bloques: a.bloques.map((x) => (x.id === b.id ? { ...x, tipoId: e.target.value || null } : x)),
                 }))}
-                aria-label={'Tipo do bloque ' + (bi + 1)}
+                aria-label={t(lang, 'sesions.editor.tipoDoBloque', { n: bi + 1 })}
                 style={{ ...S.input, width: 'auto', minHeight: 38 }}>
-                <option value="">Sen tipo</option>
-                {tipos.map((t) => <option key={t.id} value={t.id}>{t.emoji} {t.nome}</option>)}
+                <option value="">{t(lang, 'sesions.editor.senTipo')}</option>
+                {tipos.map((tp) => <option key={tp.id} value={tp.id}>{tp.emoji} {tp.nome}</option>)}
               </select>
               <input value={b.nome}
                 onChange={(e) => editar((a) => ({
                   ...a, bloques: a.bloques.map((x) => (x.id === b.id ? { ...x, nome: e.target.value } : x)),
                 }))}
-                placeholder={tipoNome} aria-label={'Nome do bloque ' + (bi + 1)}
+                placeholder={tipoNome} aria-label={t(lang, 'sesions.editor.nomeDoBloque', { n: bi + 1 })}
                 style={{ ...S.input, flex: '1 1 120px', width: 'auto', minHeight: 38 }} />
               <span style={{ ...TYPE.numeric, fontSize: '0.78rem', color: T.text3, minWidth: 52, textAlign: 'right' }}>
                 {minutosBloque(b)} min
               </span>
-              <Mini T={T} label="Subir" onClick={() => editar((a) => moverBloque(a, b.id, -1))}>▲</Mini>
-              <Mini T={T} label="Baixar" onClick={() => editar((a) => moverBloque(a, b.id, 1))}>▼</Mini>
-              <Mini T={T} label="Quitar bloque" cor={T.danger}
+              <Mini T={T} label={t(lang, 'sesions.editor.subir')} onClick={() => editar((a) => moverBloque(a, b.id, -1))}>▲</Mini>
+              <Mini T={T} label={t(lang, 'sesions.editor.baixar')} onClick={() => editar((a) => moverBloque(a, b.id, 1))}>▼</Mini>
+              <Mini T={T} label={t(lang, 'sesions.editor.quitarBloque')} cor={T.danger}
                 onClick={() => editar((a) => quitarBloque(a, b.id))}>✕</Mini>
             </div>
 
@@ -305,15 +305,15 @@ export function EditorEscaleta({ grupoActivo }) {
                 «Descanso» segue contando no total. */}
             {!b.itens.length && (
               <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', marginBottom: '0.45rem' }}>
-                <span style={{ ...TYPE.caption, color: T.text4 }}>Duración fixa:</span>
+                <span style={{ ...TYPE.caption, color: T.text4 }}>{t(lang, 'sesions.editor.duracionFixa')}</span>
                 <input value={b.minutos} inputMode="numeric"
                   onChange={(e) => editar((a) => ({
                     ...a,
                     bloques: a.bloques.map((x) => (x.id === b.id ? { ...x, minutos: Number(e.target.value) || 0 } : x)),
                   }))}
-                  aria-label={'Minutos do bloque ' + (bi + 1)}
+                  aria-label={t(lang, 'sesions.editor.minutosDoBloque', { n: bi + 1 })}
                   style={{ ...S.input, width: 72, minHeight: 36, textAlign: 'center' }} />
-                <span style={{ ...TYPE.caption, color: T.text4 }}>min</span>
+                <span style={{ ...TYPE.caption, color: T.text4 }}>{t(lang, 'sesions.editor.min')}</span>
               </div>
             )}
 
@@ -330,32 +330,30 @@ export function EditorEscaleta({ grupoActivo }) {
                 }}>{i.nome}</span>
                 <input value={i.minutos} inputMode="numeric"
                   onChange={(e) => editar((a) => editarItem(a, b.id, i.id, { minutos: Number(e.target.value) || 0 }))}
-                  aria-label={'Minutos de ' + i.nome}
+                  aria-label={t(lang, 'sesions.editor.minutosDe', { nome: i.nome })}
                   style={{ ...S.input, width: 64, minHeight: 38, textAlign: 'center', fontSize: '16px' }} />
-                <Mini T={T} label="Subir" onClick={() => editar((a) => moverItem(a, b.id, i.id, -1))}>▲</Mini>
-                <Mini T={T} label="Baixar" onClick={() => editar((a) => moverItem(a, b.id, i.id, 1))}>▼</Mini>
-                <Mini T={T} label={'Quitar ' + i.nome} cor={T.danger}
+                <Mini T={T} label={t(lang, 'sesions.editor.subir')} onClick={() => editar((a) => moverItem(a, b.id, i.id, -1))}>▲</Mini>
+                <Mini T={T} label={t(lang, 'sesions.editor.baixar')} onClick={() => editar((a) => moverItem(a, b.id, i.id, 1))}>▼</Mini>
+                <Mini T={T} label={t(lang, 'sesions.editor.quitar', { nome: i.nome })} cor={T.danger}
                   onClick={() => editar((a) => quitarItem(a, b.id, i.id))}>✕</Mini>
               </div>
             ))}
 
             <button onClick={() => { setEscollendo(escollendo === b.id ? null : b.id); setBusca(''); }}
               style={{ ...S.btn(T.bg3, T.text2), marginTop: '0.45rem', fontSize: '0.76rem', minHeight: 36 }}>
-              {escollendo === b.id ? '✕ Pechar' : '+ Engadir dinámica'}
+              {t(lang, escollendo === b.id ? 'comun.pechar' : 'sesions.editor.engadirDinamica')}
             </button>
 
             {escollendo === b.id && (
               <div style={{ marginTop: '0.5rem', paddingTop: '0.5rem',
                 borderTopStyle: 'solid', borderTopWidth: 1, borderTopColor: T.border }}>
                 <input value={busca} onChange={(e) => setBusca(e.target.value)}
-                  placeholder={b.tipoId ? `Buscar en ${tipoNome}…` : 'Buscar en todas…'}
-                  aria-label="Buscar dinámica"
+                  placeholder={b.tipoId ? t(lang, 'sesions.editor.buscarEn', { tipo: tipoNome }) : t(lang, 'sesions.editor.buscarEnTodas')}
+                  aria-label={t(lang, 'sesions.editor.buscarDinamica')}
                   style={{ ...S.input, width: '100%', marginBottom: '0.4rem' }} />
                 {!candidatas.length && (
                   <p style={{ ...TYPE.caption, color: T.text4, margin: 0 }}>
-                    {dinamicas.length
-                      ? 'Ningunha dinámica deste tipo coincide.'
-                      : 'A Guía non cargou: non se poden escoller dinámicas.'}
+                    {t(lang, dinamicas.length ? 'sesions.editor.ningunhaCoincide' : 'sesions.editor.guiaNonCargou')}
                   </p>
                 )}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', maxHeight: 190, overflowY: 'auto' }}>
@@ -375,7 +373,7 @@ export function EditorEscaleta({ grupoActivo }) {
 
       <button onClick={() => editar((a) => engadirBloque(a, crearBloque({ tipoId: tipos[0]?.id || null })))}
         style={{ ...S.btn(T.bg3, T.text), width: '100%' }}>
-        + Engadir bloque
+        {t(lang, 'sesions.engadirBloque')}
       </button>
       </div>
 
@@ -386,7 +384,7 @@ export function EditorEscaleta({ grupoActivo }) {
         }}
         >
           <p style={{ ...TYPE.caption, color: T.text4, margin: '0 0 0.5rem' }}>
-            {r.bloques} bloques · {duracionLexible(r.minutos)}
+            {t(lang, 'sesions.editor.bloquesEDuracion', { bloques: r.bloques, duracion: duracionLexible(r.minutos) })}
           </p>
           {actual.bloques.map((b, bi) => (
             <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.3rem' }}>
@@ -400,7 +398,7 @@ export function EditorEscaleta({ grupoActivo }) {
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
               }}
               >
-                {b.nome || (tipos.find((t) => t.id === b.tipoId) || {}).nome || `Bloque ${bi + 1}`}
+                {b.nome || (tipos.find((tp) => tp.id === b.tipoId) || {}).nome || t(lang, 'sesions.editor.bloqueN', { n: bi + 1 })}
               </span>
               {/* ⚠️ Un bloque sen minutos dise cun guión, non cun 0: «0
                   min» lese como «dura cero», e o que pasa é que aínda

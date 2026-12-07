@@ -210,7 +210,11 @@ export function TabSesiones({onLaunchTimer,grupoActivo}){
 
   return(<div>
     <div style={{display:"flex",gap:"0.6rem",marginBottom:"1.25rem",flexWrap:"wrap"}}>
-      <button onClick={()=>{setSesion({id:UID(),nombre:"Mi sesión",bloques:[]});setView("sesion");setEditMode(true);}} style={S.btn(T.accent)}>{t(lang,'sesions.novaSesion')}</button>
+      {/* ⚠️ O nome por defecto dunha sesión nova estaba en CASTELÁN
+          ("Mi sesión") fixo no código, nunha app galega. Non era un
+          texto de interface: é o DATO que se garda e que ve o usuario
+          ata que o cambie. */}
+      <button onClick={()=>{setSesion({id:UID(),nombre:t(lang,'sesions.sesionSenNome'),bloques:[]});setView("sesion");setEditMode(true);}} style={S.btn(T.accent)}>{t(lang,'sesions.novaSesion')}</button>
         <button onClick={()=>setShowPomodoro(true)} style={S.btn(T.bg3,T.text2)}>{t(lang,"sesions.modoEnsaio")}</button>
       <button onClick={()=>setView("historial")} style={S.btn(T.bg3,T.text2)}>📋 Historial ({historial.length})</button>
       <button onClick={()=>setView("escaletas")} style={S.btn(T.bg3,T.text2)}>{t(lang,"sesions.volverEscaletas")}</button>

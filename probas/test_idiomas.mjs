@@ -102,6 +102,12 @@ const PERMITIDO = {
   'es:comun.cancelar': 'idéntica nos dous idiomas',
   'gl:comun.reintentar': 'idéntica nos dous idiomas',
   'es:comun.reintentar': 'idéntica nos dous idiomas',
+  // ⚠️ "Formación Específica en Improvisación Teatral" é o nome REAL
+  // dunha organización (o F!T da USC, xa citado en Universo Impro): non
+  // se traduce, coma "ImproApp" ou "aescoladeimpro" no mesmo tema. O
+  // detector marca "ción" como sinal de castelán colado no inglés, e
+  // aquí é correcto que apareza.
+  'en:axustes.tema.preset.fit': 'nome propio dunha organización, non se traduce',
 };
 
 const pal = (txt) => String(txt).toLowerCase()
