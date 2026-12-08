@@ -5,7 +5,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useAuth, useTheme, UID, ls, mkS, QRCode, FONT_UI, useLang, t} from '../core.jsx';
-import { cerrarSala, enviarProposta, getPropostas, subscribeToPropostas, getHistorialSalas } from '../db.js';
+import { cerrarSala, enviarProposta, getPropostas, subscribeToPropostas, getHistorialSalas, abrirSalaNova, descartarProposta, LONX_MAX_PROPOSTA } from '../db.js';
 import { supabase as sb } from '../supabase.js';
 
 export function TabQR(){
@@ -44,31 +44,8 @@ export function TabQR(){
   const [newPregunta,setNewPregunta]=useState("");
   const [salaConfig,setSalaConfig]=useState([]);
 
-  // ⚠️ Xerador anterior: Math.random().toString(36).substring(2,6).toUpperCase()
-  // Dous fallos: (a) toString(36) pode devolver unha cadea curta e saía un
-  // código de menos de 4 caracteres, inaccesible porque o campo do público
-  // esixe exactamente 4; (b) non comprobaba colisións, e as salas non se
-  // borraban nunca.
-  // Alfabeto sen O/0/I/1 para que non se confundan ao ditar o código en voz
-  // alta nun show.
-  const ALFABETO="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const genCode=()=>{
-    let c="";
-    const r=new Uint32Array(4);
-    (window.crypto||window.msCrypto).getRandomValues(r);
-    for(let i=0;i<4;i++) c+=ALFABETO[r[i]%ALFABETO.length];
-    return c;
-  };
-  // Pide un código libre. O índice único parcial `salas_code_viva_uniq`
-  // é a garantía real; isto só evita a maioría dos reintentos.
-  const genCodeLibre=async()=>{
-    for(let i=0;i<8;i++){
-      const c=genCode();
-      const {data}=await sb.from('salas').select('code').eq('code',c).eq('open',true).maybeSingle();
-      if(!data)return c;
-    }
-    return null;
-  };
+  // O xerador de códigos vive en `db.js` (`abrirSalaNova`): é o mesmo
+  // para QR e para o Modo Show.
 
   useEffect(()=>{
     getHistorialSalas().then(setHistorial);
@@ -91,18 +68,8 @@ export function TabQR(){
     // nese caso: devolve {error}. O try/catch anterior nunca saltaba, así
     // que a sala non se creaba e a UI mostraba o QR igualmente (sala
     // fantasma: o público recibía "Sala no encontrada").
-    const {data:{user}={}}=await sb.auth.getUser();
-    if(!user){setError(t(lang,"qr.erroLogin"));return;}
-    const code=await genCodeLibre();
-    if(!code){setError(t(lang,"qr.erroCodigo"));return;}
-    const {error:errIns}=await sb.from('salas').insert({code,open:true,config:preguntas,user_id:user.id});
-    if(errIns){
-      console.error('abrirSala:',errIns);
-      // 23505 = violación do índice único parcial: alguén ocupou ese código
-      // entre a comprobación e o insert. Improbable, pero posible.
-      setError(t(lang,errIns.code==='23505'?"qr.erroOcupado":"qr.erroAbrir"));
-      return;
-    }
+    const {code,erro}=await abrirSalaNova(preguntas);
+    if(erro){setError(t(lang,erro));return;}
     setSalaCode(code);setPropuestas([]);
     setSalaConfig(preguntas);
     setMode("open");
@@ -154,6 +121,13 @@ export function TabQR(){
     setLoading(false);
   };
 
+  // Retirar unha proposta da lista (insultos, repetidas…). Bórrase da
+  // base de datos, non só da pantalla: se non, volvería ao recargar.
+  const descartar=async p=>{
+    setPropuestas(prev=>prev.filter(x=>x!==p&&(!p.id||x.id!==p.id)));
+    if(p.id)await descartarProposta(p.id);
+  };
+
   const aceptarPropuesta=p=>{
     const ideas=ls.get("impro_ideas_v2",{});
     const cat=p.cat||"PROFESIÓN";
@@ -184,7 +158,7 @@ export function TabQR(){
         <p style={{color:T.text,fontWeight:900,fontSize:"1.15rem",margin:0,lineHeight:1.4}}>{salaConfig[preguntaSel]?.pregunta||t(lang,"qr.escribeProposta")}</p>
       </div>
       <div style={{flex:1,display:"flex",flexDirection:"column",gap:"0.4rem"}}>
-        <textarea value={texto} onChange={e=>setTexto(e.target.value)} placeholder={t(lang,"qr.escribeResposta")} style={{...S.input,flex:1,minHeight:120,resize:"none",fontSize:"1rem"}} autoFocus/>
+        <textarea value={texto} maxLength={LONX_MAX_PROPOSTA} onChange={e=>setTexto(e.target.value)} placeholder={t(lang,"qr.escribeResposta")} style={{...S.input,flex:1,minHeight:120,resize:"none",fontSize:"1rem"}} autoFocus/>
       </div>
       {error&&<p style={{color:T.danger,fontSize:"0.85rem",margin:0}}>{error}</p>}
       <button onClick={enviarPropuesta} disabled={loading||!texto.trim()} style={{...S.btn(T.accent),width:"100%",padding:"0.85rem",fontSize:"1rem",opacity:loading||!texto.trim()?0.5:1,borderRadius:12}}>{t(lang,loading?"qr.enviando":"qr.enviar")}</button>
@@ -217,12 +191,15 @@ export function TabQR(){
         <p style={S.ptitle(T.ok)}>{t(lang,"qr.propostas",{n:propuestas.length})}</p>
         {propuestas.length===0?<p style={{color:T.text4,fontSize:"0.83rem"}}>{t(lang,"qr.esperando")}</p>:(
           <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",maxHeight:300,overflowY:"auto"}}>
-            {[...propuestas].reverse().map((p,i)=>(<div key={i} style={{background:T.bg3,borderRadius:9,padding:"0.6rem 0.85rem",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:"0.5rem"}}>
+            {[...propuestas].reverse().map((p,i)=>(<div key={p.id||i} style={{background:T.bg3,borderRadius:9,padding:"0.6rem 0.85rem",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:"0.5rem"}}>
               <div>
                 <span style={{...S.tag(T.accent),marginRight:"0.4rem",fontSize:"0.66rem"}}>{(p.cat||"").slice(0,30)}</span>
                 <span style={{color:T.text,fontSize:"0.88rem"}}>{p.texto}</span>
               </div>
-              <button onClick={()=>aceptarPropuesta(p)} title={t(lang,"qr.engadirAIdeas")} style={{...S.btn(T.ok,T.bg),padding:"0.22rem 0.5rem",fontSize:"0.72rem",flexShrink:0}}>{t(lang,"qr.ideas")}</button>
+              <div style={{display:"flex",gap:"0.3rem",flexShrink:0}}>
+                <button onClick={()=>aceptarPropuesta(p)} title={t(lang,"qr.engadirAIdeas")} style={{...S.btn(T.ok,T.bg),padding:"0.22rem 0.5rem",fontSize:"0.72rem"}}>{t(lang,"qr.ideas")}</button>
+                <button onClick={()=>descartar(p)} title={t(lang,"qr.descartar")} aria-label={t(lang,"qr.descartar")} style={{...S.btn(T.bg4,T.text3),padding:"0.22rem 0.5rem",fontSize:"0.72rem",minWidth:32}}>✕</button>
+              </div>
             </div>))}
           </div>
         )}

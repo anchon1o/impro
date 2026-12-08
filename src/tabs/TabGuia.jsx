@@ -6,7 +6,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth, t, useTheme, ls, mkS, colorTipo, rexistrarTipos, EditorDinamica, useDinamicas, AvisoDinamicas, TYPE, useLang} from '../core.jsx';
 import { filtrarEOrdenar, onde, ORDES } from '../dinamicasBusca.js';
-import { saveDinamica, deleteDinamica, cargarTiposDinamica, aoCambiarTipos } from '../db.js';
+import { saveDinamica, deleteDinamica, cargarTiposDinamica, aoCambiarTipos, saveFavDins, sincronizarFavoritos } from '../db.js';
 
 export function TabGuia(){
   const {T}=useTheme();
@@ -32,7 +32,8 @@ export function TabGuia(){
   const [sel,setSel]=useState(null);
   const [showForm,setShowForm]=useState(false);
   const [favDins,setFavDins]=useState(()=>ls.get("impro_fav_dins",[]));
-  const toggleFavDin=id=>{const u=favDins.includes(id)?favDins.filter(x=>x!==id):[...favDins,id];setFavDins(u);ls.set("impro_fav_dins",u);};
+  const toggleFavDin=id=>{const u=favDins.includes(id)?favDins.filter(x=>x!==id):[...favDins,id];setFavDins(u);saveFavDins(u);};
+  useEffect(()=>{if(!logueado)return;let vivo=true;sincronizarFavoritos().then(r=>{if(vivo)setFavDins(r.dinamicas);});return()=>{vivo=false;};},[logueado]);
   const isFav=id=>favDins.includes(id);
   const [editId,setEditId]=useState(null);
   const FORM0={nombre:"",tipo:"calentamiento",duracion:10,participantes:"grupo",descripcion:"",pasos:"",objetivo:"",variantes:""};

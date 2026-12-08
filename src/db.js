@@ -272,17 +272,14 @@ export async function trackGenSupa(cat, grupoId) {
     gs[grupoId].cats[cat] = (gs[grupoId].cats[cat] || 0) + 1;
     ls.set('impro_stats_grupos', gs);
   }
-  // Supabase async
+  // ⚠️ Antes: `supabase.rpc(...).catch(...)`. supabase-js NON rexeita
+  // a promesa cando a RPC falla: resolve con `{error}`. A función non
+  // existía, o `.catch` nunca saltaba e o contador global quedou en 0
+  // desde sempre. Agora a táboa só se escribe por estas dúas funcións
+  // (RLS), así que tampouco hai reserva con update directo.
   try {
-    await supabase.rpc('increment_stat_cat', { p_cat: cat }).catch(() => {
-      // Se non existe a función RPC, actualizar manualmente
-      supabase.from('stats_global').select('*').eq('id', 1).single().then(({ data }) => {
-        if (!data) return;
-        const cats = data.cats || {};
-        cats[cat] = (cats[cat] || 0) + 1;
-        supabase.from('stats_global').update({ cats, total: (data.total || 0) + 1 }).eq('id', 1);
-      });
-    });
+    const { error } = await supabase.rpc('increment_stat_cat', { p_cat: cat });
+    if (error) console.warn('[db] increment_stat_cat:', error.message);
   } catch {}
 }
 
@@ -291,8 +288,8 @@ export async function trackMinsSupa(mins) {
   s.mins = (s.mins || 0) + mins;
   ls.set('impro_stats', s);
   try {
-    const { data } = await supabase.from('stats_global').select('mins').eq('id', 1).single();
-    await supabase.from('stats_global').update({ mins: (data?.mins || 0) + mins }).eq('id', 1);
+    const { error } = await supabase.rpc('increment_stat_mins', { p_mins: Math.round(mins) });
+    if (error) console.warn('[db] increment_stat_mins:', error.message);
   } catch {}
 }
 
@@ -300,16 +297,63 @@ export async function trackMinsSupa(mins) {
 // ─────────────────────────────────────────────
 // SALAS QR (substitúe window.storage)
 // ─────────────────────────────────────────────
+// Alfabeto sen O/0/I/1: o código dítase en voz alta nun show.
+const ALFABETO_SALA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function xerarCodigo() {
+  const r = new Uint32Array(4);
+  crypto.getRandomValues(r);
+  let c = '';
+  for (let i = 0; i < 4; i++) c += ALFABETO_SALA[r[i] % ALFABETO_SALA.length];
+  return c;
+}
+
+// ⚠️ UN SÓ SITIO PARA ABRIR SALAS. QR xa o facía ben, pero o Modo Show
+// tiña a súa propia versión: código con `Math.random().toString(36)`
+// (podía saír de menos de 4 letras, inaccesible para o público), sen
+// mirar colisións e sen comprobar o erro do insert. Era o mesmo fallo
+// das salas fantasma (B18) noutra porta.
+//
+// Devolve `{ code }` ou `{ erro }`, cunha clave de texto para `t()`.
+export async function abrirSalaNova(config = null) {
+  const u = await uid();
+  if (!u) return { erro: 'qr.erroLogin' };
+  for (let i = 0; i < 8; i++) {
+    const code = xerarCodigo();
+    const { error } = await supabase.from('salas')
+      .insert({ code, open: true, config, user_id: u });
+    if (!error) return { code };
+    // 23505: o código xa está nunha sala viva. Próbase outro.
+    if (error.code !== '23505') {
+      console.error('abrirSala:', error);
+      return { erro: 'qr.erroAbrir' };
+    }
+  }
+  return { erro: 'qr.erroCodigo' };
+}
+
+// Mantense polo nome antigo: devolve true/false.
 export async function abrirSala(code) {
   try {
     const u = await uid();
-    await supabase.from('salas').insert({ code, open: true, user_id: u });
-    return true;
+    const { error } = await supabase.from('salas').insert({ code, open: true, user_id: u });
+    return !error;
   } catch (e) {
     console.error('abrirSala:', e);
     return false;
   }
 }
+
+// Quen abriu a sala pode retirar unha proposta (RLS `propostas_delete`).
+export async function descartarProposta(id) {
+  try {
+    const { error } = await supabase.from('propostas').delete().eq('id', id);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export const LONX_MAX_PROPOSTA = 200;
 
 export async function cerrarSala(code, propuestas) {
   try {
@@ -342,7 +386,7 @@ export async function enviarProposta(salaCode, texto, cat, nivel) {
   try {
     const { error } = await supabase.from('propostas').insert({
       sala_code: salaCode,
-      texto,
+      texto: String(texto).slice(0, LONX_MAX_PROPOSTA),
       cat,
       nivel,
     });
@@ -396,12 +440,75 @@ export async function getHistorialSalas() {
 }
 
 // ─────────────────────────────────────────────
-// FAVORITOS (localStorage só, datos persoais)
+// FAVORITOS (localStorage + conta)
 // ─────────────────────────────────────────────
+// localStorage segue sendo a fonte inmediata: a pantalla non espera á
+// rede. Con conta, ademais, gárdanse nunha fila por persoa en
+// `favoritos`, para non perdelos ao cambiar de móbil ou borrar datos.
+//
+// ⚠️ Ao entrar FÚNDENSE, non se substitúen: se a nube gañase sempre,
+// os favoritos gardados sen conta neste móbil desaparecerían; se gañase
+// o local, os doutro dispositivo. Os estímulos identifícanse pola
+// palabra e a categoría, non polo id, porque o mesmo favorito creado en
+// dous móbiles ten dous ids distintos.
 export const getFavoritos = () => ls.get('impro_favoritos', []);
-export const saveFavoritos = (f) => ls.set('impro_favoritos', f);
+export const saveFavoritos = (f) => { ls.set('impro_favoritos', f); gardarFavoritosNube(); };
 export const getFavDins = () => ls.get('impro_fav_dins', []);
-export const saveFavDins = (f) => ls.set('impro_fav_dins', f);
+export const saveFavDins = (f) => { ls.set('impro_fav_dins', f); gardarFavoritosNube(); };
+
+const chaveFav = (f) => `${f.cat || ''}|${f.word || f.texto || ''}`.toLowerCase();
+
+export function fundirFavoritos(a = [], b = []) {
+  const vistos = new Set();
+  const out = [];
+  for (const f of [...a, ...b]) {
+    const k = chaveFav(f);
+    if (vistos.has(k)) continue;
+    vistos.add(k);
+    out.push(f);
+  }
+  return out.sort((x, y) => (y.ts || 0) - (x.ts || 0));
+}
+
+let temporizadorFav = null;
+function gardarFavoritosNube() {
+  clearTimeout(temporizadorFav);
+  temporizadorFav = setTimeout(async () => {
+    try {
+      const u = await uid();
+      if (!u) return;
+      const { error } = await supabase.from('favoritos').upsert({
+        user_id: u,
+        estimulos: getFavoritos(),
+        dinamicas: getFavDins(),
+        actualizado: new Date().toISOString(),
+      });
+      if (error) console.warn('[db] favoritos:', error.message);
+    } catch { /* sen rede: queda en local */ }
+  }, 800);
+}
+
+// Chámase ao entrar na conta. Devolve as dúas listas xa fundidas.
+export async function sincronizarFavoritos() {
+  const local = { estimulos: getFavoritos(), dinamicas: getFavDins() };
+  try {
+    const u = await uid();
+    if (!u) return local;
+    const { data, error } = await supabase.from('favoritos')
+      .select('estimulos,dinamicas').eq('user_id', u).maybeSingle();
+    if (error) { console.warn('[db] favoritos:', error.message); return local; }
+    const out = {
+      estimulos: fundirFavoritos(local.estimulos, data?.estimulos || []),
+      dinamicas: [...new Set([...local.dinamicas, ...(data?.dinamicas || [])])],
+    };
+    ls.set('impro_favoritos', out.estimulos);
+    ls.set('impro_fav_dins', out.dinamicas);
+    gardarFavoritosNube();
+    return out;
+  } catch {
+    return local;
+  }
+}
 
 // ─────────────────────────────────────────────
 // TIPOS DE DINÁMICA (configurables desde Admin)

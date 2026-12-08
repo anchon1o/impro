@@ -26,6 +26,7 @@ import { LoginGate } from './auth/LoginGate.jsx';
 import { Inicio } from './Inicio.jsx';
 import { BotonReporte } from './tabs/BotonReporte.jsx';
 import { LimiteErro } from './LimiteErro.jsx';
+import { crearEmisor, esVentaProxeccion, escoitarProxeccion, abrirVentaProxeccion, proxeccionDisponible } from './proxeccionCanle.js';
 
 // ⚠️ Carga baixo demanda. Estas tres pestanas son as máis pesadas do
 // proxecto e as que menos xente abre: Sonido arrastra o motor de audio
@@ -128,6 +129,14 @@ function AppInner({perfil,publico}={}){
   const [pubTimerDisplay,setPubTimerDisplay]=useState(0);
   const [pubTimerRunning,setPubTimerRunning]=useState(false);
   const [pubRundown,setPubRundown]=useState([]);
+  // Pantalla Pública en ventá aparte: emítese o mesmo estado que recibe
+  // a proxección de enriba, para que a segunda ventá o pinte igual.
+  const estadoPubRef=useRef({});
+  estadoPubRef.current={stimulus:pubStimulus,timerDisplay:pubTimerDisplay,timerRunning:pubTimerRunning,rundown:pubRundown};
+  const emisorRef=useRef(null);
+  useEffect(()=>{emisorRef.current=crearEmisor(()=>estadoPubRef.current);return()=>emisorRef.current?.pechar();},[]);
+  useEffect(()=>{emisorRef.current?.emitir(estadoPubRef.current);},[pubStimulus,pubTimerDisplay,pubTimerRunning,pubRundown]);
+  const abrirVentaAparte=()=>{abrirVentaProxeccion();setPubOpen(false);};
   const [modoShow,setModoShow]=useState(false);
   const {lang,setLang}=useLang();
   const [grupoActivo,setGrupoActivo]=useState(()=>ls.get("impro_grupo_activo",null));
@@ -178,7 +187,7 @@ function AppInner({perfil,publico}={}){
         pestanas, e sen el a app quedaría en branco mentres baixa o
         anaco. O `fallback` é a mesma pantalla de carga de sempre. */}
     {modoShow&&<Suspense fallback={<Cargando T={T} lang={lang}/>}><ModoShow audio={audio} onClose={()=>setModoShow(false)} onStimulus={s=>setPubStimulus(s)} rundown={pubRundown} setRundown={setPubRundown}/></Suspense>}
-    {pubOpen&&<Suspense fallback={<Cargando T={T} lang={lang}/>}><PantallaPublica stimulus={pubStimulus} timerDisplay={pubTimerDisplay} timerRunning={pubTimerRunning} rundown={pubRundown} onClose={()=>setPubOpen(false)}/></Suspense>}
+    {pubOpen&&<Suspense fallback={<Cargando T={T} lang={lang}/>}><PantallaPublica stimulus={pubStimulus} timerDisplay={pubTimerDisplay} timerRunning={pubTimerRunning} rundown={pubRundown} onClose={()=>setPubOpen(false)} onVentaAparte={proxeccionDisponible()?abrirVentaAparte:null}/></Suspense>}
     {!pantallaChea&&<header style={{borderBottom:`1px solid ${T.navBorder}`,padding:"0.8rem 1rem 0",background:T.nav,position:"sticky",top:0,zIndex:100,transition:"background 0.3s,border-color 0.3s"}}>
       <div style={{maxWidth:960,margin:"0 auto"}}>
         {/* IM-B02 / IM-M01. A fila anterior era un flex space-between sen
@@ -474,6 +483,30 @@ async function migrarDatosLocais(userId){
   }catch(e){console.warn("Migración parcial:",e);}
 }
 
+// Ventá aparte da Proxección (`?proxeccion=1`). Non monta a app enteira:
+// nin sesión, nin menú, nin estímulos. Só escoita á ventá principal.
+function VentaProxeccion(){
+  const [lang]=useState(idiomaGardado);
+  const [listo,setListo]=useState(()=>idiomaGardado()==="gl");
+  const [estado,setEstado]=useState({});
+  useEffect(()=>{let vivo=true;activarIdioma(lang).then(()=>{if(vivo)setListo(true);});return()=>{vivo=false;};},[lang]);
+  useEffect(()=>escoitarProxeccion(setEstado),[]);
+  // Que o proxector non se apague a media función.
+  useEffect(()=>{
+    let bloqueo=null;
+    const pedir=()=>{if(navigator.wakeLock&&document.visibilityState==="visible")navigator.wakeLock.request("screen").then(b=>{bloqueo=b;}).catch(()=>{});};
+    pedir();document.addEventListener("visibilitychange",pedir);
+    return()=>{document.removeEventListener("visibilitychange",pedir);bloqueo?.release?.();};
+  },[]);
+  const pantallaCompleta=()=>{try{document.documentElement.requestFullscreen?.();}catch{/* ignórase */}};
+  if(!listo)return null;
+  return(<LangCtx.Provider value={{lang,setLang:()=>{}}}>
+    <Suspense fallback={null}>
+      <PantallaPublica stimulus={estado.stimulus} timerDisplay={estado.timerDisplay} timerRunning={estado.timerRunning} rundown={estado.rundown||[]} onClose={()=>window.close()} onPantallaCompleta={pantallaCompleta}/>
+    </Suspense>
+  </LangCtx.Provider>);
+}
+
 export default function ImproApp(){
   // Repinta a árbore enteira cando se cambia o estilo dos iconos.
   useEstiloIconos();
@@ -482,6 +515,13 @@ export default function ImproApp(){
   // Límite de erro na raíz: aínda que falle a cabeceira ou o propio AuthGate,
   // nunca se ve unha pantalla en branco sen explicación. O límite de dentro
   // (por pestana) segue capturando primeiro os fallos de sección.
+  if(esVentaProxeccion())return (
+    <ThemeCtx.Provider value={theme}>
+      <LimiteErro onde="proxección" T={theme.T}>
+        <VentaProxeccion/>
+      </LimiteErro>
+    </ThemeCtx.Provider>
+  );
   return (
     <ThemeCtx.Provider value={theme}>
       <LimiteErro onde="raíz" T={theme.T}>

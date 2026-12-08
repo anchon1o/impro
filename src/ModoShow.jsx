@@ -6,7 +6,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth, useTheme, useEstimulos, CAT_ICONS, FMT, pick, ls, trackGen, mkS, QRCode, FONT_UI, FONT_MONO, useLang, t} from './core.jsx';
 import { EFECTOS_DEFAULT } from './datos.js';
-import { abrirSala, cerrarSala, getPropostas, subscribeToPropostas, trackGenSupa } from './db.js';
+import { abrirSalaNova, cerrarSala, getPropostas, subscribeToPropostas, trackGenSupa, descartarProposta } from './db.js';
 import { SelectorEscaleta, aRundown } from './tabs/SelectorEscaleta.jsx';
 
 export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
@@ -44,6 +44,7 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
 
   // QR
   const [salaCode,setSalaCode]=useState("");
+  const [erroSala,setErroSala]=useState("");
   const [propostas,setPropostas]=useState([]);
   const unsubRef=useRef(null);
 
@@ -104,9 +105,13 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
 
   const abrir=async()=>{
     if(!logueado){pedirLogin();return;}
-    const code=Math.random().toString(36).substring(2,6).toUpperCase();
+    setErroSala("");
+    // ⚠️ Antes o código saía de Math.random() e o insert non se
+    // comprobaba: se fallaba, víase o QR igual e o público atopaba
+    // «Sala non atopada». Agora é a mesma función que usa QR.
+    const {code,erro}=await abrirSalaNova();
+    if(erro){setErroSala(t(lang,erro));return;}
     setSalaCode(code);setPropostas([]);
-    await abrirSala(code);
     const prev=await getPropostas(code);setPropostas(prev);
     unsubRef.current=subscribeToPropostas(code,n=>setPropostas(p=>[...p,n]));
   };
@@ -296,6 +301,7 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
             <p style={{fontSize:"2rem",margin:"0 0 0.5rem"}}>📱</p>
             <p style={{color:T.text3,fontSize:"0.8rem",marginBottom:"0.85rem",lineHeight:1.5}}>{t(lang,"show.abreSalaAxuda")}</p>
             <button onClick={abrir} style={{...S.btn(T.accent),padding:"0.45rem 1.1rem"}}>{t(lang,"show.abrirSala")}</button>
+            {erroSala&&<p style={{color:T.danger,fontSize:"0.78rem",marginTop:"0.5rem"}}>{erroSala}</p>}
           </div>):(<>
             <div style={{textAlign:"center",marginBottom:"0.7rem"}}>
               <p style={{color:T.accent,fontFamily:FONT_MONO,fontVariantNumeric:"tabular-nums",fontWeight:900,fontSize:"1.5rem",letterSpacing:"0.2em",margin:"0 0 0.4rem"}}>{salaCode}</p>
@@ -303,9 +309,12 @@ export function ModoShow({audio,onClose,onStimulus,rundown,setRundown}){
               <button onClick={pechar} style={{...S.btn(T.bg3,T.danger),fontSize:"0.74rem",padding:"0.25rem 0.7rem",marginTop:"0.5rem"}}>{t(lang,"show.pechar")}</button>
             </div>
             <div style={{display:"flex",flexDirection:"column",gap:"0.3rem"}}>
-              {[...propostas].reverse().map((p,i)=>(<button key={i} onClick={()=>setEstimulo({cat:p.cat||t(lang,"show.catPublico"),word:p.texto})} style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.4rem 0.6rem",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
-                <span style={{color:T.text,fontSize:"0.79rem"}}>{p.texto}</span>
-              </button>))}
+              {[...propostas].reverse().map((p,i)=>(<div key={p.id||i} style={{display:"flex",gap:"0.3rem",alignItems:"stretch"}}>
+                <button onClick={()=>setEstimulo({cat:p.cat||t(lang,"show.catPublico"),word:p.texto})} style={{flex:1,background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.4rem 0.6rem",cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+                  <span style={{color:T.text,fontSize:"0.79rem"}}>{p.texto}</span>
+                </button>
+                <button onClick={()=>{setPropostas(prev=>prev.filter(x=>x!==p));if(p.id)descartarProposta(p.id);}} title={t(lang,"qr.descartar")} aria-label={t(lang,"qr.descartar")} style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,color:T.text3,cursor:"pointer",minWidth:34,fontFamily:"inherit"}}>✕</button>
+              </div>))}
               {propostas.length===0&&<p style={{color:T.text4,fontSize:"0.78rem",textAlign:"center",padding:"0.8rem 0"}}>{t(lang,"show.agardandoPropostas")}</p>}
             </div>
           </>)}

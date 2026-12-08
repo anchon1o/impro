@@ -7,7 +7,7 @@ import { useState, useEffect } from 'react';
 import { useAuth, t, useLang, useTheme, useEstimulos, CAT_ICONS, UID, pick, ls, trackGen, mkS, Spotlight, useViewport} from '../core.jsx';
 import { PLANTILLAS, PLANTILLAS_BASE } from '../datos.js';
 import { getPlantillas, savePlantilla, deletePlantilla } from '../auth.js';
-import { trackGenSupa } from '../db.js';
+import { trackGenSupa, saveFavoritos, sincronizarFavoritos } from '../db.js';
 // R10a · Reto xa non é unha área: é un modo máis desta pantalla.
 import { ModoReto } from './ModoReto.jsx';
 // R10b · A Wikipedia como categoría. Ver `src/wiki.js`: NON se pode
@@ -37,6 +37,8 @@ export function TabGenerar({onStimulus}){
   const [histEscenas,setHistEscenas]=useState(()=>ls.get("impro_hist_escenas",[]));
   const [sceneSubview,setSceneSubview]=useState("gen");
   const {logueado,pedirLogin,user}=useAuth();
+  // Ao entrar coa conta, fúndense os favoritos deste dispositivo cos da nube.
+  useEffect(()=>{if(!logueado)return;let vivo=true;sincronizarFavoritos().then(r=>{if(vivo)setFavoritos(r.estimulos);});return()=>{vivo=false;};},[logueado,user?.id]);
   const [plantillas,setPlantillas]=useState([]);
   // A etiqueta do modo Reto si sae de UI_STRINGS: a clave xa existía
   // cando era área e segue sendo válida. Se non hai LangCtx (algunhas
@@ -116,8 +118,11 @@ export function TabGenerar({onStimulus}){
     const entry={id:UID(),ts:Date.now(),items:newScene,nivel};
     setHistEscenas(h=>{const u=[entry,...h].slice(0,20);ls.set("impro_hist_escenas",u);return u;});
   };
-  const saveFav=item=>{const u=[{...item,id:UID(),nivel,ts:Date.now()},...favoritos];setFavoritos(u);ls.set("impro_favoritos",u);};
-  const removeFav=id=>{const u=favoritos.filter(f=>f.id!==id);setFavoritos(u);ls.set("impro_favoritos",u);};
+  // Favoritos: localStorage xa, e na conta se hai sesión (ver db.js).
+  const saveFav=item=>{const u=[{...item,id:UID(),nivel,ts:Date.now()},...favoritos];setFavoritos(u);saveFavoritos(u);};
+  const removeFav=id=>{const u=favoritos.filter(f=>f.id!==id);setFavoritos(u);saveFavoritos(u);};
+  // ⚠️ «Borrar todos» non se pode desfacer e agora tamén borra na conta.
+  const borrarTodosFav=()=>{if(!window.confirm(t(lang,"xerar.confirmarBorrarFavs")))return;setFavoritos([]);saveFavoritos([]);};
 
   return(<div>
     {spotlight&&<Spotlight word={spotlight.word} category={spotlight.cat} onClose={()=>setSpotlight(null)}/>}
@@ -153,7 +158,7 @@ export function TabGenerar({onStimulus}){
           <div style={{flex:1}}><p style={{color:T.text3,fontSize:"0.68rem",letterSpacing:"0.12em",margin:"0 0 0.1rem",fontFamily:"monospace"}}>{f.cat}</p><p style={{color:T.text,fontWeight:700,margin:0}}>{f.word}{f.isIdea?" 👥":""}</p></div>
           <button onClick={()=>removeFav(f.id)} style={{background:"none",border:"none",color:T.text4,cursor:"pointer",fontSize:"1rem"}}>×</button>
         </div>))}
-        <button onClick={()=>{setFavoritos([]);ls.set("impro_favoritos",[]);}} style={{...S.btn(T.bg3,T.text4),fontSize:"0.78rem"}}>{t(lang,"xerar.borrarTodos")}</button>
+        <button onClick={borrarTodosFav} style={{...S.btn(T.bg3,T.text4),fontSize:"0.78rem"}}>{t(lang,"xerar.borrarTodos")}</button>
       </div>}
     </div>)}
 
