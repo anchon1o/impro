@@ -63,12 +63,12 @@ async function montar(props = {}, ancho = 1024) {
 // ── Porta de entrada ──────────────────────────────────────────────
 let r = await montar();
 let t = texto(r.toJSON());
-ok('sen arrancar amosa a porta de entrada', t.includes('Preparar a mesa'));
+ok('sen arrancar amosa a porta de entrada', t.includes('Activar o son'));
 ok('e explica por que fai falta o toque', t.includes('toque'));
 ok('non amosa a mesa aínda', !t.includes('STOP TODO'));
 
 await act(async () => { porEtiqueta(r.toJSON(), undefined); });
-const prep = botons(r.toJSON()).find((b) => texto(b).includes('Preparar'));
+const prep = botons(r.toJSON()).find((b) => texto(b) === 'Activar');
 await act(async () => { prep.props.onClick(); });
 await cadro();
 t = texto(r.toJSON());
@@ -161,7 +161,7 @@ await act(async () => { r.unmount(); });
 // ── Campos a 16px: por baixo, iOS fai zoom ────────────────────────
 r = await montar();
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 await act(async () => { porEtiqueta(r.toJSON(), 'Engadir contador').props.onClick(); });
@@ -209,7 +209,7 @@ for (const [w, nome, dobre] of [[390, 'iPhone', false], [768, 'iPad vertical', f
   [1024, 'iPad horizontal', true], [1440, 'escritorio', true]]) {
   r = await montar({}, w);
   await act(async () => {
-    botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+    botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
   });
   await cadro();
   const grellas = todos(r.toJSON(), (n) => {
@@ -225,7 +225,7 @@ for (const [w, nome, dobre] of [[390, 'iPhone', false], [768, 'iPad vertical', f
 // ── Modo función ──────────────────────────────────────────────────
 r = await montar({ modoFuncion: true, onSairFuncion: () => {} });
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 t = texto(r.toJSON());
@@ -237,7 +237,7 @@ await act(async () => { r.unmount(); });
 // ── Sen recursos: non pode quedar muda ────────────────────────────
 r = await montar({ recursos: [] });
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 t = texto(r.toJSON());
@@ -258,7 +258,7 @@ for (const tema of TEMAS) {
     });
     await cadro();
     await act(async () => {
-      botons(rt.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+      botons(rt.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
     });
     await cadro();
     if (!texto(rt.toJSON()).includes('STOP TODO')) malos++;
@@ -273,7 +273,7 @@ ok(`a mesa renderiza nos ${TEMAS.length} temas × 2 modos, todos con contraste v
 localStorage.clear();
 r = await montar();
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 // Mover un volume, arrancar un contador e engadir outro
@@ -296,7 +296,7 @@ await act(async () => { r.unmount(); });
 // Volver a montar = recargar a app
 r = await montar();
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 t = texto(r.toJSON());
@@ -310,7 +310,7 @@ localStorage.clear();
 // ── Contadores parados de saída ──────────────────────────────────
 r = await montar();
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 ok('⚠️ o contador por defecto NON está correndo', texto(r.toJSON()).includes('pausa'));
@@ -362,7 +362,7 @@ ok('⚠️ STOP TODO para tamén o metrónomo',
 await act(async () => { r.unmount(); });
 r = await montar({ modoFuncion: true });
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 ok('modo función agocha o metrónomo', !texto(r.toJSON()).includes('🥁 Metrónomo'));
@@ -380,7 +380,7 @@ r = await montar({
   onBorrarEscena: () => {},
 });
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 t = texto(r.toJSON());
@@ -421,7 +421,7 @@ await act(async () => { r.unmount(); });
 // Modo función: as escenas seguen, pero sen editar
 r = await montar({ modoFuncion: true, escenas: [{ id: 's1', nome: 'Mansión', emoji: '🎭', capas: {}, botons: [], fade: 1.5 }] });
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 ok('en Modo función as escenas seguen a un toque',
@@ -436,7 +436,7 @@ globalThis.__fetchs = [];
 globalThis.__fetchFallar = ['https://x/t.wav'];   // Trono non carga
 r = await montar();
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 t = texto(r.toJSON());
@@ -474,7 +474,7 @@ const LISTA = { id:'l1', nome:'Show', emoji:'🎵', local:true, pistas:[
 r = await montar({ listas:[LISTA], listaActiva:LISTA, onEscollerLista:()=>{},
   onCambiarLista:()=>{}, onGardarLista:()=>{}, onBorrarLista:()=>{} });
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 t = texto(r.toJSON());
@@ -526,7 +526,7 @@ const CON_YT = [...RECURSOS,
     url:'https://youtu.be/dQw4w9WgXcQ', vol:0.8, modo:'loop', emoji:'🎵' }];
 r = await montar({ recursos: CON_YT });
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 ok('⚠️ unha música de YouTube NON aparece como canle',
@@ -541,7 +541,7 @@ await act(async () => { r.unmount(); });
 localStorage.clear();
 r = await montar();
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 const fMaster = todos(r.toJSON(), (n) => n.type === 'input'
@@ -568,7 +568,7 @@ const orixinal = window.dispatchEvent;
 window.dispatchEvent = (e) => { eventos.push([e.type, e.detail]); return true; };
 r = await montar({ modoFuncion: true });
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 ok('en modo función o metrónomo agóchase', !texto(r.toJSON()).includes('🥁 Metrónomo'));
@@ -588,7 +588,7 @@ localStorage.setItem('impro_escaletas_v1', JSON.stringify([{
 }]));
 r = await montar();
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 t = texto(r.toJSON());
@@ -632,7 +632,7 @@ for (let i = 0; i < 30; i++) {
 }
 r = await montar({ recursos: MOITOS }, 1024);
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 ok('⚠️ con 33 efectos aparece o paxinador', !!porEtiqueta(r.toJSON(), 'Páxina 2'));
@@ -657,7 +657,7 @@ await act(async () => { r.unmount(); });
 // ⚠️ Con poucos efectos NON debe aparecer paxinador
 r = await montar({ recursos: RECURSOS }, 1024);
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 ok('⚠️ con 3 efectos NON hai paxinador', !porEtiqueta(r.toJSON(), 'Páxina 2'));
@@ -666,7 +666,7 @@ await act(async () => { r.unmount(); });
 // ── C11 · Faders verticais en modo función ───────────────────────
 r = await montar({ recursos: RECURSOS }, 1024);
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 const horizontais = todos(r.toJSON(), (n) => n.type === 'input'
@@ -677,7 +677,7 @@ await act(async () => { r.unmount(); });
 
 r = await montar({ recursos: RECURSOS, modoFuncion: true }, 1024);
 await act(async () => {
-  botons(r.toJSON()).find((b) => texto(b).includes('Preparar')).props.onClick();
+  botons(r.toJSON()).find((b) => texto(b) === 'Activar').props.onClick();
 });
 await cadro();
 const verticais = todos(r.toJSON(), (n) => n.type === 'input'

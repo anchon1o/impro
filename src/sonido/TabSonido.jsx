@@ -216,7 +216,7 @@ export function TabSonido({ grupoActivo }) {
 
   const gardarComoMesa = useCallback(async () => {
     const nome = nomeMesa.trim();
-    if (!nome) { setAvisoMesa('Ponlle un nome á mesa.'); return; }
+    if (!nome) { setAvisoMesa(t(lang,"son.nomeSeleccion")); return; }
     // Gárdanse os sons que hai diante agora mesmo. Se hai unha mesa
     // activa, iso é o seu contido; se non, o catálogo enteiro.
     const base = mesaActiva ? { ...mesaActiva, nome } : { ...mesaBaleira(nome) };
@@ -233,7 +233,7 @@ export function TabSonido({ grupoActivo }) {
     setEditandoMesa(false);
     setNomeMesa('');
     setAvisoMesa(null);
-  }, [nomeMesa, mesaActiva, recursos, userId, grupoActivo, soDoGrupo]);
+  }, [nomeMesa, mesaActiva, recursos, userId, grupoActivo, soDoGrupo, lang]);
 
   const eliminarMesa = useCallback(async () => {
     if (!mesaActiva) return;
@@ -261,7 +261,7 @@ export function TabSonido({ grupoActivo }) {
       {vista === 'mesa' && !modoFuncion && (
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <button onClick={() => setVista('explorar')} style={S.btn(T.bg3, T.text)}>
-            🔍 Explorar
+            {t(lang,"son.explorar")}
           </button>
           {grupoActivo && (
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem',
@@ -273,7 +273,7 @@ export function TabSonido({ grupoActivo }) {
           )}
           <button onClick={() => inputRef.current && inputRef.current.click()}
             style={S.btn(T.bg3, T.text)}>
-            ＋ Engadir sons
+            {t(lang,"son.engadirSons")}
           </button>
           <input ref={inputRef} type="file" accept={ACEPTA} multiple
             onChange={(e) => { engadirFicheiros(e.target.files); e.target.value = ''; }}
@@ -288,7 +288,7 @@ export function TabSonido({ grupoActivo }) {
           <div style={{ flex: 1 }} />
           {recursos.length > 0 && (
             <button onClick={() => setModoFuncion(true)} style={S.btn(T.accent)}>
-              🎬 Modo función
+              {t(lang,"son.modoFuncionBtn")}
             </button>
           )}
         </div>
@@ -305,7 +305,7 @@ export function TabSonido({ grupoActivo }) {
             onChange={(e) => escollerMesa(e.target.value)}
             aria-label="Mesa activa"
             style={{ ...S.input, width: 'auto', flex: '1 1 170px', minHeight: 44 }}>
-            <option value="">Todos os sons ({todos.length})</option>
+            <option value="">{t(lang,"son.todosOsSons",{n:todos.length})}</option>
             {mesasVis.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.emoji} {m.nome} ({m.recursoIds.length}){m.local ? ' · local' : ''}{m.grupoId ? ' · grupo' : ''}
@@ -317,7 +317,7 @@ export function TabSonido({ grupoActivo }) {
             setEditandoMesa((v) => !v);
             setNomeMesa(mesaActiva ? mesaActiva.nome : '');
           }} style={S.btn(T.bg3, T.text2)}>
-            {editandoMesa ? '✕' : mesaActiva ? '✎ Mesa' : '💾 Gardar mesa'}
+            {editandoMesa ? '✕' : mesaActiva ? t(lang,"son.editarSeleccion") : t(lang,"son.gardarSeleccion")}
           </button>
 
           {mesaActiva && (
@@ -327,14 +327,19 @@ export function TabSonido({ grupoActivo }) {
         </div>
       )}
 
+      {/* Que é unha «selección» (antes «mesa»): non se entendía. */}
+      {vista === 'mesa' && !modoFuncion && todos.length > 0 && !mesaActiva && !editandoMesa && (
+        <p style={{ ...S.t.caption, color: T.text4, margin: 0 }}>{t(lang,"son.seleccionAxuda")}</p>
+      )}
+
       {vista === 'mesa' && editandoMesa && !modoFuncion && (
         <div style={{
           background: T.bg2, borderStyle: 'solid', borderWidth: 1.5, borderColor: T.border,
           borderRadius: 14, padding: '0.75rem',
         }}>
           <p style={{ ...S.t.caption, color: T.text3, margin: '0 0 0.5rem' }}>
-            Gárdanse os {recursos.length} sons que tes diante agora.
-            {userId ? '' : ' Sen conta, a mesa queda neste dispositivo.'}
+            {t(lang,"son.gardanseNSons",{n:recursos.length})}
+            {userId ? '' : ' '+t(lang,"son.senContaLocal")}
             {!mesaActiva && grupoActivo && soDoGrupo
               ? ` Asignarase ao grupo ${grupoActivo.nombre}.` : ''}
           </p>
