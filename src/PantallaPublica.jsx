@@ -7,7 +7,7 @@ import { useState, useEffect } from 'react';
 import { useTheme, t, useLang } from './core.jsx';
 import { FMT, FONT_UI, FONT_MONO } from './core.jsx';
 
-export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onClose}){
+export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onClose,onVentaAparte,onPantallaCompleta}){
   // A proxección tamén segue o tema activo: antes tiña a súa paleta fixa,
   // así que un tema FIT ou aescoladeimpro non chegaba ao proxector.
   const {T}=useTheme();
@@ -56,7 +56,12 @@ export function PantallaPublica({stimulus,timerDisplay,timerRunning,rundown,onCl
   // onde iso é correcto: isto PROXÉCTASE nunha sala a escuras. Un tema
   // claro convertiría a pantalla nunha lámpada apuntando ao público.
   return(<div style={{position:"fixed",inset:0,zIndex:2000,background:"#050505",display:"flex",flexDirection:"column",fontFamily:FONT_UI}}>
-    <button onClick={onClose} style={{position:"absolute",top:12,right:16,background:"#1a1a1a",border:"1px solid #333",color:"#555",borderRadius:8,padding:"0.3rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",zIndex:10}}>{t(lang,"proxeccion.pechar")}</button>
+    {/* Botóns discretos: isto vese desde o patio de butacas. */}
+    <div style={{position:"absolute",top:12,right:16,display:"flex",gap:"0.4rem",zIndex:10}}>
+      {onVentaAparte&&<button onClick={onVentaAparte} title={t(lang,"proxeccion.ventaAparteAxuda")} style={{background:"#1a1a1a",border:"1px solid #333",color:"#777",borderRadius:8,padding:"0.3rem 0.7rem",cursor:"pointer",fontSize:"0.75rem"}}>⧉ {t(lang,"proxeccion.ventaAparte")}</button>}
+      {onPantallaCompleta&&<button onClick={onPantallaCompleta} style={{background:"#1a1a1a",border:"1px solid #333",color:"#777",borderRadius:8,padding:"0.3rem 0.7rem",cursor:"pointer",fontSize:"0.75rem"}}>⛶ {t(lang,"proxeccion.pantallaCompleta")}</button>}
+      <button onClick={onClose} style={{background:"#1a1a1a",border:"1px solid #333",color:"#555",borderRadius:8,padding:"0.3rem 0.7rem",cursor:"pointer",fontSize:"0.75rem"}}>{t(lang,"proxeccion.pechar")}</button>
+    </div>
 
     {/* Notificación flotante */}
     {notif&&<div key={notif.id} style={{position:"absolute",top:60,left:"50%",transform:"translateX(-50%)",background:notif.col+"22",border:`1.5px solid ${notif.col}`,borderRadius:12,padding:"0.65rem 1.5rem",zIndex:20,animation:"pubIn 0.35s cubic-bezier(0.34,1.56,0.64,1)",backdropFilter:"blur(12px)",whiteSpace:"nowrap"}}>
