@@ -2,31 +2,17 @@
 
 > Pega este documento ao inicio de cada conversación con Claude para retomar o proxecto sen explicacións previas.
 > Acompáñao sempre de **BACKLOG.md**.
-> **Última actualización:** agosto 2026 · 41 ficheiros fonte, 8.156 liñas, bundle 837 kB
+> **Última actualización:** decembro 2026 · 145 ficheiros en `src/`, 62 de probas
 
 ---
 
 ## ⚠️ 0. ESTADO EXACTO AGORA MESMO
 
-**Hai traballo entregado pero SEN DESPREGAR.** Confirmar isto antes de nada:
-
-| Paso | Que é | Estado |
-|---|---|---|
-| 1 | `supabase_dinamicas_seed.sql` no SQL Editor (136 kB, tarda uns segundos) | 🔴 pendente |
-| 2 | Comprobar: `select count(*) from public.dinamicas where es_base;` → **247** | 🔴 |
-| 3 | Despregar `impro-dinamicas.zip` (substituír `src/`, commit, push) | 🔴 |
-| 4 | Comprobar que a Guía segue con 247 e que **Admin → Dinámicas → 🧮 Táboa** carga | 🔴 |
-
-**Cando o paso 4 estea confirmado:** quitar `DINAMICAS_BASE` de `src/datos.js`. Son 160 kB e o bundle baixa de 837 a uns 670. Non facelo antes: é a rede de seguridade se a sementeira falla.
-
-⚠️ **Borrar `src/tabs/UniversoAxenda.jsx`** se aínda existe: renomeouse a `TabAxenda.jsx`.
-
-**Acordado para a seguinte quenda (revisión visual):**
-- Admin sobe á cabeceira; a botonera baixa a 11 áreas
-- Tarxetas da botonera máis baixas (148 → ~110 px; móbil 116 → ~96)
-- O menú `⋯` de móbil, en reixa de tres columnas con icona arriba e etiqueta pequena
-- Unificar os 40 tamaños de fonte soltos nos 9 da escala `TYPE`
-- **Descartado:** agrupar a botonera en tres bloques (mete un clic de máis en funcións directas)
+- **`main` está ao día e en verde.** A entrega «temas e escaletas en seis idiomas» (5/09) quedara sen subir; subiuse o 7/12 (PR #1).
+- **As probas de GitHub volven funcionar.** Desde o 23/08 fallaban todas no paso ESLint porque faltaba `eslint-plugin-react` no workflow; nin as probas nin o build chegaban a correr.
+- **Claude xa traballa directamente no repo** (ramas + PR), sen zips. Vercel crea unha vista previa de cada rama.
+- **Reportes da app:** revisados o 8/12. Quedan abertos os grandes (Son, Sesións por estrutura, Grupos, Plano, etiquetas da Guía). Ver BACKLOG → «Reportes abertos».
+- **Pendente de aprobar en Supabase:** `supabase_seguridade_2026_12.sql` (RLS de estatísticas, táboa `favoritos`, límites das propostas). Ata executala, o contador global e os favoritos na conta non se gardan (a app segue funcionando en local).
 
 ---
 
@@ -44,8 +30,9 @@ Ferramenta integral para facilitadores de teatro de improvisación: xerador de e
 |---|---|
 | Repo | `anchon1o/impro` |
 | Deploy | `improapp.vercel.app` |
-| Backend | Supabase (proxecto `impro`) |
-| Local | GitHub Desktop no Mac, **sen terminal** |
+| Backend | Supabase, proxecto **`cousas`** (`ofupwqrzbtzykvnyocue`, antes `impro`). Compártese con outras apps: as de ImproApp son as táboas sen prefixo |
+| Local | GitHub Desktop no Mac, **sen terminal**. Facer *Fetch* + *Pull* antes de tocar nada: Claude tamén sube cambios |
+| Probas | GitHub Actions (`.github/workflows/probas.yml`): ESLint + 62 ficheiros de probas + build en cada push |
 
 ### ⚠️ Credenciais
 
@@ -74,21 +61,26 @@ Dependencias non-React: **`@supabase/supabase-js`** só. Leaflet cárgase baixo 
 
 ```
 impro/
-  eslint.config.js          ← detección de identificadores non definidos
+  .github/workflows/probas.yml ← ESLint + probas + build en cada push
+  eslint.config.js             ← identificadores non definidos
+  probas/                      ← 62 ficheiros (node probas/correr.mjs)
   src/
-    ImproApp.jsx            ← navegación, cabeceira, AuthGate
-    Inicio.jsx              ← botonera + DESCS traducidas (es/gl/en)
-    LimiteErro.jsx          ← error boundary: raíz + por pestana + por sección
-    core.jsx                ← contextos, TEMAS, hooks, sistema de deseño
-    supabase.js             ← NUNCA se entrega
-    db.js · auth.js · estimulos.js · universo.js · universoModelo.js
-    eventos.js · reportes.js · datos.js
+    ImproApp.jsx               ← navegación, cabeceira, AuthGate, ventá de proxección
+    Inicio.jsx                 ← botonera (orde editable en Admin)
+    core.jsx                   ← contextos, TEMAS, hooks, sistema de deseño
+    textos.js + textos/        ← t(); gl estático (reserva) + es/en/pt/it/ca baixo demanda
+    supabase.js                ← NUNCA se entrega nin se substitúe
+    db.js · auth.js · estimulos.js · universo*.js · eventos.js · escaleta.js · reportes.js
+    proxeccionCanle.js         ← Pantalla Pública noutra ventá (BroadcastChannel)
     PantallaPublica.jsx · ModoShow.jsx
-    tabs/                   ← 22 ficheiros
+    tabs/                      ← 37 ficheiros (unha área ou sección de Admin cada un)
+    sonido/ · audio/           ← mesa de son, motor, metrónomo
+    plano/                     ← editor de plano de escena
     auth/
-  supabase_*.sql            ← 12 migracións
-  PROJECT_CONTEXT.md · BACKLOG.md
+  supabase_*.sql               ← migracións
 ```
+
+⚠️ **Todo o que é dunha pestana vai en `src/tabs/`.** Había 32 copias vellas soltas en `src/` (borradas o 7/12): ningún ficheiro as importaba e confundían.
 
 ---
 
@@ -115,26 +107,27 @@ Campos a 16px (iOS fai zoom por baixo), botóns `minHeight:38`, reixas con `minm
 
 ---
 
-## 6. Módulos (12 áreas)
+## 6. Módulos (13 áreas)
 
 Abre na **botonera de inicio**. O logo 🎭 volve alí.
 
 | Área | Notas |
 |---|---|
-| 🎲 Xerar | 1.653 estímulos, 11 categorías, simple/plus, escenas, plantillas |
-| ⚡ Reto | Dinámica + estímulos con instrucións despregables |
-| 🎛 Cabina | Audio multipista, efectos, metrónomo, escaleta, sorteos |
+| 🎲 Xerar | 1.658 estímulos, 11 categorías + Wikipedia, simple/plus, escenas, plantillas, Reto. Favoritos tamén na conta |
+| 🔊 Son | Mesa de son (música, ambientes, efectos), metrónomo, modo función, playlists |
+| 🗺 Plano | Editor de plano de escena: vista cenital e desde o público, momentos animados |
+| 📊 Estatísticas | Rexistro de partidos/observación (táboas `obs_*`) |
 | 📖 Guía | 247 dinámicas con pasos, obxectivo, variantes, autoría |
 | 📋 Sesións | Bloques, plantillas, Pomodoro. Require conta |
 | 👥 Grupos | Require conta |
-| 📱 QR | Salas en tempo real, caducidade 12 h, illadas entre si |
+| 📱 QR | Salas en tempo real, caducidade 12 h. Quen abre pode descartar propostas; máx. 200 caracteres |
 | 🌍 Universo | Fichas · 🗺 Mapa. Categorías configurables |
 | 📅 Axenda | Lista · 🗓 Calendario. Eventos vinculados a Universo |
 | 📘 Manual | 13 seccións, 50 apartados |
 | ⚙️ Axustes | Tema, idioma, backup, estatísticas |
 | 🔐 Admin | 9 seccións |
 
-**Fóra da botonera:** 🎬 En directo · 📺 Proxección · 🐛 Reportar (botón flotante).
+**Fóra da botonera:** 🎬 En directo · 📺 Proxección (tamén en **ventá aparte** para o proxector) · 🐛 Reportar (botón flotante).
 
 **Nomenclatura:** Cabina = onde PREPARAS · En directo = o que manexas DURANTE · Proxección = o que ve a sala.
 
@@ -150,7 +143,7 @@ Abre na **botonera de inicio**. O logo 🎭 volve alí.
 
 ## 8. Base de datos
 
-**Táboas:** `perfis`, `estimulos`, `categorias`, `user_stimuli`, `dinamicas`, `dinamicas_tipos`, `sesiones`, `grupos`, `plantillas_escena`, `playlists`, `efectos`, `salas`, `propostas`, `historial_salas`, `universo`, `universo_categorias`, `universo_rate`, `eventos`, `reportes`, `stats_global`, `progreso_traducion`.
+**Táboas de ImproApp:** `perfis`, `favoritos`, `escaletas`, `planos`, `axustes_globais`, `son_*` (7), `obs_*` (9), `estimulos`, `categorias`, `user_stimuli`, `dinamicas`, `dinamicas_tipos`, `sesiones`, `grupos`, `plantillas_escena`, `playlists`, `efectos`, `salas`, `propostas`, `historial_salas`, `universo`, `universo_categorias`, `universo_rate`, `eventos`, `reportes`, `stats_global`, `progreso_traducion`.
 
 **Migracións, en orde:**
 ```
@@ -165,7 +158,10 @@ supabase_universo_mapa.sql         ← coordenadas + categoría Garito
 supabase_dinamicas_tipos.sql
 supabase_eventos.sql
 supabase_eventos_moderacion.sql
-supabase_dinamicas_seed.sql        ← 🔴 PENDENTE DE EXECUTAR
+supabase_dinamicas_seed.sql        ← ✅ 247 dinámicas
+supabase_sonido*.sql · _planos · _escaletas · _axustes · _estatisticas · _peche_playlists
+supabase_universo_taxonomia.sql · _restaurar.sql
+supabase_seguridade_2026_12.sql    ← 🔴 PENDENTE DE APROBAR
 ```
 
 ### ⚠️ Catro trampas documentadas
@@ -177,6 +173,10 @@ supabase_dinamicas_seed.sql        ← 🔴 PENDENTE DE EXECUTAR
 **3. `universo.verificado` é columna XERADA** de `estado = 'publicada'`. Lese con normalidade; **escribir nela falla**. Usar `moderarUniverso(id, estado)`.
 
 **4. Non supoñer que existe unha columna.** A táboa `dinamicas` creouse hai tempo e non tiña `participantes`; o insert fallou enteiro. Nos `alter table`, listar **todas** as columnas con `if not exists`.
+
+**5. `supabase.rpc()` NON lanza erro.** Devolve `{error}`. Un `.catch()` detrás nunca salta: así estivo o contador global en 0 desde o principio.
+
+**6. Proxecto compartido.** En `cousas` hai táboas doutras apps (`ofino_`, `porra_`, `pc_`, `fx_`, `toca_`, esquema `xogun`). Os avisos do panel de Supabase sobre elas non son de ImproApp.
 
 ### Patrón de compatibilidade
 
@@ -216,43 +216,39 @@ update perfis set rol = 'admin' where email = 'o_teu@email.com';
 
 ⚠️ **Autoría.** 146 catalogadas de improvgames.com e improvencyclopedia.org, **coas instrucións redactadas de cero**: non se reproduce texto das fontes. 9 levan autoría e 4 aviso de licenza: **Theatresports™, Maestro Impro™ e Gorilla Theatre™** son marcas rexistradas do International Theatresports Institute (3 % da recadación bruta; **existe acordo educativo para centros de ensino**, relevante para o conservatorio). «Trilogía del error» (Improvisual Project) leva ficha descritiva, non receita de montaxe.
 
-**1.653 estímulos** en 11 categorías, niveis simple/plus, columna por idioma (es/gl/en/pt/it), caché local de 24 h.
+**1.658 estímulos** en 11 categorías, niveis simple/plus, columna por idioma (es/gl/en/pt/it), caché local de 24 h.
 
-**27 entradas de Universo** verificadas. Categorías configurables con 4 plantillas: entidade, proxecto, evento, lugar.
+**56 entradas de Universo.** Categorías configurables con 4 plantillas: entidade, proxecto, evento, lugar.
 
-**Idioma:** interface en galego, unificada. ⚠️ **`UI_STRINGS` só ten 12 claves de 356 cadeas visibles (3 %)**. Cambiar de idioma hoxe só cambia os menús e as descricións da botonera. O contido (estímulos, dinámicas) está en castelán a propósito: ten a súa propia táboa multilingüe.
+**Idioma:** 6 idiomas de interface (gl, es, en, pt, it, ca), **741 claves**. Quedan ~147 cadeas fixas en 31 ficheiros, case todas en Admin. O galego vai sempre cargado: é a reserva de `t()`. Os estímulos teñen columna por idioma; as dinámicas aínda non se traducen.
 
 ---
 
 ## 11. Normas de traballo con Claude
 
 1. **Ver o ficheiro real antes de modificar.** Nunca desde memoria nin desde resumo.
-2. **`npm run build` NON abonda.** Non detecta: identificadores non importados, recursións infinitas, código morto que referencia variables borradas, exports inexistentes.
-3. **Verificación obrigatoria en cada entrega:**
-   - `npx eslint src` → 0 erros
-   - render con `react-test-renderer` + `act()` (o render a texto **non executa `useEffect`**)
-   - migracións contra Postgres real (`pip install pgserver`)
-4. **Probar o PEOR CASO do esquema**, non un inventado. Se non se sabe que columnas ten unha táboa, declaralas todas.
-5. **Coidado coas substitucións globais.** Un `replace` de `a.cor` alcanzou a definición da propia función e creou unha recursión infinita → pantalla branca en produción. Outro rompeu 50 palabras acentuadas nun PDF.
-6. **Comprobar que cada `replace` se aplicou.** Cinco imports fallaron en silencio en cascada porque a áncora do primeiro non existía.
-7. **Entregar zips completos**, nunca diffs. Sen `src/supabase.js`. Indicar sempre que ficheiros cambian de verdade.
-8. **Confirmar o despregue antes de diagnosticar.** Varias veces o «segue fallando» era que o bundle non cambiara: comprobar o hash do `.js` con `Cmd+Opt+U`.
-9. **Emojis en PDF:** ReportLab non os renderiza (saen cadrados negros). Usar `emojilib.py`: SVG de Twemoji → PNG inline.
-10. **Datos reais.** Verificar por busca web antes de engadir contido. Respectar a autoría: catalogar con atribución, non copiar textos.
+2. **`npm run build` NON abonda.** Non detecta identificadores non importados, recursións nin código morto. Para iso está ESLint.
+3. **A verificación é o workflow de GitHub:** ESLint → probas → build. Ten que estar en verde antes de fusionar.
+4. **Probar o PEOR CASO do esquema.** Se non se sabe que columnas ten unha táboa, declaralas todas.
+5. **Coidado coas substitucións globais.** Un `replace` creou unha recursión infinita → pantalla branca. Comprobar que cada substitución se aplicou.
+6. **Traballar por ramas e PR.** Nunca directo en `main`: Vercel crea vista previa de cada rama.
+7. **Sen tocar `src/supabase.js` nin credenciais.**
+8. **Migracións SQL en ficheiro no repo** (`supabase_*.sql`) e aplicadas en Supabase **antes** de fusionar o código que as usa.
+9. **Datos reais.** Verificar por busca web antes de engadir contido. Respectar a autoría.
+10. **Textos novos nos seis idiomas** (`src/textos/*.js`, mesmas claves en todos: hai unha proba que o comproba).
 
 ---
 
 ## 12. Fluxo
 
-1. Pegar `PROJECT_CONTEXT.md` + `BACKLOG.md`
+1. Abrir conversa no proxecto ImproApp (este documento + BACKLOG.md están no coñecemento)
 2. Indicar a tarefa
-3. Claude: ver ficheiros → modificar → **eslint + build + render + SQL en Postgres** → zip
-4. Executar os `.sql` en Supabase **antes** de subir código
-5. Arrastrar → GitHub Desktop → Commit → Push
-6. Vercel redesprega en 1-2 min
-7. Actualizar `BACKLOG.md`
+3. Claude: rama nova → cambios → push → probas de GitHub en verde → vista previa de Vercel
+4. Probar a vista previa → fusionar o PR (botón *Merge* en GitHub, ou pedirllo a Claude)
+5. Vercel desprega `main` en 1-2 min
+6. Na app: Admin → 🐛 Reportes para o que se atope
 
-**Se algo rompe:** Vercel → Deployments → o anterior que funcionaba → `⋯` → Promote to Production. Tarda uns 30 segundos.
+**Se algo rompe:** Vercel → Deployments → o anterior que funcionaba → `⋯` → Promote to Production.
 
 ---
 
