@@ -12,7 +12,7 @@
 - **As probas de GitHub volven funcionar.** Desde o 23/08 fallaban todas no paso ESLint porque faltaba `eslint-plugin-react` no workflow; nin as probas nin o build chegaban a correr.
 - **Claude xa traballa directamente no repo** (ramas + PR), sen zips. Vercel crea unha vista previa de cada rama.
 - **Reportes da app:** revisados o 8/12. Quedan abertos os grandes (Son, Sesións por estrutura, Grupos, Plano, etiquetas da Guía). Ver BACKLOG → «Reportes abertos».
-- **Pendente de aprobar en Supabase:** `supabase_seguridade_2026_12.sql` (RLS de estatísticas, táboa `favoritos`, límites das propostas). Ata executala, o contador global e os favoritos na conta non se gardan (a app segue funcionando en local).
+- **Supabase:** `supabase_seguridade_2026_12.sql` aplicada o 8/12. O panel xa non dá erros de seguridade de ImproApp; os que quedan son doutras apps do proxecto `cousas`. Falta só activar «leaked password protection» (A07).
 
 ---
 
@@ -161,7 +161,7 @@ supabase_eventos_moderacion.sql
 supabase_dinamicas_seed.sql        ← ✅ 247 dinámicas
 supabase_sonido*.sql · _planos · _escaletas · _axustes · _estatisticas · _peche_playlists
 supabase_universo_taxonomia.sql · _restaurar.sql
-supabase_seguridade_2026_12.sql    ← 🔴 PENDENTE DE APROBAR
+supabase_seguridade_2026_12.sql    ← ✅ aplicada 8/12
 ```
 
 ### ⚠️ Catro trampas documentadas

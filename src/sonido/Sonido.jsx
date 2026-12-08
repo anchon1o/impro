@@ -206,14 +206,13 @@ export function Sonido({
         minHeight: '55vh', gap: '0.8rem',
       }}>
         <div style={{ fontSize: '2.5rem' }}>🎛</div>
-        <h1 style={{ ...S.h2, margin: 0 }}>{t(lang,"son.prepararMesa")}</h1>
-        <p style={{ ...S.body, maxWidth: '38ch' }}>
-          O navegador precisa un toque teu antes de deixar soar nada.
-          Faino agora e non ao empezar a función.
-        </p>
+        {/* ⚠️ Antes dicía «Preparar a mesa» e confundíase con gardar
+            unha mesa (reporte do 19/08). Isto só desbloquea o audio. */}
+        <h1 style={{ ...S.h2, margin: 0 }}>{t(lang,"son.activarTitulo")}</h1>
+        <p style={{ ...S.body, maxWidth: '38ch' }}>{t(lang,"son.activarAxuda")}</p>
         <button onClick={m.arrancar}
           style={{ ...S.btn(T.accent), fontSize: '1rem', padding: '0.9rem 2rem', minHeight: 54 }}>
-          {t(lang,"son.preparar")}
+          {t(lang,"son.activar")}
         </button>
         {m.estado === 'erro' && (
           <p style={{ ...S.t.caption, color: T.danger }}>

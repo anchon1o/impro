@@ -11,7 +11,7 @@ Hai tamén un **rexistro en vivo** dentro da app: botón 🐛 en calquera pantal
 
 | ID | Descrición | Prio | Estado | Notas |
 |---|---|---|---|---|
-| A06 | Aprobar `supabase_seguridade_2026_12.sql` | **P0** | 🔴 | RLS de `stats_global`, táboa `favoritos`, límites de propostas. Sen isto o contador e os favoritos na conta non gardan |
+| A06 | Aprobar `supabase_seguridade_2026_12.sql` | **P0** | 🟢 | Aplicada o 8/12 e comprobada co rol `anon` |
 | A07 | Activar «Leaked password protection» | P1 | 🔴 | Supabase → Authentication → Sign In / Providers → Email. É un interruptor; non se pode facer por SQL |
 | A08 | Decidir que facer con Grupos | P1 | 🔴 | Ver reporte «grupos» abaixo. Proposta: grupo = equipo que comparte escaletas, mesas de son e estatísticas; ou quitalo |
 | A01–A05 | Sementeira de 247 dinámicas, `DINAMICAS_BASE` fóra, `UniversoAxenda.jsx` borrado | — | 🟢 | Comprobado o 7/12 |
@@ -24,9 +24,7 @@ Revisados o 8/12. Os resoltos xa están marcados en Admin → Reportes coa nota 
 
 | Área | Que pide | Tamaño | Estado |
 |---|---|---|---|
-| 🔊 Son | Faders verticais e master; modo función a pantalla enteira; efectos normalizados e curtos, ambientes en bucle; botonera configurable (20–30 efectos con páxinas); premer de novo detén; *ducking* opcional; metrónomo máis pequeno e con puntos grandes | Grande, sesión propia | 🔴 |
-| 🔊 Son | Non se entende «gardar mesa» / «preparar mesa»; a primeira pantalla é estraña | Medio | 🔴 |
-| 🔊 Son | Música de YouTube creada en Admin non carga en Música | Pequeno, investigar | 🔴 |
+| 🔊 Son | Contido: efectos máis curtos e ambientes que fagan bucle limpo | Contido, non código | 🔴 |
 | 📋 Sesións | Sesións **por estrutura**: estrutura con categorías da Guía → escoller dinámicas en cada unha → escaleta de show ou adestramento → cargala en Son. Ver a descrición das dinámicas desde a sesión | Grande | 🟡 Parte feita (escoller da Guía, liña de tempo) |
 | 👥 Grupos | Públicos/privados con contrasinal; crear ata 10, estar en 100; admin entra en todos; para que serven? | Grande + decisión | 🔴 A08 |
 | 📖 Guía | Hashtags filtrables e traducidos; dinámicas e categorías traducidas | Grande (contido) | 🔴 |
@@ -67,7 +65,7 @@ Revisados o 8/12. Os resoltos xa están marcados en Admin → Reportes coa nota 
 
 | ID | Descrición | Prio | Estado | Notas |
 |---|---|---|---|---|
-| T05 | Favoritos na conta | P2 | 🟡 | Código feito (Xerar e Guía, fusión ao entrar). Falta A06 |
+| T05 | Favoritos na conta | P2 | 🟢 | Xerar e Guía, fusión ao entrar |
 | T10 | Reducir bundle | P1 | 🟡 | `DINAMICAS_BASE` xa fóra; textos por idioma baixo demanda |
 | T13 | Dividir `TabAdmin.jsx` | P2 | 🔴 | |
 | T14 | Un só hook de temporizador | P2 | 🔴 | Lóxica en 5 ficheiros |
@@ -123,16 +121,16 @@ Revisados o 8/12. Os resoltos xa están marcados en Admin → Reportes coa nota 
 | S01–S03 | RLS de propostas e universo, GRANT | P0 | 🟢 | |
 | S04 | Código de sala secreto | P2 | 🔴 | Coa clave pública pódense listar as salas abertas |
 | S05 | CAPTCHA real | P3 | 🔴 | |
-| S07 | RLS en `stats_global`, `stats_grupos`, `ideas_grupo` | **P0** | 🟡 | En A06 |
-| S08 | Freo de avalanchas nas propostas (40/min por sala) | P1 | 🟡 | En A06 |
+| S07 | RLS en `stats_global`, `stats_grupos`, `ideas_grupo` | **P0** | 🟢 | |
+| S08 | Freo de avalanchas nas propostas (40/min por sala) | P1 | 🟢 | |
 | S09 | Contrasinais filtrados | P1 | 🔴 | A07 |
 
 ---
 
 ## 🎯 PRÓXIMOS PASOS
 
-1. **A06** (aprobar SQL) e **A07** (interruptor de contrasinais)
-2. **Son**: sesión propia cos reportes de Son
+1. **A07** (interruptor de contrasinais, só o pode facer ancho)
+2. **Son**: revisado o 8/12. Case todo o reporte xa estaba feito (master, faders verticais, nivelar, duck, páxinas de efectos, metrónomo); arranxado o texto «mesa» → «selección». Queda contido (sons máis curtos / en bucle)
 3. **A08**: decidir Grupos → logo Sesións por estrutura (comparten modelo)
 4. **Revisión gráfica** (V01–V08) coa resposta de ChatGPT
 5. Plano: os catro arranxos pequenos do reporte
