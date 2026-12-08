@@ -24,9 +24,7 @@ Revisados o 8/12. Os resoltos xa están marcados en Admin → Reportes coa nota 
 
 | Área | Que pide | Tamaño | Estado |
 |---|---|---|---|
-| 🔊 Son | Faders verticais e master; modo función a pantalla enteira; efectos normalizados e curtos, ambientes en bucle; botonera configurable (20–30 efectos con páxinas); premer de novo detén; *ducking* opcional; metrónomo máis pequeno e con puntos grandes | Grande, sesión propia | 🔴 |
-| 🔊 Son | Non se entende «gardar mesa» / «preparar mesa»; a primeira pantalla é estraña | Medio | 🔴 |
-| 🔊 Son | Música de YouTube creada en Admin non carga en Música | Pequeno, investigar | 🔴 |
+| 🔊 Son | Contido: efectos máis curtos e ambientes que fagan bucle limpo | Contido, non código | 🔴 |
 | 📋 Sesións | Sesións **por estrutura**: estrutura con categorías da Guía → escoller dinámicas en cada unha → escaleta de show ou adestramento → cargala en Son. Ver a descrición das dinámicas desde a sesión | Grande | 🟡 Parte feita (escoller da Guía, liña de tempo) |
 | 👥 Grupos | Públicos/privados con contrasinal; crear ata 10, estar en 100; admin entra en todos; para que serven? | Grande + decisión | 🔴 A08 |
 | 📖 Guía | Hashtags filtrables e traducidos; dinámicas e categorías traducidas | Grande (contido) | 🔴 |
@@ -132,7 +130,7 @@ Revisados o 8/12. Os resoltos xa están marcados en Admin → Reportes coa nota 
 ## 🎯 PRÓXIMOS PASOS
 
 1. **A07** (interruptor de contrasinais, só o pode facer ancho)
-2. **Son**: sesión propia cos reportes de Son
+2. **Son**: revisado o 8/12. Case todo o reporte xa estaba feito (master, faders verticais, nivelar, duck, páxinas de efectos, metrónomo); arranxado o texto «mesa» → «selección». Queda contido (sons máis curtos / en bucle)
 3. **A08**: decidir Grupos → logo Sesións por estrutura (comparten modelo)
 4. **Revisión gráfica** (V01–V08) coa resposta de ChatGPT
 5. Plano: os catro arranxos pequenos do reporte
