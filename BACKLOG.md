@@ -12,6 +12,7 @@ Hai tamén un **rexistro en vivo** dentro da app: botón 🐛 en calquera pantal
 | ID | Descrición | Prio | Estado | Notas |
 |---|---|---|---|---|
 | A06 | Aprobar `supabase_seguridade_2026_12.sql` | **P0** | 🟢 | Aplicada o 8/12 e comprobada co rol `anon` |
+| A09 | Aviso ao móbil cando alguén se rexistra e agarda aprobación | P1 | 🟡 | `supabase_avisos_2026_12.sql` (ntfy.sh + pg_net, gratis). A canle real NON vai no repo (é público) |
 | A07 | Activar «Leaked password protection» | P1 | 🔴 | Supabase → Authentication → Sign In / Providers → Email. É un interruptor; non se pode facer por SQL |
 | A08 | Grupos de verdade | P1 | 🟡 | Decidido o 10/12: grupo = equipo con membros con conta, público ou privado con contrasinal, que comparte escaletas, planos e seleccións de son. Código feito (PR #6); falta aplicar `supabase_grupos_2026_12.sql` e fusionar |
 | A01–A05 | Sementeira de 247 dinámicas, `DINAMICAS_BASE` fóra, `UniversoAxenda.jsx` borrado | — | 🟢 | Comprobado o 7/12 |
