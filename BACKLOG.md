@@ -1,7 +1,7 @@
 # BACKLOG — ImproApp
 
 > Rexistro de bugs, melloras e ideas. Actualízao ao final de cada sesión.
-> **Última actualización:** 8 decembro 2026
+> **Última actualización:** 10 decembro 2026
 
 Hai tamén un **rexistro en vivo** dentro da app: botón 🐛 en calquera pantalla, triaxe en **Admin → 🐛 Reportes**. Este ficheiro é o plan de fondo.
 
@@ -13,7 +13,7 @@ Hai tamén un **rexistro en vivo** dentro da app: botón 🐛 en calquera pantal
 |---|---|---|---|---|
 | A06 | Aprobar `supabase_seguridade_2026_12.sql` | **P0** | 🟢 | Aplicada o 8/12 e comprobada co rol `anon` |
 | A07 | Activar «Leaked password protection» | P1 | 🔴 | Supabase → Authentication → Sign In / Providers → Email. É un interruptor; non se pode facer por SQL |
-| A08 | Decidir que facer con Grupos | P1 | 🔴 | Ver reporte «grupos» abaixo. Proposta: grupo = equipo que comparte escaletas, mesas de son e estatísticas; ou quitalo |
+| A08 | Grupos de verdade | P1 | 🟡 | Decidido o 10/12: grupo = equipo con membros con conta, público ou privado con contrasinal, que comparte escaletas, planos e seleccións de son. Código feito (PR #6); falta aplicar `supabase_grupos_2026_12.sql` e fusionar |
 | A01–A05 | Sementeira de 247 dinámicas, `DINAMICAS_BASE` fóra, `UniversoAxenda.jsx` borrado | — | 🟢 | Comprobado o 7/12 |
 
 ---
@@ -25,12 +25,9 @@ Revisados o 8/12. Os resoltos xa están marcados en Admin → Reportes coa nota 
 | Área | Que pide | Tamaño | Estado |
 |---|---|---|---|
 | 🔊 Son | Contido: efectos máis curtos e ambientes que fagan bucle limpo | Contido, non código | 🔴 |
-| 📋 Sesións | Sesións **por estrutura**: estrutura con categorías da Guía → escoller dinámicas en cada unha → escaleta de show ou adestramento → cargala en Son. Ver a descrición das dinámicas desde a sesión | Grande | 🟡 Parte feita (escoller da Guía, liña de tempo) |
-| 👥 Grupos | Públicos/privados con contrasinal; crear ata 10, estar en 100; admin entra en todos; para que serven? | Grande + decisión | 🔴 A08 |
+| 📋 Sesións | Sesións **por estrutura** | — | 🟡 PR #6: estruturas predefinidas e propias (★), ficha da dinámica (ⓘ) dentro da escaleta |
 | 📖 Guía | Hashtags filtrables e traducidos; dinámicas e categorías traducidas | Grande (contido) | 🔴 |
-| 🗺 Plano | Solápase co menú lateral nalgunhas resolucións; números romanos ao centro; cotas ocultas por defecto; iconas mellores; parede do fondo do ancho do chan | Medio | 🔴 |
-| 🗺 Plano | A transición entre momentos só se ve en cenital, non na vista de público | Medio | 🟡 |
-| 🧭 Cabeceira | En móbil: globo para o idioma, menú ⋯ compacto, Proxección e En directo ao menú | Medio | 🟡 Vai con V01–V05 |
+| 🧭 Cabeceira | En móbil: globo para o idioma, menú ⋯ compacto | — | 🟢 Xa estaba; textos fixos traducidos o 10/12 (R02) |
 
 ---
 
@@ -58,6 +55,8 @@ Revisados o 8/12. Os resoltos xa están marcados en Admin → Reportes coa nota 
 | B93 | Contador global de estatísticas sempre en 0 | P1 | 🟢 | `rpc().catch()` nunca salta: supabase-js devolve `{error}`. A función non existía |
 | B94 | Modo Show podía abrir salas fantasma | **P0** | 🟢 | Código con `Math.random`, sen comprobar o insert. Agora `abrirSalaNova()` común con QR |
 | B95 | Entrega do 5/09 sen subir a `main` | P1 | 🟢 | Subida o 7/12 |
+| B96 | Asignar unha escaleta a un grupo fallaba sempre | P1 | 🟡 | Ids de grupo de 8 letras contra columnas uuid. Arranxado en PR #6 |
+| B97 | Plano: a vista de público non amosaba a transición | P2 | 🟢 | Repinta a ~30 fps mentres se ve (PR #4) |
 
 ---
 
@@ -129,11 +128,11 @@ Revisados o 8/12. Os resoltos xa están marcados en Admin → Reportes coa nota 
 
 ## 🎯 PRÓXIMOS PASOS
 
-1. **A07** (interruptor de contrasinais, só o pode facer ancho)
-2. **Son**: revisado o 8/12. Case todo o reporte xa estaba feito (master, faders verticais, nivelar, duck, páxinas de efectos, metrónomo); arranxado o texto «mesa» → «selección». Queda contido (sons máis curtos / en bucle)
-3. **A08**: decidir Grupos → logo Sesións por estrutura (comparten modelo)
-4. **Revisión gráfica** (V01–V08) coa resposta de ChatGPT
-5. Plano: os catro arranxos pequenos do reporte
+1. **Aplicar `supabase_grupos_2026_12.sql`** (aceptar o aviso de Supabase) e fusionar PR #6
+2. **A07**: interruptor de contrasinais filtrados (só o pode facer ancho)
+3. Son en grupo: que as seleccións de son do grupo aparezan en Son (hoxe `cargarMesas` só le as propias)
+4. Guía: etiquetas e traducións das dinámicas
+5. Revisión gráfica (V01–V08) coa resposta de ChatGPT
 
 ---
 
