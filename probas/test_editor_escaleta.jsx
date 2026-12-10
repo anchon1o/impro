@@ -47,6 +47,7 @@ ok('e ofrece crear unha', !!bots(r.toJSON()).find(b=>texto(b).includes('Nova esc
 ok('avisa de que sen conta quedan no dispositivo', t.includes('neste dispositivo'));
 
 await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Nova escaleta')).props.onClick(); });
+await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('En branco')).props.onClick(); });
 await cadro();
 t=texto(r.toJSON());
 ok('ábrese o editor', t.includes('Gardar') && t.includes('Engadir bloque'));
@@ -115,6 +116,7 @@ localStorage.clear();
 await act(async()=>{ r=TestRenderer.create(marco(<EditorEscaleta/>)); });
 await cadro();
 await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Nova escaleta')).props.onClick(); });
+await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('En branco')).props.onClick(); });
 await cadro();
 await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Engadir bloque')).props.onClick(); });
 await cadro();
@@ -146,6 +148,21 @@ import { minutosBloque } from '../src/escaleta.js';
   ok('⚠️ un bloque baleiro segue véndose', liña.tramos[2].pct > 0 && liña.tramos[2].senTempo === true);
   ok('e a barra chega a 100', liña.tramos[2].ata === 100, liña.tramos[2].ata);
 }
+
+// ── Estruturas: empezar pola forma ──────────────────────────────────
+escenario.set({dinamicas_tipos:TIPOS, dinamicas:[]});
+localStorage.clear();
+await act(async()=>{ r=TestRenderer.create(marco(<EditorEscaleta/>)); });
+await cadro();
+await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Nova escaleta')).props.onClick(); });
+await cadro();
+t=texto(r.toJSON());
+ok('⚠️ «Nova escaleta» ofrece estruturas', t.includes('En branco') && t.includes('Ensaio'), t.slice(0,300));
+await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Ensaio') && !texto(b).includes('En branco')).props.onClick(); });
+await cadro();
+t=texto(r.toJSON());
+ok('⚠️ unha estrutura abre o editor xa con bloques', t.includes('Engadir bloque') && /5 bloques/.test(t), t.slice(0,400));
+await act(async()=>{ r.unmount(); });
 
 console.log(f?`\n${f} FALLOS`:'\n✓ Os 22 casos do editor pasan');
 process.exit(f?1:0);

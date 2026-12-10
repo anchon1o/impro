@@ -206,15 +206,83 @@ export async function saveSesion(entry) {
 // ─────────────────────────────────────────────
 // GRUPOS
 // ─────────────────────────────────────────────
+// ⚠️ Desde dec. 2026 un grupo ten MEMBROS con conta (grupo_membros) e
+// pode ser público ou privado con contrasinal. «Os meus grupos» son
+// aqueles nos que estou, non só os que creei: por iso vai por RPC.
+// Se a RPC aínda non existe (migración sen aplicar), lese a táboa como
+// antes, para non deixar a pestana baleira.
 export async function getGrupos() {
   try {
-    const { data, error } = await supabase.from('grupos').select('*').order('created_at');
-    if (error) throw error;
-    ls.set('impro_grupos', data || []);
-    return data || [];
+    const { data, error } = await supabase.rpc('grupos_meus');
+    if (!error) {
+      ls.set('impro_grupos', data || []);
+      return data || [];
+    }
+    const r = await supabase.from('grupos').select('*').order('created_at');
+    if (r.error) throw r.error;
+    ls.set('impro_grupos', r.data || []);
+    return r.data || [];
   } catch {
     return ls.get('impro_grupos', []);
   }
+}
+
+export const novoIdGrupo = () => (crypto.randomUUID ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  }));
+
+// Devolve unha clave de erro para t(): grupos.erro.*
+const ERROS_UNIRSE = ['xa', 'non_existe', 'contrasinal', 'pechado', 'limite', 'sen_conta'];
+export async function buscarGrupos(texto = '') {
+  try {
+    const { data, error } = await supabase.rpc('grupos_buscar', { p_texto: texto });
+    if (error) throw error;
+    return { grupos: data || [] };
+  } catch (e) {
+    return { grupos: [], erro: e?.message || String(e) };
+  }
+}
+
+export async function unirseGrupo(id, contrasinal) {
+  try {
+    const { data, error } = await supabase.rpc('grupo_unirse', { p_grupo: id, p_contrasinal: contrasinal || null });
+    if (error) throw error;
+    return data === 'ok' ? { ok: true } : { ok: false, erro: ERROS_UNIRSE.includes(data) ? data : 'xenerico' };
+  } catch {
+    return { ok: false, erro: 'xenerico' };
+  }
+}
+
+export async function sairGrupo(id) {
+  try {
+    const u = await uid();
+    const { error } = await supabase.from('grupo_membros').delete().eq('grupo_id', id).eq('user_id', u);
+    return !error;
+  } catch { return false; }
+}
+
+export async function expulsarDoGrupo(id, userId) {
+  try {
+    const { error } = await supabase.from('grupo_membros').delete().eq('grupo_id', id).eq('user_id', userId);
+    return !error;
+  } catch { return false; }
+}
+
+export async function poñerContrasinalGrupo(id, contrasinal) {
+  try {
+    const { data, error } = await supabase.rpc('grupo_contrasinal', { p_grupo: id, p_contrasinal: contrasinal || '' });
+    return !error && data === true;
+  } catch { return false; }
+}
+
+export async function membrosGrupo(id) {
+  try {
+    const { data, error } = await supabase.rpc('grupo_membros_lista', { p_grupo: id });
+    if (error) throw error;
+    return data || [];
+  } catch { return []; }
 }
 
 // Admin: todos os grupos de todos os usuarios, con datos do dono.
@@ -238,16 +306,30 @@ export async function listarTodosGrupos() {
   }
 }
 
+// ⚠️ Só se envían as columnas da táboa: a lista de «os meus grupos»
+// trae ademais `rol` e `n_membros`, que non existen en `grupos`.
+// O dono non se reescribe ao editar: se un admin edita un grupo alleo,
+// seguiría sendo de quen o creou.
 export async function saveGrupo(g) {
   ls.set('impro_grupos', (() => {
     const all = ls.get('impro_grupos', []);
     const idx = all.findIndex(x => x.id === g.id);
     return idx >= 0 ? all.map(x => x.id === g.id ? g : x) : [...all, g];
   })());
+  const fila = {
+    id: g.id, nombre: g.nombre, color: g.color || null,
+    miembros: g.miembros || [], publico: !!g.publico,
+    descricion: g.descricion || null,
+  };
   try {
     const u = await uid();
-    await supabase.from('grupos').upsert({ ...g, user_id: u });
-  } catch {}
+    const existe = await supabase.from('grupos').select('id').eq('id', g.id).maybeSingle();
+    const { error } = existe.data
+      ? await supabase.from('grupos').update(fila).eq('id', g.id)
+      : await supabase.from('grupos').insert({ ...fila, user_id: u });
+    if (error) return { ok: false, erro: /limite_grupos_creados/.test(error.message) ? 'limiteCrear' : 'xenerico' };
+    return { ok: true };
+  } catch { return { ok: false, erro: 'xenerico' }; }
 }
 
 export async function deleteGrupo(id) {

@@ -113,6 +113,9 @@ export function sanear(e) {
         })),
     })),
     local: e.local !== false,
+    // ⚠️ De outra persoa do grupo: vese, pero non se pode sobrescribir
+    // (a RLS só deixa editar ao dono). Ao gardar, gárdase unha copia.
+    allea: !!e.allea,
   };
 }
 
@@ -241,10 +244,14 @@ export async function cargarEscaletas(userId) {
   const locais = lerLocais();
   if (!userId) return { escaletas: locais, motivo: null };
   try {
+    // Sen filtro por persoa: a RLS xa devolve as miñas e as dos meus
+    // grupos. As alleas márcanse para non intentar sobrescribilas.
     const { data, error } = await supabase.from('escaletas')
-      .select('*').eq('user_id', userId).order('updated_at', { ascending: false });
+      .select('*').order('updated_at', { ascending: false });
     if (error) throw error;
-    const remotas = (data || []).map((r) => sanear({ ...r, local: false })).filter(Boolean);
+    const remotas = (data || [])
+      .map((r) => sanear({ ...r, local: false, allea: r.user_id && r.user_id !== userId }))
+      .filter(Boolean);
     return { escaletas: [...remotas, ...locais], motivo: null };
   } catch (e) {
     // Sen rede quedan as locais: mellor abrir con parte que non abrir.
@@ -273,13 +280,14 @@ export async function gardarEscaleta(escaleta, userId) {
     user_id: userId, updated_at: new Date().toISOString(),
   };
   try {
-    const nova = e.id.startsWith('e-');   // id local, aínda sen subir
+    // id local aínda sen subir, ou escaleta doutra persoa (gárdase copia)
+    const nova = e.id.startsWith('e-') || e.allea;
     const q = nova
       ? supabase.from('escaletas').insert(fila).select().single()
       : supabase.from('escaletas').update(fila).eq('id', e.id).select().single();
     const { data, error } = await q;
     if (error) throw error;
-    return { ok: true, escaleta: sanear({ ...data, local: false }) };
+    return { ok: true, copia: !!e.allea, escaleta: sanear({ ...data, local: false }) };
   } catch (err) {
     return { ok: false, erro: err.message || String(err) };
   }
@@ -315,4 +323,62 @@ export function duplicar(e, nome) {
     nome: (nome || c.nome + ' (copia)').trim(),
     local: true,
   };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ESTRUTURAS — empezar unha escaleta pola forma, non en branco
+// ═══════════════════════════════════════════════════════════════════
+// Reporte do 18/08: «sesións por estrutura». Unha estrutura é a lista
+// de bloques (tipo de dinámica + minutos) sen dinámicas dentro. Despois
+// énchese cada bloque con dinámicas dese tipo, sacadas da Guía.
+//
+// ⚠️ Os tipoId son os ids reais de `dinamicas_tipos`. Se un tipo xa non
+// existe (borrouse en Admin), o bloque queda «sen tipo» en vez de
+// apuntar a algo que non está.
+export const ESTRUTURAS = [
+  { id: 'ensaio', nome: 'sesions.estrutura.ensaio', tipo: 'ensaio',
+    bloques: [['calentamiento', 15], ['entrenamiento', 25], ['pausa', 10], ['juego', 25], ['cierre', 10]] },
+  { id: 'clase', nome: 'sesions.estrutura.clase', tipo: 'clase',
+    bloques: [['calentamiento', 10], ['entrenamiento', 20], ['juego', 20], ['cierre', 10]] },
+  { id: 'espectaculo', nome: 'sesions.estrutura.espectaculo', tipo: 'espectaculo',
+    bloques: [['juego', 20], ['formato', 30], ['pausa', 15], ['formato', 30], ['cierre', 5]] },
+  { id: 'obradoiro', nome: 'sesions.estrutura.obradoiro', tipo: 'obradoiro',
+    bloques: [['calentamiento', 20], ['entrenamiento', 40], ['pausa', 15], ['juego', 30], ['formato', 45], ['cierre', 15]] },
+];
+
+const CLAVE_ESTRUTURAS = 'impro_estruturas_v1';
+
+export function lerEstruturasPropias() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE_ESTRUTURAS) || '[]');
+    return Array.isArray(d) ? d.filter((x) => x && x.id && Array.isArray(x.bloques)) : [];
+  } catch (e) { return []; }
+}
+
+// Garda a forma da escaleta actual (sen as dinámicas) para reutilizala.
+export function gardarEstruturaPropia(e, nome) {
+  const c = sanear(e);
+  if (!c || !c.bloques.length) return { ok: false };
+  const est = {
+    id: novoId('s'), nome: (nome || c.nome).trim(), tipo: c.tipo, propia: true,
+    bloques: c.bloques.map((b) => [b.tipoId, minutosBloque(b), b.nome || '']),
+  };
+  const l = [...lerEstruturasPropias().filter((x) => x.nome !== est.nome), est];
+  try { localStorage.setItem(CLAVE_ESTRUTURAS, JSON.stringify(l)); return { ok: true, estrutura: est }; }
+  catch (err) { return { ok: false }; }
+}
+
+export function borrarEstruturaPropia(id) {
+  try {
+    localStorage.setItem(CLAVE_ESTRUTURAS, JSON.stringify(lerEstruturasPropias().filter((x) => x.id !== id)));
+  } catch (e) { /* sen espazo: non pasa nada */ }
+}
+
+export function escaletaDesdeEstrutura(est, nome, tiposValidos = null) {
+  const e = escaletaBaleira(nome || 'Escaleta nova', est?.tipo || 'ensaio');
+  const vale = (id) => !tiposValidos || tiposValidos.includes(id);
+  e.bloques = (est?.bloques || []).map(([tipoId, minutos, nomeB]) => crearBloque({
+    tipoId: tipoId && vale(tipoId) ? tipoId : null, minutos, nome: nomeB || '',
+  }));
+  return e;
 }
