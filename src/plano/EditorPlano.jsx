@@ -132,6 +132,10 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
   // ⚠️ A vista é estado da INTERFACE, non do documento. Un plano non se
   // garda «en vista de público»: gárdase, e mírase como se queira.
   const [vista, setVista] = useState('planta');
+  // O reprodutor créase unha vez: le a vista por referencia.
+  const refVista = useRef('planta');
+  refVista.current = vista;
+  const refUltimoPub = useRef(0);
   const [expAberto, setExpAberto] = useState(false);
   const [expPaleta, setExpPaleta] = useState('claro');
   // ⚠️ Que se exporta é unha decisión á parte de con que cores. A
@@ -613,8 +617,17 @@ export function EditorPlano({ planoInicial, capa, onGardar, onSaír }) {
       // atributo: a postura cambia a silueta, e iso é outro debuxo.
       // Nunha transición son dous ou tres repintados, non sesenta.
       const pegada = anim.pegadaDiscreta(estado.colocacions);
-      if (pegada !== refPegada.current) {
+      // ⚠️ A VISTA DE PÚBLICO NON PODE USAR O ATALLO DOS NODOS: alí cada
+      // figura vai en perspectiva (tamaño e altura dependen do fondo),
+      // non é un `translate`. Só recibía as colocacións cando cambiaba a
+      // postura, así que as figuras saltaban dun momento ao seguinte sen
+      // transición (reporte do 26/08). Mentres se ve, repíntase con
+      // React, limitado a ~30 fps: é un SVG pequeno.
+      const agora = performance.now();
+      const verPublico = refVista.current === 'publico' || refVista.current === 'doble';
+      if (pegada !== refPegada.current || (verPublico && agora - refUltimoPub.current > 33)) {
         refPegada.current = pegada;
+        refUltimoPub.current = agora;
         setColocacions(estado.colocacions);
       }
     },
