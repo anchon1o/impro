@@ -203,7 +203,7 @@ function AppInner({perfil,publico}={}){
                 Grupos. Se non se ve, ninguén sabe por que a lista de
                 escaletas aparece filtrada. */}
             {grupoActivo&&<button onClick={()=>changeTab("grupos")}
-              title={"Grupo activo: "+grupoActivo.nombre}
+              title={t(lang,"comun.grupoActivo",{nome:grupoActivo.nombre})}
               style={{background:(grupoActivo.color||T.accent)+"1A",borderStyle:"solid",borderWidth:1,
                 borderColor:(grupoActivo.color||T.accent)+"66",borderRadius:20,padding:"0.15rem 0.6rem",
                 color:grupoActivo.color||T.accent,fontSize:"0.7rem",fontWeight:700,cursor:"pointer",
@@ -238,10 +238,10 @@ function AppInner({perfil,publico}={}){
                 tableta a fila medía máis do ancho dispoñible, que é a causa
                 exacta de B22. */}
             {!esMovil&&<button onClick={()=>setPubOpen(p=>!p)} title={t(lang,"proxeccion.titulo")} style={{background:"none",border:"none",borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.9rem",opacity:pubOpen?1:0.65,filter:pubOpen?"none":"grayscale(0.4)",transition:"opacity 0.2s",display:"flex",alignItems:"center",gap:"0.3rem",color:T.text2,fontFamily:"inherit"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=pubOpen?1:0.65}>
-              <Icona nome="proxeccion" size={18}/>{esPC&&<span style={{fontSize:"0.72rem",fontWeight:600,whiteSpace:"nowrap"}}>Proxección</span>}
+              <Icona nome="proxeccion" size={18}/>{esPC&&<span style={{fontSize:"0.72rem",fontWeight:600,whiteSpace:"nowrap"}}>{t(lang,"proxeccion.titulo")}</span>}
             </button>}
             <button onClick={()=>setModoShow(true)} title={t(lang,"show.enDirecto")} style={{background:T.info,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#000",fontWeight:700,fontFamily:"inherit",flexShrink:0,display:"flex",alignItems:"center",gap:"0.3rem"}}>
-              <Icona nome="endirecto" size={18}/>{esPC&&<span style={{whiteSpace:"nowrap"}}>En directo</span>}
+              <Icona nome="endirecto" size={18}/>{esPC&&<span style={{whiteSpace:"nowrap"}}>{t(lang,"show.enDirecto")}</span>}
             </button>
             {/* V01 · Admin sae da botonera e sobe aquí. Só para admins. */}
             {!esMovil&&esAdmin&&<button onClick={()=>{setMenuAberto(false);changeTab("admin");}} title="Admin" style={{background:tab==="admin"?T.danger+"22":"none",border:`1px solid ${tab==="admin"?T.danger:"transparent"}`,borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.9rem",opacity:tab==="admin"?1:0.65,transition:"opacity 0.2s",flexShrink:0,fontFamily:"inherit",position:"relative"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=tab==="admin"?1:0.65}><Icona nome="admin" size={18}/>
@@ -262,7 +262,7 @@ function AppInner({perfil,publico}={}){
               <Icona nome="idioma" size={18}/>
             </button>}
             {esMovil&&<button onClick={()=>{setLangAberto(false);setMenuAberto(v=>!v);}} title={t(lang,"comun.mais")} style={{background:menuAberto?T.accent+"22":T.bg3,border:`1px solid ${menuAberto?T.accent:T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.85rem",color:menuAberto?T.accent:T.text3,flexShrink:0,lineHeight:1}}>⋯</button>}
-            {logueado?<button onClick={()=>{if(confirm(t(lang,"comun.pecharSesion")))signOut();}} title={perfil?.email} style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.75rem",color:T.text3,flexShrink:0}}><Icona nome="salir" size={16}/></button>:<button onClick={pedirLogin} style={{background:T.accent,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#fff",fontWeight:700,fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"}}>Entrar</button>}
+            {logueado?<button onClick={()=>{if(confirm(t(lang,"comun.pecharSesion")))signOut();}} title={perfil?.email} style={{background:T.bg3,border:`1px solid ${T.border}`,borderRadius:8,padding:"0.35rem 0.6rem",cursor:"pointer",fontSize:"0.75rem",color:T.text3,flexShrink:0}}><Icona nome="salir" size={16}/></button>:<button onClick={pedirLogin} style={{background:T.accent,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#fff",fontWeight:700,fontFamily:"inherit",flexShrink:0,whiteSpace:"nowrap"}}>{t(lang,"auth.entrar")}</button>}
           </div>
         </div>
 
@@ -343,11 +343,11 @@ function AppInner({perfil,publico}={}){
         <Suspense fallback={<Cargando T={T} lang={lang}/>}>
         {tab==="inicio"&&<Inicio lang={lang} onIr={id=>changeTab(id)}/>}
         {tab==="generar"&&<TabGenerar onStimulus={s=>setPubStimulus(s)}/>}
-        {tab==="sesiones"&&<LoginGate titulo="Garda as túas sesións" descricion="Cunha conta podes gardar o historial de sesións e recuperalo en calquera dispositivo."><TabSesiones onLaunchTimer={launchTimer} grupoActivo={grupoActivo}/></LoginGate>}
+        {tab==="sesiones"&&<LoginGate titulo={t(lang,"loginGate.sesions.titulo")} descricion={t(lang,"loginGate.sesions.desc")}><TabSesiones onLaunchTimer={launchTimer} grupoActivo={grupoActivo}/></LoginGate>}
         {tab==="guia"&&<TabGuia/>}
         {tab==="plano"&&<TabPlano/>}
         {tab==="sonido"&&<TabSonido grupoActivo={grupoActivo}/>}
-        {tab==="grupos"&&<LoginGate titulo="Xestiona os teus grupos" descricion="Crea grupos, engade membros e fai seguimento das súas estatísticas."><TabGrupos grupoActivo={grupoActivo} setGrupoActivo={setGrupo}/></LoginGate>}
+        {tab==="grupos"&&<LoginGate titulo={t(lang,"loginGate.grupos.titulo")} descricion={t(lang,"loginGate.grupos.desc")}><TabGrupos grupoActivo={grupoActivo} setGrupoActivo={setGrupo}/></LoginGate>}
         {tab==="qr"&&<TabQR/>}
         {tab==="admin"&&<TabAdmin/>}
         {tab==="ajustes"&&<TabAjustes/>}
