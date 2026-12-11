@@ -229,3 +229,54 @@ create policy son_item_ler_grupo on public.son_coleccion_items for select
   using (exists (select 1 from public.son_coleccions c
                   where c.id = son_coleccion_items.coleccion_id
                     and c.grupo_id is not null and public.es_membro_grupo(c.grupo_id)));
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 7 ─ CONTAS POR APP (11/12)
+-- ═══════════════════════════════════════════════════════════════════
+-- O proxecto `cousas` comparte UN sistema de contas entre varias apps
+-- (ImproApp, Xōgun…). Antes, calquera rexistro en calquera app creaba
+-- un perfil de ImproApp «pendente de aprobar», e unha conta de Xōgun
+-- podía entrar en ImproApp.
+--   · ImproApp marca os seus rexistros con user_metadata.app='improapp'.
+--   · Só eses crean fila en `perfis`. A app bota fóra a quen non a ten.
+--   · Ademais queda a marca en app_metadata.apps (esa NON a pode tocar
+--     a persoa usuaria), para que outras apps poidan facer o mesmo.
+-- ⚠️ Os correos de Xōgun son inventados (usuario@xogun.app) e Xōgun
+-- engade sempre ese dominio ao entrar: un correo real de ImproApp non
+-- serve alí.
+
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(new.raw_user_meta_data->>'app', '') = 'improapp' then
+    insert into public.perfis (id, email, nome)
+    values (new.id, new.email,
+            coalesce(nullif(new.raw_user_meta_data->>'nome', ''), split_part(new.email, '@', 1)))
+    on conflict (id) do nothing;
+  end if;
+  return new;
+end $$;
+
+-- Marca de app que a persoa usuaria non pode cambiar.
+create or replace function public.marcar_app_conta()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare a text := nullif(new.raw_user_meta_data->>'app', '');
+begin
+  if a is null and new.email ilike '%@xogun.app' then a := 'xogun'; end if;
+  if a is not null then
+    new.raw_app_meta_data := coalesce(new.raw_app_meta_data, '{}'::jsonb)
+      || jsonb_build_object('apps', jsonb_build_array(a));
+  end if;
+  return new;
+end $$;
+revoke all on function public.marcar_app_conta() from public, anon, authenticated;
+drop trigger if exists marcar_app_conta on auth.users;
+create trigger marcar_app_conta before insert on auth.users
+  for each row execute function public.marcar_app_conta();
+
+-- Contas que xa existían: as de Xōgun fóra de `perfis`; o resto, de ImproApp.
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"apps":["xogun"]}'::jsonb
+ where email ilike '%@xogun.app';
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"apps":["improapp"]}'::jsonb
+ where id in (select id from public.perfis) and email not ilike '%@xogun.app';
+delete from public.perfis where email ilike '%@xogun.app' and rol <> 'admin';

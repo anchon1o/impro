@@ -28,7 +28,11 @@ export async function signUp(email, password, nome) {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { nome } },
+    // ⚠️ `app` marca a conta como de ImproApp. O proxecto de Supabase
+    // (`cousas`) compárteno varias apps cun só sistema de contas: sen
+    // esta marca, a base de datos non sabe de que app vén cada rexistro
+    // e todas acababan como «pendentes» en Admin.
+    options: { data: { nome, app: 'improapp' } },
   });
   if (error) return { ok: false, error: traducirErro(error.message) };
   return { ok: true, data };
@@ -85,6 +89,22 @@ export function limparUrl() {
 }
 
 // ── PERFIL ──
+// ¿É unha conta de ImproApp? As contas son de todo o proxecto `cousas`
+// (Xōgun e outras apps usan o mesmo sistema), así que alguén podería
+// entrar aquí co usuario doutra app. Só son de ImproApp as que teñen
+// fila en `perfis` (créase ao rexistrarse DESDE ImproApp).
+// Devolve true, false ou null (non se puido saber: sen rede, etc.).
+// ⚠️ Con null NON se pecha a sesión: un corte de rede non pode botar
+// a ninguén fóra.
+export async function contaDeImproApp(userId) {
+  if (!userId) return false;
+  try {
+    const { data, error } = await supabase.from('perfis').select('id').eq('id', userId).maybeSingle();
+    if (error) return null;
+    return !!data;
+  } catch { return null; }
+}
+
 export async function getPerfil(userId) {
   if (!userId) return null;
   const { data, error } = await supabase

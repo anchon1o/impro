@@ -455,6 +455,7 @@ export default {
   'axustes.tema.confirmarBorrar': 'Vols esborrar el teu tema?',
   'axustes.tema.borrarOMeu': 'Esborra el meu tema',
   'auth.entrar': 'Entra',
+  'auth.contaDoutraApp': 'Aquest compte és d’una altra aplicació. Per a ImproApp crea un compte nou amb el teu correu.',
   'auth.crearConta': 'Crea un compte',
   'auth.recuperarAcceso': 'Recupera l’accés',
   'auth.subtitulo': 'Amb un compte pots desar dinàmiques, grups i sessions a tots els teus dispositius.',

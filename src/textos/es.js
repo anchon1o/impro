@@ -466,6 +466,7 @@ export default {
   'axustes.tema.confirmarBorrar': '¿Borrar tu tema?',
   'axustes.tema.borrarOMeu': 'Borrar mi tema',
   'auth.entrar': 'Entrar',
+  'auth.contaDoutraApp': 'Esa cuenta es de otra aplicación. Para ImproApp crea una cuenta nueva con tu correo.',
   'auth.crearConta': 'Crear cuenta',
   'auth.recuperarAcceso': 'Recuperar acceso',
   'auth.subtitulo': 'Con una cuenta puedes guardar dinámicas, grupos y sesiones en todos tus dispositivos.',

@@ -464,6 +464,7 @@ export default {
   'axustes.tema.confirmarBorrar': 'Delete your theme?',
   'axustes.tema.borrarOMeu': 'Delete my theme',
   'auth.entrar': 'Sign in',
+  'auth.contaDoutraApp': 'That account belongs to another app. Create a new ImproApp account with your email.',
   'auth.crearConta': 'Create account',
   'auth.recuperarAcceso': 'Recover access',
   'auth.subtitulo': 'With an account you can keep exercises, groups and sessions on all your devices.',

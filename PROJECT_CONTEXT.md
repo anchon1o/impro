@@ -176,6 +176,8 @@ supabase_seguridade_2026_12.sql    ← ✅ aplicada 8/12
 
 **5. `supabase.rpc()` NON lanza erro.** Devolve `{error}`. Un `.catch()` detrás nunca salta: así estivo o contador global en 0 desde o principio.
 
+**7. Contas compartidas.** Todas as apps de `cousas` usan o mesmo sistema de contas. ImproApp marca os seus rexistros (`app: 'improapp'`), só eses teñen fila en `perfis`, e a app pecha a sesión de calquera conta sen perfil. Unha app nova no mesmo proxecto ten que facer o mesmo coa súa marca (`app_metadata.apps`).
+
 **6. Proxecto compartido.** En `cousas` hai táboas doutras apps (`ofino_`, `porra_`, `pc_`, `fx_`, `toca_`, esquema `xogun`). Os avisos do panel de Supabase sobre elas non son de ImproApp.
 
 ### Patrón de compatibilidade

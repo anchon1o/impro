@@ -12,7 +12,7 @@ import {
 } from './core.jsx';
 import { Icona, useEstiloIconos } from './iconos.jsx';
 import {
-  getSession, onAuthChange, getPerfil, signOut, avisoDaUrl, limparUrl,
+  getSession, onAuthChange, getPerfil, signOut, avisoDaUrl, limparUrl, contaDeImproApp,
 } from './auth.js';
 import { saveDinamica, saveGrupo, saveSesion, novoIdGrupo } from './db.js';
 import { invalidarCache } from './estimulos.js';
@@ -418,6 +418,13 @@ function AuthGate(){
   useEffect(()=>{
     if(!session?.user?.id){setPerfil(null);return;}
     getPerfil(session.user.id).then(async p=>{
+      // Conta doutra app do mesmo proxecto (Xōgun…): fóra, con aviso.
+      if(!p&&(await contaDeImproApp(session.user.id))===false){
+        await signOut();
+        setAvisoUrl("auth.contaDoutraApp");
+        setShowLogin(true);
+        return;
+      }
       setPerfil(p);
       // Migrar datos locais á conta a primeira vez
       if(p&&!ls.get("impro_migrado_"+p.id,false)){
