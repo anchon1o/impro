@@ -280,3 +280,71 @@ update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::json
 update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"apps":["improapp"]}'::jsonb
  where id in (select id from public.perfis) and email not ilike '%@xogun.app';
 delete from public.perfis where email ilike '%@xogun.app' and rol <> 'admin';
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 8 ─ NOME DE USUARIO (11/12)
+-- ═══════════════════════════════════════════════════════════════════
+-- Entrar co correo (leva @) ou co nome de usuario (non leva @). O
+-- correo segue sendo o que serve para recuperar o contrasinal.
+-- Entrar co usuario faise na función `entrar-usuario` (servidor), que
+-- nunca devolve o correo.
+alter table public.perfis add column if not exists usuario text;
+
+-- Contas que xa existen: o usuario sae do que vai antes da @.
+update public.perfis
+   set usuario = left(lower(regexp_replace(split_part(email, '@', 1), '[^a-zA-Z0-9_.-]', '', 'g')), 24)
+ where usuario is null;
+-- Se algún queda curto ou repetido, engádeselle un número.
+update public.perfis p
+   set usuario = left(coalesce(nullif(p.usuario, ''), 'usuario'), 18) || '-' || substr(md5(p.id::text), 1, 4)
+ where length(coalesce(p.usuario, '')) < 3
+    or exists (select 1 from public.perfis o where o.usuario = p.usuario and o.id < p.id);
+
+create unique index if not exists perfis_usuario_unico on public.perfis (usuario);
+alter table public.perfis drop constraint if exists perfis_usuario_formato;
+alter table public.perfis add constraint perfis_usuario_formato
+  check (usuario ~ '^[a-z0-9_.-]{3,24}$') not valid;
+
+create or replace function public.usuario_libre(p_usuario text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select lower(p_usuario) ~ '^[a-z0-9_.-]{3,24}$'
+     and not exists (select 1 from public.perfis where usuario = lower(p_usuario));
+$$;
+revoke all on function public.usuario_libre(text) from public;
+grant execute on function public.usuario_libre(text) to anon, authenticated;
+
+-- O rexistro garda o usuario escollido; se non vale ou xa está
+-- collido (dous rexistros á vez), xérase un a partir do correo en vez
+-- de facer fallar o rexistro.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare u text;
+begin
+  if coalesce(new.raw_user_meta_data->>'app', '') <> 'improapp' then return new; end if;
+  u := lower(coalesce(new.raw_user_meta_data->>'usuario', ''));
+  if u !~ '^[a-z0-9_.-]{3,24}$' or exists (select 1 from public.perfis where usuario = u) then
+    u := left(lower(regexp_replace(split_part(new.email, '@', 1), '[^a-zA-Z0-9_.-]', '', 'g')), 18)
+         || '-' || substr(md5(new.id::text), 1, 4);
+  end if;
+  insert into public.perfis (id, email, nome, usuario)
+  values (new.id, new.email,
+          coalesce(nullif(new.raw_user_meta_data->>'nome', ''), split_part(new.email, '@', 1)), u)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+-- ⚠️ FURADO: a política de UPDATE só impedía cambiar o propio `rol`.
+-- Calquera podía poñer `aprobado = true` na súa fila e aprobarse a si
+-- mesma, ou cambiar o `email` co que entra polo nome de usuario. Agora
+-- cada persoa só pode tocar o seu nome e o seu usuario.
+drop policy if exists perfis_update on public.perfis;
+create policy perfis_update on public.perfis for update
+  using (public.is_admin() or id = auth.uid())
+  with check (
+    public.is_admin() or (
+      id = auth.uid()
+      and rol      is not distinct from (select p.rol      from public.perfis p where p.id = auth.uid())
+      and aprobado is not distinct from (select p.aprobado from public.perfis p where p.id = auth.uid())
+      and email    is not distinct from (select p.email    from public.perfis p where p.id = auth.uid())
+    )
+  );

@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useLang, useTheme, useAuth, CAT_ICONS, ls, mkS, LANGS, t } from '../core.jsx';
 import { NovoContrasinal } from '../auth/NovoContrasinal.jsx';
+import { cambiarUsuario, FORMATO_USUARIO, normalizarUsuario } from '../auth.js';
 import { SelectorTemas } from './SelectorTemas.jsx';
 import { Bandeira } from '../bandeiras.jsx';
 import { SelectorIconos } from './SelectorIconos.jsx';
@@ -13,7 +14,9 @@ import { SelectorIconos } from './SelectorIconos.jsx';
 export function TabAjustes(){
   const {T}=useTheme();
   const {lang}=useLang()||{};const S=mkS(T);
-  const {logueado,user}=useAuth();
+  const {logueado,user,perfil}=useAuth()||{};
+  const [usuarioNovo,setUsuarioNovo]=useState(null);
+  const [avisoUsuario,setAvisoUsuario]=useState(null);
   const [msg,setMsg]=useState("");
   const [stats,setStats]=useState(()=>ls.get("impro_stats",{cats:{},dins:{},total:0,mins:0}));
   const [view,setView]=useState("tema");
@@ -72,7 +75,20 @@ export function TabAjustes(){
       <p style={S.ptitle(T.accent)}>{t(lang,"axustes.contrasinal")}</p>
       {logueado
         ?<>
-          <p style={{color:T.text3,fontSize:"0.78rem",margin:"0 0 0.85rem"}}>{user?.email}</p>
+          <p style={{color:T.text3,fontSize:"0.78rem",margin:"0 0 0.6rem"}}>{user?.email}</p>
+          {/* Nome de usuario: serve para entrar sen escribir o correo. */}
+          <label style={{display:"block",color:T.text3,fontSize:"0.75rem",marginBottom:"0.25rem"}}>{t(lang,"auth.nomeUsuario")}</label>
+          <div style={{display:"flex",gap:"0.4rem",marginBottom:"0.3rem"}}>
+            <input value={usuarioNovo??(perfil?.usuario||"")} maxLength={24} autoCapitalize="none"
+              onChange={e=>{setUsuarioNovo(e.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g,""));setAvisoUsuario(null);}}
+              aria-label={t(lang,"auth.nomeUsuario")} style={{...S.input,flex:1}}/>
+            <button disabled={usuarioNovo===null||!FORMATO_USUARIO.test(normalizarUsuario(usuarioNovo))||usuarioNovo===perfil?.usuario}
+              onClick={async()=>{const r=await cambiarUsuario(user.id,usuarioNovo);setAvisoUsuario(r.ok?{ok:true,m:"auth.usuarioGardado"}:{ok:false,m:r.erro});if(r.ok&&perfil)perfil.usuario=r.usuario;}}
+              style={S.btn(T.accent)}>{t(lang,"grupos.gardar")}</button>
+          </div>
+          <p style={{color:avisoUsuario?(avisoUsuario.ok?T.ok:T.danger):T.text4,fontSize:"0.72rem",margin:"0 0 0.85rem"}}>
+            {t(lang,avisoUsuario?avisoUsuario.m:"auth.usuarioAxudaEntrar")}
+          </p>
           <NovoContrasinal/>
         </>
         :<p style={{color:T.text3,fontSize:"0.85rem",margin:0}}>{t(lang,"axustes.senConta")}</p>}

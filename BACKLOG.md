@@ -13,6 +13,7 @@ Hai tamén un **rexistro en vivo** dentro da app: botón 🐛 en calquera pantal
 |---|---|---|---|---|
 | A06 | Aprobar `supabase_seguridade_2026_12.sql` | **P0** | 🟢 | Aplicada o 8/12 e comprobada co rol `anon` |
 | A09 | Aviso ao móbil cando alguén se rexistra e agarda aprobación | P1 | 🟡 | `supabase_avisos_2026_12.sql` (ntfy.sh + pg_net, gratis). A canle real NON vai no repo (é público) |
+| A10 | Entrar co correo ou co nome de usuario | P1 | 🟡 | `perfis.usuario` + función `entrar-usuario` (servidor, non revela o correo). PR #6 |
 | A07 | Activar «Leaked password protection» | P1 | 🔴 | Supabase → Authentication → Sign In / Providers → Email. É un interruptor; non se pode facer por SQL |
 | A08 | Grupos de verdade | P1 | 🟡 | Decidido o 10/12: grupo = equipo con membros con conta, público ou privado con contrasinal, que comparte escaletas, planos e seleccións de son. Código feito (PR #6); falta aplicar `supabase_grupos_2026_12.sql` e fusionar |
 | A01–A05 | Sementeira de 247 dinámicas, `DINAMICAS_BASE` fóra, `UniversoAxenda.jsx` borrado | — | 🟢 | Comprobado o 7/12 |
@@ -57,6 +58,7 @@ Revisados o 8/12. Os resoltos xa están marcados en Admin → Reportes coa nota 
 | B94 | Modo Show podía abrir salas fantasma | **P0** | 🟢 | Código con `Math.random`, sen comprobar o insert. Agora `abrirSalaNova()` común con QR |
 | B95 | Entrega do 5/09 sen subir a `main` | P1 | 🟢 | Subida o 7/12 |
 | B96 | Asignar unha escaleta a un grupo fallaba sempre | P1 | 🟡 | Ids de grupo de 8 letras contra columnas uuid. Arranxado en PR #6 |
+| B98 | Calquera podía aprobarse a si mesma (`perfis.aprobado`) | **P0** | 🟡 | A política de UPDATE só protexía `rol`. Arranxado en `supabase_grupos_2026_12.sql` §8 |
 | B97 | Plano: a vista de público non amosaba a transición | P2 | 🟢 | Repinta a ~30 fps mentres se ve (PR #4) |
 
 ---
