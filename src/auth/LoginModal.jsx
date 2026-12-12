@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { t, useLang, idiomaGardado, useTheme, mkS, FONT_UI, TYPE } from '../core.jsx';
-import { signUp, signIn, resetPassword } from '../auth.js';
+import { signUp, signIn, resetPassword, usuarioLibre, normalizarUsuario } from '../auth.js';
 
 // ⚠️ O IDIOMA NON VÉN DO CONTEXTO. Este modal móntase desde `AuthGate`,
 // que envolve a app e queda FÓRA de `LangCtx`. `useLang()` aquí é
@@ -19,13 +19,16 @@ export function LoginModal({onClose,aviso}){
   const [email,setEmail]=useState("");
   const [pass,setPass]=useState("");
   const [nome,setNome]=useState("");
+  const [usuario,setUsuario]=useState("");
   // ⚠️ Se se chegou cunha ligazón caducada, o aviso vén de fóra e ten que
   // verse ao abrir: senón non hai forma de saber por que non pasou nada.
   const [msg,setMsg]=useState(aviso?{t:"err",m:aviso}:null);
   const [loading,setLoading]=useState(false);
 
   const submit=async()=>{
-    if(!email.trim()){setMsg({t:"err",m:"auth.introduceEmail"});return;}
+    if(!email.trim()){setMsg({t:"err",m:mode==="login"?"auth.introduceEmailOuUsuario":"auth.introduceEmail"});return;}
+    // Para crear conta e recuperar fai falta o correo de verdade.
+    if(mode!=="login"&&!email.includes("@")){setMsg({t:"err",m:"auth.erroEmail"});return;}
     setLoading(true);setMsg(null);
     if(mode==="reset"){
       const r=await resetPassword(email.trim());
@@ -34,7 +37,9 @@ export function LoginModal({onClose,aviso}){
     }
     if(!pass||pass.length<6){setMsg({t:"err",m:"auth.erroCurto"});setLoading(false);return;}
     if(mode==="signup"){
-      const r=await signUp(email.trim(),pass,nome.trim()||email.split("@")[0]);
+      const l=await usuarioLibre(usuario);
+      if(!l.ok){setMsg({t:"err",m:l.erro});setLoading(false);return;}
+      const r=await signUp(email.trim(),pass,nome.trim()||normalizarUsuario(usuario),usuario);
       if(r.ok)setMsg({t:"ok",m:"auth.contaCreada"});
       else setMsg({t:"err",m:r.error});
     }else{
@@ -63,8 +68,16 @@ export function LoginModal({onClose,aviso}){
           )}
         </div>}
 
-        {mode==="signup"&&<input value={nome} onChange={e=>setNome(e.target.value)} placeholder={t(lang,"auth.teuNome")} style={S.input}/>}
-        <input type="email" value={email} onChange={e=>setEmail(e.target.value)} onKeyDown={e=>e.key==="Enter"&&submit()} placeholder={t(lang,"auth.email")} style={S.input} autoComplete="email"/>
+        {mode==="signup"&&<input value={nome} onChange={e=>setNome(e.target.value)} placeholder={t(lang,"auth.teuNome")} aria-label={t(lang,"auth.teuNome")} style={S.input}/>}
+        {mode==="signup"&&<div>
+          <input value={usuario} onChange={e=>setUsuario(e.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g,""))} maxLength={24}
+            placeholder={t(lang,"auth.nomeUsuario")} aria-label={t(lang,"auth.nomeUsuario")} style={S.input} autoComplete="username" autoCapitalize="none"/>
+          <p style={{...TYPE.caption,color:T.text4,margin:"0.25rem 0 0"}}>{t(lang,"auth.usuarioAxuda")}</p>
+        </div>}
+        {/* Ao entrar vale o correo OU o nome de usuario: se leva @ é o correo. */}
+        <input type={mode==="login"?"text":"email"} value={email} onChange={e=>setEmail(e.target.value)} onKeyDown={e=>e.key==="Enter"&&submit()}
+          placeholder={t(lang,mode==="login"?"auth.emailOuUsuario":"auth.email")} aria-label={t(lang,mode==="login"?"auth.emailOuUsuario":"auth.email")}
+          style={S.input} autoComplete={mode==="login"?"username":"email"} autoCapitalize="none"/>
         {mode!=="reset"&&<input type="password" value={pass} onChange={e=>setPass(e.target.value)} onKeyDown={e=>e.key==="Enter"&&submit()} placeholder={t(lang,"auth.contrasinalMin")} style={S.input} autoComplete={mode==="signup"?"new-password":"current-password"}/>}
 
         {msg&&<div style={{background:msg.t==="ok"?`${T.ok}15`:`${T.danger}15`,border:`1px solid ${msg.t==="ok"?`${T.ok}44`:`${T.danger}44`}`,borderRadius:9,padding:"0.6rem 0.8rem"}}>

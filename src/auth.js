@@ -24,20 +24,70 @@ export function onAuthChange(callback) {
 }
 
 // ── REXISTRO E LOGIN ──
-export async function signUp(email, password, nome) {
+// Nome de usuario de ImproApp: 3-24 caracteres, minúsculas, números,
+// punto, guión e guión baixo. Sen @: así se distingue do correo ao entrar.
+export const FORMATO_USUARIO = /^[a-z0-9_.-]{3,24}$/;
+export const normalizarUsuario = (u) => String(u || '').trim().toLowerCase();
+
+export async function usuarioLibre(usuario) {
+  const u = normalizarUsuario(usuario);
+  if (!FORMATO_USUARIO.test(u)) return { ok: false, erro: 'auth.usuarioFormato' };
+  try {
+    const { data, error } = await supabase.rpc('usuario_libre', { p_usuario: u });
+    if (error) return { ok: true };   // sen comprobar: decide a BD ao crear
+    return data ? { ok: true } : { ok: false, erro: 'auth.usuarioOcupado' };
+  } catch { return { ok: true }; }
+}
+
+export async function signUp(email, password, nome, usuario) {
+  // ⚠️ `app` marca a conta como de ImproApp. O proxecto de Supabase
+  // (`cousas`) compárteno varias apps cun só sistema de contas: sen
+  // esta marca, a base de datos non sabe de que app vén cada rexistro
+  // e todas acababan como «pendentes» en Admin.
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { nome } },
+    options: { data: { nome, app: 'improapp', usuario: normalizarUsuario(usuario) } },
   });
   if (error) return { ok: false, error: traducirErro(error.message) };
   return { ok: true, data };
 }
 
-export async function signIn(email, password) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { ok: false, error: traducirErro(error.message) };
-  return { ok: true, data };
+// Entrar co CORREO (leva @) ou co NOME DE USUARIO (non leva @).
+// ⚠️ Co nome de usuario non se busca o correo desde aquí: iso deixaría
+// a calquera averiguar o correo de calquera persoa a partir do seu
+// usuario. Faino a función `entrar-usuario` no servidor, que devolve
+// só a sesión.
+export async function signIn(identificador, password) {
+  const id = String(identificador || '').trim();
+  if (id.includes('@')) {
+    const { data, error } = await supabase.auth.signInWithPassword({ email: id, password });
+    if (error) return { ok: false, error: traducirErro(error.message) };
+    return { ok: true, data };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke('entrar-usuario', {
+      body: { usuario: normalizarUsuario(id), contrasinal: password },
+    });
+    if (error || !data?.access_token) {
+      const cod = data?.erro || 'credenciais';
+      return { ok: false, error: cod === 'confirmar' ? 'auth.erroConfirmar' : cod === 'demasiados' ? 'auth.erroDemasiados' : 'auth.erroCredenciais' };
+    }
+    const r = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+    if (r.error) return { ok: false, error: traducirErro(r.error.message) };
+    return { ok: true, data: r.data };
+  } catch {
+    return { ok: false, error: 'auth.erroSesion' };
+  }
+}
+
+// Cambiar o propio nome de usuario. A BD garante que é único.
+export async function cambiarUsuario(userId, usuario) {
+  const u = normalizarUsuario(usuario);
+  if (!FORMATO_USUARIO.test(u)) return { ok: false, erro: 'auth.usuarioFormato' };
+  const { error } = await supabase.from('perfis').update({ usuario: u }).eq('id', userId);
+  if (!error) return { ok: true, usuario: u };
+  return { ok: false, erro: error.code === '23505' ? 'auth.usuarioOcupado' : 'auth.erroDescoñecido' };
 }
 
 export async function signOut() {
@@ -85,6 +135,22 @@ export function limparUrl() {
 }
 
 // ── PERFIL ──
+// ¿É unha conta de ImproApp? As contas son de todo o proxecto `cousas`
+// (Xōgun e outras apps usan o mesmo sistema), así que alguén podería
+// entrar aquí co usuario doutra app. Só son de ImproApp as que teñen
+// fila en `perfis` (créase ao rexistrarse DESDE ImproApp).
+// Devolve true, false ou null (non se puido saber: sen rede, etc.).
+// ⚠️ Con null NON se pecha a sesión: un corte de rede non pode botar
+// a ninguén fóra.
+export async function contaDeImproApp(userId) {
+  if (!userId) return false;
+  try {
+    const { data, error } = await supabase.from('perfis').select('id').eq('id', userId).maybeSingle();
+    if (error) return null;
+    return !!data;
+  } catch { return null; }
+}
+
 export async function getPerfil(userId) {
   if (!userId) return null;
   const { data, error } = await supabase
@@ -202,5 +268,7 @@ export function traducirErro(msg) {
   if (m.includes('email') && m.includes('valid')) return 'auth.erroEmail';
   if (m.includes('rate limit') || m.includes('too many')) return 'auth.erroDemasiados';
   if (m.includes('session') || m.includes('jwt')) return 'auth.erroSesion';
+  if (m.includes('not confirmed')) return 'auth.erroConfirmar';
+  if (m.includes('database error saving new user')) return 'auth.usuarioOcupado';
   return msg || 'auth.erroDescoñecido';
 }

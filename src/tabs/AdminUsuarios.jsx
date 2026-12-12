@@ -102,7 +102,7 @@ export function AdminUsuarios({T,S}){
                 {!u.aprobado&&<span style={S.tag(T.warn)}>pendente</span>}
                 <button onClick={()=>{setEditId(u.id);setEditNome(u.nome||"");}} style={{background:"none",border:"none",color:T.text4,cursor:"pointer",fontSize:"0.75rem"}}>✏️</button>
               </div>
-              <p style={{color:T.text4,fontSize:"0.75rem",margin:"0.15rem 0 0"}}>{u.email}</p>
+              <p style={{color:T.text4,fontSize:"0.75rem",margin:"0.15rem 0 0"}}>{u.usuario?`@${u.usuario} · `:""}{u.email}</p>
             </>)}
           </div>
           <div style={{display:"flex",gap:"0.35rem"}}>

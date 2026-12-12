@@ -12,9 +12,9 @@ import {
 } from './core.jsx';
 import { Icona, useEstiloIconos } from './iconos.jsx';
 import {
-  getSession, onAuthChange, getPerfil, signOut, avisoDaUrl, limparUrl,
+  getSession, onAuthChange, getPerfil, signOut, avisoDaUrl, limparUrl, contaDeImproApp,
 } from './auth.js';
-import { saveDinamica, saveGrupo, saveSesion } from './db.js';
+import { saveDinamica, saveGrupo, saveSesion, novoIdGrupo } from './db.js';
 import { invalidarCache } from './estimulos.js';
 import { supabaseConfigured } from './supabase.js';
 import { Bandeira } from './bandeiras.jsx';
@@ -418,6 +418,13 @@ function AuthGate(){
   useEffect(()=>{
     if(!session?.user?.id){setPerfil(null);return;}
     getPerfil(session.user.id).then(async p=>{
+      // Conta doutra app do mesmo proxecto (Xōgun…): fóra, con aviso.
+      if(!p&&(await contaDeImproApp(session.user.id))===false){
+        await signOut();
+        setAvisoUrl("auth.contaDoutraApp");
+        setShowLogin(true);
+        return;
+      }
       setPerfil(p);
       // Migrar datos locais á conta a primeira vez
       if(p&&!ls.get("impro_migrado_"+p.id,false)){
@@ -476,8 +483,11 @@ async function migrarDatosLocais(userId){
   try{
     const dins=ls.get("impro_dinamicas_v2",[]).filter(d=>!d.es_base);
     for(const d of dins)await saveDinamica(d);
-    const grupos=ls.get("impro_grupos",[]);
-    for(const g of grupos)await saveGrupo(g);
+    // ⚠️ Os grupos vellos tiñan ids de 8 letras e a táboa agora usa
+    // uuid: dánselles un novo ao subilos, ou o insert fallaría sempre.
+    const esUuid=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(x||""));
+    const grupos=ls.get("impro_grupos",[]).filter(g=>g&&g.nombre&&!g.rol);
+    for(const g of grupos)await saveGrupo(esUuid(g.id)?g:{...g,id:novoIdGrupo()});
     const sesiones=ls.get("impro_sesiones",[]);
     for(const s of sesiones)await saveSesion(s);
   }catch(e){console.warn("Migración parcial:",e);}

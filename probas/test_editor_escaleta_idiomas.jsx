@@ -102,6 +102,11 @@ await act(async () => {
   b.props.onClick();
 });
 await cadro();
+// «Nova escaleta» abre primeiro o selector de estruturas: tamén en inglés.
+ok('⚠️ o selector de estruturas sae en inglés',
+  texto(r.toJSON()).includes('Blank') && texto(r.toJSON()).includes('Rehearsal'), texto(r.toJSON()).slice(0, 300));
+await act(async () => { bots(r.toJSON()).find((x) => texto(x).includes('Blank')).props.onClick(); });
+await cadro();
 const editorEn = texto(r.toJSON());
 await act(async () => { r.unmount(); });
 
