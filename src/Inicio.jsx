@@ -18,12 +18,14 @@ import { Icona } from './iconos.jsx';
 // as etiquetas viñan de UI_STRINGS, así que ao poñer a app en castelán a
 // botonera mostraba "Generar" cunha descrición en galego.
 export const DESCS={
-  es:{estatisticas:"Observa una competición o un entrenamiento y mide lo que pasa en escena.",
+  es:{musica:"Bases de acordes para improvisar canciones.",
+      luces:"Gobos y ambientes para proyectar en escena.",
+      estatisticas:"Observa una competición o un entrenamiento y mide lo que pasa en escena.",
       generar:"Estímulos por categoría, escenas, retos con dinámica y plantillas propias.",
       plano:"Dibuja el escenario: quién está dónde, hacia dónde mira y cómo se mueve.",
       sonido:"Mesa de sonido táctil: capas simultáneas, efectos y contadores.",
       guia:"Catálogo de dinámicas con pasos, objetivos y variantes.",
-      sesiones:"Planifica y guarda tus sesiones de trabajo.",
+      sesiones:"Escaletas y sesiones, por estructura.",
       grupos:"Tu compañía: comparte escaletas, planos y sonidos.",
       qr:"Abre una sala y recoge propuestas del público en directo.",
       universo:"Compañías, escuelas, festivales y formatos verificados.",
@@ -31,12 +33,14 @@ export const DESCS={
       manual:"Cómo funciona cada parte de la aplicación.",
       ajustes:"Idioma, tema y preferencias.",
       admin:"Usuarios, estímulos, dinámicas y estadísticas."},
-  gl:{estatisticas:"Observa unha competición ou un adestramento e mide o que pasa en escena.",
+  gl:{musica:"Bases de acordes para improvisar cancións.",
+      luces:"Gobos e ambientes para proxectar en escena.",
+      estatisticas:"Observa unha competición ou un adestramento e mide o que pasa en escena.",
       generar:"Estímulos por categoría, escenas, retos con dinámica e plantillas propias.",
       plano:"Debuxa o escenario: quen está onde, cara a onde mira e como se move.",
       sonido:"Mesa de son táctil: capas simultáneas, efectos e contadores.",
       guia:"Catálogo de dinámicas con pasos, obxectivos e variantes.",
-      sesiones:"Planifica e garda as túas sesións de traballo.",
+      sesiones:"Escaletas e sesións, por estrutura.",
       grupos:"A túa compañía: comparte escaletas, planos e sons.",
       qr:"Abre unha sala e recolle propostas do público en directo.",
       universo:"Compañías, escolas, festivais e formatos verificados.",
@@ -44,12 +48,14 @@ export const DESCS={
       manual:"Como funciona cada parte da aplicación.",
       ajustes:"Idioma, tema e preferencias.",
       admin:"Usuarios, estímulos, dinámicas e estatísticas."},
-  en:{estatisticas:"Watch a competition or a training session and measure what happens on stage.",
+  en:{musica:"Chord backings for improvised songs.",
+      luces:"Gobos and moods to project on stage.",
+      estatisticas:"Watch a competition or a training session and measure what happens on stage.",
       generar:"Prompts by category, scenes, exercise challenges and your own templates.",
       plano:"Draw the stage: who stands where, where they look and how they move.",
       sonido:"Touch sound desk: simultaneous layers, effects and counters.",
       guia:"Exercise library with steps, goals and variations.",
-      sesiones:"Plan and save your training sessions.",
+      sesiones:"Running orders and sessions, by structure.",
       grupos:"Your company: share running orders, plans and sounds.",
       qr:"Open a room and collect audience suggestions live.",
       universo:"Companies, schools, festivals and verified formats.",
@@ -57,7 +63,9 @@ export const DESCS={
       manual:"How every part of the app works.",
       ajustes:"Language, theme and preferences.",
       admin:"Users, prompts, exercises and statistics."},
-  pt:{estatisticas:"Observa uma competição ou um treino e mede o que acontece em cena.",
+  pt:{musica:"Bases de acordes para improvisar canções.",
+      luces:"Gobos e ambientes para projetar em cena.",
+      estatisticas:"Observa uma competição ou um treino e mede o que acontece em cena.",
       
       generar:"Estímulos por categoria, cenas, desafios com exercício e modelos teus.",
       plano:"Desenha o palco: quem está onde, para onde olha e como se move.",
@@ -70,7 +78,9 @@ export const DESCS={
       axenda:"Cursos, oficinas e espetáculos. Sugere os teus.",
       manual:"Como funciona cada parte da aplicação.",
       ajustes:"Tema, ícones, idioma, cópia de segurança e estatísticas."},
-  it:{estatisticas:"Osserva una gara o un allenamento e misura quello che succede in scena.",
+  it:{musica:"Basi di accordi per improvvisare canzoni.",
+      luces:"Gobo e atmosfere da proiettare in scena.",
+      estatisticas:"Osserva una gara o un allenamento e misura quello che succede in scena.",
       
       generar:"Stimoli per categoria, scene, sfide con esercizio e modelli tuoi.",
       plano:"Disegna il palco: chi sta dove, dove guarda e come si muove.",
@@ -83,7 +93,9 @@ export const DESCS={
       axenda:"Corsi, laboratori e spettacoli. Proponi i tuoi.",
       manual:"Come funziona ogni parte dell’applicazione.",
       ajustes:"Tema, icone, lingua, backup e statistiche."},
-  ca:{estatisticas:"Observa una competició o un entrenament i mesura què passa a escena.",
+  ca:{musica:"Bases d’acords per a improvisar cançons.",
+      luces:"Gobos i ambients per a projectar en escena.",
+      estatisticas:"Observa una competició o un entrenament i mesura què passa a escena.",
       
       generar:"Estímuls per categoria, escenes, reptes amb exercici i plantilles teves.",
       plano:"Dibuixa l’escenari: qui és on, cap a on mira i com es mou.",
@@ -105,17 +117,22 @@ export const DESCS={
 //
 // ⚠️ `icona` ten que existir en `iconos.jsx`. Hai unha proba que
 // percorre AREAS e falla se algunha queda sen icono.
+// `ligazon`: a área vive aínda nunha app á parte e ábrese noutra xanela.
+// É unha ponte: cando a sección estea dentro, quítase a ligazón e pasa a
+// ter pestana propia en TABS. Mentres, márcase cun ↗ para non enganar.
 export const AREAS=[
   {id:"generar",  icona:"generar",  cor:"accent"},
+  {id:"sesiones", icona:"sesiones", cor:"info", conta:true},
   {id:"sonido",   icona:"sonido",   cor:"accent"},
+  {id:"musica",   icona:"musica",   cor:"ok",   ligazon:"https://acordarche.vercel.app"},
+  {id:"luces",    icona:"luces",    cor:"warn", ligazon:"https://goboteca.vercel.app"},
+  {id:"qr",       icona:"qr",       cor:"ok",   conta:true},
   {id:"guia",     icona:"guia",     cor:"ok"},
   {id:"plano",    icona:"plano",    cor:"warn"},
-  {id:"sesiones", icona:"sesiones", cor:"info", desc:"Planifica e garda as túas sesións de traballo.", conta:true},
-  {id:"grupos",   icona:"grupos",   cor:"info", desc:"A túa compañía: comparte escaletas, planos e sons.", conta:true},
-  {id:"qr",       icona:"qr",       cor:"ok", desc:"Abre unha sala e recolle propostas do público en directo.", conta:true},
-  {id:"universo", icona:"universo", cor:"accent"},
+  {id:"grupos",   icona:"grupos",   cor:"info", conta:true},
   {id:"axenda",   icona:"axenda",   cor:"info"},
-  {id:"estatisticas", icona:"estatisticas", cor:"warn", desc:"Observa e mide o que pasa nunha competición ou nun adestramento.", conta:true},
+  {id:"universo", icona:"universo", cor:"accent"},
+  {id:"estatisticas", icona:"estatisticas", cor:"warn", conta:true},
   {id:"manual",   icona:"manual",   cor:"info"},
   {id:"ajustes",  icona:"ajustes",  cor:"muted"},
 ];
@@ -123,7 +140,7 @@ export const AREAS=[
 // non se usa facendo impro, e ocupaba unha tarxeta enteira para os admins.
 // A descrición mantense en DESCS porque a segue usando o menú ⋯ de móbil.
 
-export function Inicio({onIr,lang}){
+export function Inicio({onIr,lang,onDirecto}){
   const {T}=useTheme();const S=mkS(T);
   // O hover pasa por estado de React en vez de escribir no DOM: se React e
   // o DOM discrepan sobre o estilo, gañan cousas raras ao redebuxar.
@@ -148,12 +165,11 @@ export function Inicio({onIr,lang}){
   // pantalla. Fixándoas é monótono e predicible.
   // Con iconos grandes e sen descrición caben máis por fila: as once
   // vense dun golpe de vista, sen desprazar.
-  // Persiste, e vén ACESA por defecto: as descricións son o que fai que
-  // alguén que entra por primeira vez saiba que é «Universo» sen probalo.
-  // Quen xa se sabe o menú apágaas e recupera espazo para o icono.
+  // Persiste, e vén APAGADA por defecto (proposta D): con 14 áreas o que
+  // importa é velas todas dun golpe. O botón «?» acéndeas.
   const [axuda,setAxudaEstado]=useState(()=>{
-    try{const v=localStorage.getItem("impro_desc_botonera");return v===null?true:v==="1";}
-    catch(e){return true;}
+    try{const v=localStorage.getItem("impro_desc_botonera");return v==="1";}
+    catch(e){return false;}
   });
   const setAxuda=v=>{
     const n=typeof v==="function"?v(axuda):v;
@@ -171,9 +187,10 @@ export function Inicio({onIr,lang}){
   // baleira nun iPad. O icono escala con el, así que en tablet pasa de
   // 52 a uns 84 px sen tocar nada.
   const GAP=esMovil?9:12;
-  const RESERVA=esMovil?150:178;          // cabeceira + título + marxes
-  const libre=Math.max(240,(h||800)-RESERVA-GAP*(filas-1));
-  const altoT=Math.max(esMovil?92:112,Math.min(300,libre/filas));
+  const DIRECTO=onDirecto?(esMovil?60:68):0;   // botón «En directo»
+  const RESERVA=(esMovil?150:178)+(DIRECTO?DIRECTO+GAP:0)+(esMovil&&!logueado?38:0);   // 38: o aviso «sen conta»          // cabeceira + título + marxes
+  const libre=Math.max(200,(h||800)-RESERVA-GAP*(filas-1));
+  const altoT=Math.max(axuda?(esMovil?134:140):(esMovil?72:100),Math.min(300,libre/filas));
   // Coas descricións acesas o icono cede sitio ao texto. Sen elas
   // recupera todo o protagonismo.
   const szIcona=Math.max(28,Math.min(84,Math.round(altoT*(axuda?0.28:0.42))));
@@ -187,7 +204,7 @@ export function Inicio({onIr,lang}){
       <div style={{display:"flex",alignItems:"flex-start",gap:"0.6rem",marginBottom:esMovil?"1.1rem":"1.5rem"}}>
         <div style={{flex:1,minWidth:0}}>
           <h1 style={{...S.h1,margin:0}}>{t(lang,"inicio.queQueresFacer")}</h1>
-          {!logueado&&<p style={{...S.caption,marginTop:"0.35rem"}}>Podes usar case todo sen conta. As áreas marcadas precisan iniciar sesión para gardar.</p>}
+          {!logueado&&<p style={{...S.caption,margin:"0.35rem 0 0"}}>{t(lang,"inicio.senConta")}</p>}
         </div>
         <button onClick={()=>setAxuda(v=>!v)}
           aria-pressed={axuda} aria-label={axuda?"Agochar as descricións":"Que fai cada área"}
@@ -204,12 +221,25 @@ export function Inicio({onIr,lang}){
           }}>?</button>
       </div>
 
+      {onDirecto&&<button onClick={onDirecto} style={{
+        width:"100%",height:DIRECTO,marginBottom:GAP,background:T.accent,color:T.bg,border:"none",
+        borderRadius:15,padding:"0 1rem",cursor:"pointer",fontFamily:"inherit",textAlign:"left",
+        display:"flex",alignItems:"center",gap:"0.8rem",
+      }}>
+        <Icona nome="endirecto" size={30} cor={T.bg}/>
+        <span style={{minWidth:0}}>
+          <span style={{display:"block",fontWeight:800,fontSize:"1rem",lineHeight:1.25}}>{t(lang,"inicio.directo")}</span>
+          <span style={{display:"block",fontSize:"0.78rem",lineHeight:1.3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t(lang,"inicio.directoDesc")}</span>
+        </span>
+      </button>}
+
       <div style={{display:"grid",gridTemplateColumns:`repeat(${cols},minmax(0,1fr))`,gap:GAP}}>
         {ordenadas.map((a,idx)=>{
           const bloqueada=a.conta&&!logueado;
           const cor=corDe(a);
           return(
-            <button key={a.id} onClick={()=>onIr(a.id)}
+            <button key={a.id} title={a.ligazon?t(lang,"inicio.outraXanela"):undefined}
+              onClick={()=>a.ligazon?window.open(a.ligazon,"_blank","noopener"):onIr(a.id)}
               style={{
                 background:hover===a.id?cor+"14":T.bg2,
                 height:altoT,
@@ -242,11 +272,12 @@ export function Inicio({onIr,lang}){
               onMouseEnter={()=>setHover(a.id)}
               onMouseLeave={()=>setHover(null)}
             >
-              {bloqueada&&<span style={{
-                position:"absolute",top:6,right:6,...TYPE.caption,fontSize:"0.58rem",
-                color:T.text4,borderStyle:"solid",borderWidth:1,borderColor:T.border,
-                borderRadius:20,padding:"0.05rem 0.35rem",whiteSpace:"nowrap",
-              }}>{t(lang,"inicio.conta")}</span>}
+              {/* Un cadeado e non a palabra: en móbil o texto pisaba o icono. */}
+              {bloqueada&&<span title={t(lang,"inicio.conta")} style={{position:"absolute",top:7,right:8,opacity:0.8}}>
+                <Icona nome="admin" size={12} cor={T.text3} estilo="estilo2"/></span>}
+
+              {a.ligazon&&<span aria-hidden="true" style={{position:"absolute",top:5,right:9,
+                color:T.text3,fontSize:"0.8rem",fontWeight:700}}>↗</span>}
 
               {/* O icono é o protagonista: é o que se recoñece de lonxe e
                   sen ler. A 52 px aproveita a grella de 24 moito mellor
@@ -257,7 +288,7 @@ export function Inicio({onIr,lang}){
                 ...TYPE.h3,color:T.text,fontWeight:800,
                 fontSize:altoT>180?(axuda?"0.98rem":"1.05rem"):altoT>130?"0.95rem":"0.82rem",
                 letterSpacing:"-0.02em",lineHeight:1.2,
-                marginTop:altoT>180?(axuda?"0.7rem":"1rem"):"0.7rem",
+                marginTop:altoT>180?(axuda?"0.7rem":"1rem"):altoT<96?"0.4rem":"0.7rem",
               }}>
                 {TAB_LABELS[lang]?.[a.id]||a.id}
               </span>
@@ -276,7 +307,7 @@ export function Inicio({onIr,lang}){
                 marginTop:"0.5rem",display:"-webkit-box",
                 // Recórtase a 3 liñas: a altura da tarxeta é fixa e unha
                 // descrición longa desbordaría por abaixo.
-                WebkitLineClamp:altoT>200?4:3,
+                WebkitLineClamp:altoT>200?4:altoT<150?2:3,
                 WebkitBoxOrient:"vertical",overflow:"hidden",
                 maxWidth:"22ch",
               }}>{(DESCS[lang]||DESCS.gl)[a.id]||""}</span>}

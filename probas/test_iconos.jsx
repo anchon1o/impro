@@ -81,7 +81,7 @@ ok(`hai ${ESTILOS.length} estilos rexistrados`, ESTILOS.length>=10, ESTILOS.leng
 // ⚠️ O número escríbese a man a propósito: engadir un icono NECESARIO
 // baixa a cobertura de todos os estilos á vez, e ten que ser unha
 // decisión, non algo que pase só ao engadir unha área.
-ok('a app precisa 20 iconos', ICONOS_NECESARIOS.length===20, ICONOS_NECESARIOS.length);
+ok('a app precisa 22 iconos', ICONOS_NECESARIOS.length===22, ICONOS_NECESARIOS.length);
 const baseCob = cobertura('estilo2');
 ok('⚠️ o estilo de reserva está COMPLETO', baseCob.completo===true, `${baseCob.ten}/${baseCob.de}`);
 const parciais = ESTILOS.filter(e=>!e.completo);
@@ -97,7 +97,7 @@ ok('e a cobertura calcúlase, non se declara',
    parciais.every(e=>e.ten>0 && e.ten<e.de), parciais.map(e=>`${e.id}:${e.ten}`).join(' '));
 
 // ⚠️ Só se poden activar os completos
-ok('o activo de saída son os Emojis', estiloActual()==='emojis');
+ok('o activo de saída son os debuxados', estiloActual()==='estilo2');
 ok('⚠️ NON se pode activar un estilo incompleto… ', setEstilo('pixel')===true);
 // (setEstilo si o permite a nivel API; o que filtra é a interface)
 setEstilo('emojis');

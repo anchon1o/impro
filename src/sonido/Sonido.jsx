@@ -501,7 +501,7 @@ export function Sonido({
         <IconBtn T={T} label={escaleta ? 'Cambiar escaleta' : 'Importar escaleta'}
           onClick={() => setImportando((v) => !v)}>{importando ? '✕' : '⬇'}</IconBtn>
       )}
-      sen={escaleta || importando ? null : 'Importa unha escaleta de Sesións para seguir a función.'}>
+      sen={escaleta || importando ? null : 'Importa unha escaleta para seguir a función.'}>
       {importando && !modoFuncion && (
         <div style={{ marginBottom: '0.6rem' }}>
           <SelectorEscaleta compacto onPechar={() => setImportando(false)}

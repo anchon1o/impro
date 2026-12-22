@@ -34,12 +34,12 @@ export const useLang = () => useContext(LangCtx);
 import { TEXTOS, cargarTextos } from './textos.js';
 
 export const UI_STRINGS = {
-  es:{generar:"Generar",reto:"Reto",plano:"Plano",sesiones:"Sesiones",guia:"Guía",sonido:"Sonido",grupos:"Grupos",qr:"QR",ajustes:"Ajustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Estadísticas"},
-  gl:{generar:"Xerar",reto:"Reto",plano:"Plano",sesiones:"Sesións",guia:"Guía",sonido:"Son",grupos:"Grupos",qr:"QR",ajustes:"Axustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Axenda",estatisticas:"Estatísticas"},
-  en:{generar:"Generate",reto:"Challenge",plano:"Stage plan",sesiones:"Sessions",guia:"Guide",sonido:"Sound",grupos:"Groups",qr:"QR",ajustes:"Settings",manual:"Manual",admin:"Admin",universo:"Universe",axenda:"Calendar",estatisticas:"Stats"},
-  pt:{generar:"Gerar",plano:"Planta",reto:"Desafio",sesiones:"Sessões",guia:"Guia",sonido:"Som",grupos:"Grupos",qr:"QR",ajustes:"Definições",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Estatísticas"},
-  it:{generar:"Genera",plano:"Pianta",reto:"Sfida",sesiones:"Sessioni",guia:"Guida",sonido:"Suono",grupos:"Gruppi",qr:"QR",ajustes:"Impostazioni",manual:"Manuale",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Statistiche"},
-  ca:{generar:"Genera",plano:"Planta",reto:"Repte",sesiones:"Sessions",guia:"Guia",sonido:"So",grupos:"Grups",qr:"QR",ajustes:"Configuració",manual:"Manual",admin:"Admin",universo:"Univers",axenda:"Agenda",estatisticas:"Estadístiques"},
+  es:{generar:"Generar",reto:"Reto",plano:"Plano",sesiones:"Escaleta",guia:"Guía",sonido:"Sonido",grupos:"Grupos",qr:"QR",ajustes:"Ajustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Estadísticas",musica:"Música",luces:"Luces"},
+  gl:{generar:"Xerar",reto:"Reto",plano:"Plano",sesiones:"Escaleta",guia:"Guía",sonido:"Son",grupos:"Grupos",qr:"QR",ajustes:"Axustes",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Axenda",estatisticas:"Estatísticas",musica:"Música",luces:"Luces"},
+  en:{generar:"Generate",reto:"Challenge",plano:"Stage plan",sesiones:"Running order",guia:"Guide",sonido:"Sound",grupos:"Groups",qr:"QR",ajustes:"Settings",manual:"Manual",admin:"Admin",universo:"Universe",axenda:"Calendar",estatisticas:"Stats",musica:"Music",luces:"Lights"},
+  pt:{generar:"Gerar",plano:"Planta",reto:"Desafio",sesiones:"Alinhamento",guia:"Guia",sonido:"Som",grupos:"Grupos",qr:"QR",ajustes:"Definições",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Estatísticas",musica:"Música",luces:"Luzes"},
+  it:{generar:"Genera",plano:"Pianta",reto:"Sfida",sesiones:"Scaletta",guia:"Guida",sonido:"Suono",grupos:"Gruppi",qr:"QR",ajustes:"Impostazioni",manual:"Manuale",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Statistiche",musica:"Musica",luces:"Luci"},
+  ca:{generar:"Genera",plano:"Planta",reto:"Repte",sesiones:"Escaleta",guia:"Guia",sonido:"So",grupos:"Grups",qr:"QR",ajustes:"Configuració",manual:"Manual",admin:"Admin",universo:"Univers",axenda:"Agenda",estatisticas:"Estadístiques",musica:"Música",luces:"Llums"},
 };
 
 // ⚠️ O último `|| key` é unha rede de seguridade, non unha tradución: se

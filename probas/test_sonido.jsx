@@ -593,7 +593,7 @@ await act(async () => {
 await cadro();
 t = texto(r.toJSON());
 ok('hai panel de escaleta', t.includes('📋 Escaleta'));
-ok('  e di que se importa de Sesións', t.includes('Sesións'));
+ok('  e di que hai que importar unha', t.includes('Importa unha escaleta'));
 
 await act(async () => { porEtiqueta(r.toJSON(), 'Importar escaleta').props.onClick(); });
 await act(async () => { await new Promise((res) => setTimeout(res, 60)); });
