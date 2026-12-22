@@ -17,7 +17,7 @@ export const MANUAL_SECCIONES=[
   {id:"inicio",emoji:"🏠",titulo:"Pantalla de inicio",intro:"A app abre nunha botonera con todas as áreas á vista. O logo 🎭 da cabeceira devólvete aquí desde calquera sitio.",items:[
     {t:"Por que existe",d:"Antes a app abría en Xerar e o resto de áreas só se alcanzaban pola tira de pestanas, que en móbil hai que desprazar para descubrir o que hai ao final. Na botonera todas as áreas teñen o mesmo peso e o mesmo tamaño de pulsación."},
     {t:"Que cambia na interface",d:"Na botonera non se mostra a tira de pestanas: a propia botonera é a navegación. Ao entrar nunha área aparece o menú horizontal de sempre para moverte entre seccións sen volver ao inicio."},
-    {t:"Etiqueta «conta»",d:"As tarxetas de Sesións, Grupos e QR levan esa marca porque precisan iniciar sesión. Podes entrar igualmente e ver o que fan; pediráseche a conta ao gardar."},
+    {t:"Cadeado nas tarxetas",d:"As tarxetas de Escaleta, Grupos e QR levan un cadeado porque precisan iniciar sesión. Podes entrar igualmente e ver o que fan; pediráseche a conta ao gardar."},
   ]},
   {id:"generar",emoji:"🎲",titulo:"Xerador de estímulos",intro:"1.653 estímulos reais do grupo de impro. Xera palabras e escenas para exercicios.",items:[
     {t:"Categorías",d:"11 categorías: PROFESIÓN, LUGAR, EMOCIÓN, ACCIÓN, OBXECTO, SUPERPODER, ESTILO, DUDA, CONFESIÓN, FRASE e NOME. Cada unha ten nivel Simple (máis accesible) e Plus (máis creativo)."},
@@ -62,7 +62,7 @@ export const MANUAL_SECCIONES=[
     {t:"Como abrilo",d:"En escritorio, o botón ⏱ da cabeceira. En móbil, dentro do menú ⋯. Ábrese como barra fixa na parte inferior e péchase co ✕. Mentres está pechado recuperas ese espazo de pantalla."},
     {t:"Dous modos",d:"⏲ Conta atrás para limitar unha escena ou un exercicio, con campá ao rematar e barra de progreso. ⏱ Cronómetro ascendente para medir canto dura algo sen límite previo. Cámbiase no despregable da esquerda."},
     {t:"Editar o tempo",d:"Toca as cifras cando estea detido e escribe. Acepta só minutos («5») ou minutos e segundos («4:30»). Tamén hai presets rápidos de 30 s a 10 min en conta atrás."},
-    {t:"Controis",d:"▶ inicia ou continúa, ⏸ pausa, ↺ reinicia ao valor de partida. Desde Sesións tamén se pode lanzar directamente cun tempo dado: se o temporizador estaba pechado, ábrese só."},
+    {t:"Controis",d:"▶ inicia ou continúa, ⏸ pausa, ↺ reinicia ao valor de partida. Desde Escaleta tamén se pode lanzar directamente cun tempo dado: se o temporizador estaba pechado, ábrese só."},
     {t:"No proxector",d:"O que marca o temporizador reflíctese na Pantalla Pública, para que a sala vexa o tempo que queda."},
   ]},
   {id:"grupos",emoji:"👥",titulo:"Xestor de grupos",intro:"Xestiona os teus grupos de impro con membros e estadísticas.",items:[

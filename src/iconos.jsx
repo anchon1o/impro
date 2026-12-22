@@ -114,6 +114,12 @@ const ALTERNATIVOS = {
     sonido: (
       <><rect x="5.2" y="3" width="1.2" height="18" rx="0.6" fill="currentColor"/> <rect x="11.4" y="3" width="1.2" height="18" rx="0.6" fill="currentColor"/> <rect x="17.6" y="3" width="1.2" height="18" rx="0.6" fill="currentColor"/> <rect x="3.8" y="7.2" width="4" height="2.7" rx="0.65" fill="currentColor"/> <rect x="10" y="13.1" width="4" height="2.7" rx="0.65" fill="currentColor"/> <rect x="16.2" y="8.6" width="4" height="2.7" rx="0.65" fill="currentColor"/> <circle cx="2.4" cy="6.2" r="0.65" fill="currentColor"/> <circle cx="2.4" cy="9.2" r="0.65" fill="currentColor"/> <circle cx="2.4" cy="12.2" r="0.65" fill="currentColor" fillOpacity="0.45"/> <circle cx="2.4" cy="15.2" r="0.65" fill="currentColor"/> <circle cx="21.6" cy="7.2" r="0.65" fill="currentColor"/> <circle cx="21.6" cy="10.2" r="0.65" fill="currentColor"/> <circle cx="21.6" cy="13.2" r="0.65" fill="currentColor" fillOpacity="0.45"/> <circle cx="21.6" cy="16.2" r="0.65" fill="currentColor"/></>
     ),
+    musica: (
+      <><path d="M8 4.6 20 2.4v13.2h-2.2V7.4L10.2 8.8v9.4H8Z" fill="currentColor"/> <ellipse cx="7" cy="18.4" rx="3.3" ry="2.7" fill="currentColor"/> <ellipse cx="16.8" cy="15.9" rx="3.3" ry="2.7" fill="currentColor" fillOpacity="0.45"/></>
+    ),
+    luces: (
+      <><path d="M8.6 2.2h6.8v2.2H8.6Z" fill="currentColor"/> <path d="M7.6 5.2h8.8l1.2 5.6H6.4Z" fill="currentColor"/> <path d="M6.2 12h11.6l3.4 9.6H2.8Z" fill="currentColor" fillOpacity="0.45"/> <circle cx="12" cy="17.4" r="1.9" fill="currentColor"/></>
+    ),
     tema: (
       <><path fillRule="evenodd" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Zm0 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z" fill="currentColor"/> <path d="M12 5C8.13 5 5 8.13 5 12s3.13 7 7 7Z" fill="currentColor"/></>
     ),
@@ -386,7 +392,7 @@ const ALTERNATIVOS = {
   },
 };
 
-// Os 19 que a app usa de verdade.
+// Os 22 que a app usa de verdade.
 // ⚠️ Os ~40 SÍMBOLOS DE PLANO NON ENTRAN AQUÍ. Este array é a vara de
 // medir da cobertura dos estilos alternativos: hoxe son 19 iconos e
 // cada estilo alternativo trae 2. Meterlle os símbolos do debuxo
@@ -396,7 +402,7 @@ const ALTERNATIVOS = {
 // `plano/iconosPlano.jsx`.
 export const ICONOS_NECESARIOS = [
   'generar', 'plano', 'reto', 'sonido', 'guia', 'sesiones', 'grupos', 'qr',
-  'universo', 'axenda', 'estatisticas', 'manual', 'ajustes',
+  'universo', 'axenda', 'estatisticas', 'manual', 'ajustes', 'musica', 'luces',
   'admin', 'endirecto', 'proxeccion', 'temporizador', 'idioma', 'tema', 'salir',
 ];
 
@@ -429,6 +435,8 @@ const EMOJIS = {
   estatisticas: '📊',
   manual: '📘',
   ajustes: '⚙️',
+  musica: '🎹',
+  luces: '🔦',
   admin: '🔐',
   endirecto: '🎬',
   proxeccion: '📺',
@@ -482,9 +490,10 @@ export const ESTILOS = Object.keys(SETS).map((id) => ({
 // Estilo activo. Vive fóra de React para que `Icona` non precise
 // contexto: son centos de iconos e pasar un provider por todos custa
 // máis do que aforra.
-// Por defecto, os emojis: é o que estaba antes e o que mellor se
-// recoñece sen ler. Os outros dous están a un toque en Axustes.
-let ESTILO = 'emojis';
+// Por defecto, os debuxados (decisión do 22/12/2026, proposta D): cada
+// área leva a súa cor e vense igual en iPhone, Android e ordenador. Os
+// emojis seguen a un toque en Axustes, e quen xa os escollera consérvaos.
+let ESTILO = 'estilo2';
 const oíntes = new Set();
 
 export function estiloActual() { return ESTILO; }

@@ -44,7 +44,11 @@ ok('non quedou etiqueta de Cabina', ['es','gl','en'].every(l=>!UI_STRINGS[l].sho
 // ⚠️ O número non se escribe a man: o límite real é canto cabe cunha
 // tarxeta usable, e iso compróbao `test_invariantes`. Aquí só se fixa
 // que non medre sen que ninguén se decate.
-ok('a botonera vai en 12 áreas: entra Estatísticas', AREAS.length===12, AREAS.length);
+ok('a botonera vai en 14 áreas: entran Música e Luces', AREAS.length===14, AREAS.length);
+// ⚠️ Unha área que non abre outra app ten que ter pestana: se non, premela
+// deixaría a pantalla baleira.
+ok('⚠️ toda área ten pestana ou ligazón', AREAS.every(a=>a.ligazon?/^https:\/\//.test(a.ligazon):TABS.some(t=>t.id===a.id)),
+   AREAS.filter(a=>!a.ligazon&&!TABS.some(t=>t.id===a.id)).map(a=>a.id).join());
 // ⚠️ R10a · Reto era o mesmo que Xerar por outra porta. Non pode quedar
 // nas dúas: se volve á botonera, volve o erro de B16.
 ok('⚠️ Reto xa non é área', !AREAS.some(a=>a.id==='reto'));
@@ -108,10 +112,18 @@ let j=r2.toJSON();
 const grandes = iconosDe(j).filter(n=>n>=28);
 ok(`⚠️ os 11 iconos das áreas van grandes (${grandes.length} a 28px ou máis)`,
    grandes.length>=11, grandes.length);
-// ⚠️ Agora veñen ACESAS por defecto: a preferencia gárdase e o valor
-// inicial é `true`. O botón `?` segue acendéndoas e apagándoas.
-ok('⚠️ as descricións veñen acesas de saída',
-   texto(j).includes('Estímulos por categoría,'), texto(j).slice(0,200));
+// ⚠️ Proposta D: veñen APAGADAS por defecto. O botón `?` acéndeas.
+ok('⚠️ as descricións veñen apagadas de saída',
+   !texto(j).includes('Estímulos por categoría,'), texto(j).slice(0,200));
+const premer = async (etq) => {
+  const b=[];(function w(n){if(!n||typeof n!=='object')return;
+    if(Array.isArray(n))return n.forEach(w); if(n.type==='button')b.push(n);
+    (n.children||[]).forEach(w);})(r2.toJSON());
+  await act(async()=>{ b.find(x=>(x.props['aria-label']||'').includes(etq)).props.onClick(); });
+  j=r2.toJSON();
+};
+await premer('Que fai cada área');
+ok('e co botón acéndense', texto(j).includes('Estímulos por categoría,'));
 ok('pero os nomes si', texto(j).includes('Xerar') && texto(j).includes('Guía'));
 
 // O botón de axuda amosa e agocha
@@ -167,15 +179,16 @@ function iconosDe(j){const a=[];(function w(n){if(!n||typeof n!=='object')return
 
 const RESERVA={movil:150,pc:178};
 for (const [w,h,nome,cols] of [[390,844,'iPhone',3],[768,1024,'iPad V',4],
-                               [1024,768,'iPad H',5],[1440,900,'Escritorio',5]]) {
+                               [1024,768,'iPad H',5],[1440,900,'Escritorio',5],[375,667,'Móbil baixo',3]]) {
+  localStorage.clear();
   window.innerWidth=w; window.innerHeight=h;
   let rv=null;
-  await act(async()=>{ rv=TestRenderer.create(marco(<Inicio lang="gl" onIr={()=>{}}/>)); });
+  await act(async()=>{ rv=TestRenderer.create(marco(<Inicio lang="gl" onIr={()=>{}} onDirecto={()=>{}}/>)); });
   const j=rv.toJSON();
   const t=tarxetas(j), sv=iconosDe(j).filter(x=>x>=28);
   const filas=Math.ceil(AREAS.length/cols);
   const alto=t[0]?t[0].props.style.height:0;
-  const total=alto*filas+(w<560?9:12)*(filas-1)+(w<560?RESERVA.movil:RESERVA.pc);
+  const total=alto*filas+(w<560?9:12)*(filas-1)+(w<560?RESERVA.movil+69+38:RESERVA.pc+80);
   ok(`${nome} · as ${AREAS.length} tarxetas teñen alto calculado (${Math.round(alto)}px)`, t.length===AREAS.length, t.length);
   ok(`  e caben na pantalla sen desprazar (${Math.round(total)} de ${h}px)`, total<=h+2, `${Math.round(total)}>${h}`);
   const ic=sv[0]||0;

@@ -140,3 +140,17 @@ Revisados o 8/12. Os resoltos xa están marcados en Admin → Reportes coa nota 
 ---
 
 *Engade aquí calquera idea ou bug que detectes. Non filtres.*
+
+## Integración das apps soltas (22/12/2026)
+
+Decisión: unha soa app cunha **sala compartida** e papeis por aparato (mando,
+elenco, son, luces, público). As apps soltas seguen vivas para quen as queira
+usar fóra da impro. Deseño: **proposta D** (botonera de iconos debuxados).
+
+- [x] **F1 · Deseño e inicio.** Iconos debuxados por defecto, botón «En directo», Sesións → Escaleta, áreas-ponte Música (Acordarche) e Luces (Goboteca).
+- [ ] **F2 · Sala única** con papeis e o directo de `escaletasimpro` no canto de ModoShow, coa barra de pasos.
+- [ ] **F3 · Son na escaleta**: motor de `sondoxou`; cada paso leva os seus sons.
+- [ ] **F4 · Música** (`acordarche`) dentro; unha base asignable a un paso.
+- [ ] **F5 · Luces** (`goboteca`) como papel da sala; un gobo por paso.
+- [ ] **F6 · Carteis** por compañía (Grupos), publicación e historia.
+- Toxo: fóra por agora; trátase na súa propia conversa.

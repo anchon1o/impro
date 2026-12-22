@@ -260,8 +260,9 @@ ok('⚠️ e non queda ningunha descrición orfa sen declarar', orfas.length ===
 ok('e as declaradas teñen razón escrita',
   Object.values(ORFAS_OK).every((r) => r.length > 20));
 
-// Toda pestana ten etiqueta e todo o que está na botonera é pestana.
-const semRuta = AREAS.filter((a) => !TABS.some((t) => t.id === a.id)).map((a) => a.id);
+// Todo o que está na botonera é pestana, agás as áreas-ponte (`ligazon`),
+// que abren unha app á parte noutra xanela.
+const semRuta = AREAS.filter((a) => !a.ligazon && !TABS.some((t) => t.id === a.id)).map((a) => a.id);
 ok('⚠️ toda área da botonera é tamén pestana', semRuta.length === 0, semRuta.join(' '));
 
 // ═══════════════════════════════════════════════════════════════════

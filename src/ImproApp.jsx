@@ -240,9 +240,10 @@ function AppInner({perfil,publico}={}){
             {!esMovil&&<button onClick={()=>setPubOpen(p=>!p)} title={t(lang,"proxeccion.titulo")} style={{background:"none",border:"none",borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.9rem",opacity:pubOpen?1:0.65,filter:pubOpen?"none":"grayscale(0.4)",transition:"opacity 0.2s",display:"flex",alignItems:"center",gap:"0.3rem",color:T.text2,fontFamily:"inherit"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=pubOpen?1:0.65}>
               <Icona nome="proxeccion" size={18}/>{esPC&&<span style={{fontSize:"0.72rem",fontWeight:600,whiteSpace:"nowrap"}}>{t(lang,"proxeccion.titulo")}</span>}
             </button>}
-            <button onClick={()=>setModoShow(true)} title={t(lang,"show.enDirecto")} style={{background:T.info,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#000",fontWeight:700,fontFamily:"inherit",flexShrink:0,display:"flex",alignItems:"center",gap:"0.3rem"}}>
+            {/* No inicio xa está o botón grande: aquí só nas demais pantallas. */}
+            {tab!=="inicio"&&<button onClick={()=>setModoShow(true)} title={t(lang,"show.enDirecto")} style={{background:T.info,border:"none",borderRadius:8,padding:"0.35rem 0.7rem",cursor:"pointer",fontSize:"0.75rem",color:"#000",fontWeight:700,fontFamily:"inherit",flexShrink:0,display:"flex",alignItems:"center",gap:"0.3rem"}}>
               <Icona nome="endirecto" size={18}/>{esPC&&<span style={{whiteSpace:"nowrap"}}>{t(lang,"show.enDirecto")}</span>}
-            </button>
+            </button>}
             {/* V01 · Admin sae da botonera e sobe aquí. Só para admins. */}
             {!esMovil&&esAdmin&&<button onClick={()=>{setMenuAberto(false);changeTab("admin");}} title="Admin" style={{background:tab==="admin"?T.danger+"22":"none",border:`1px solid ${tab==="admin"?T.danger:"transparent"}`,borderRadius:8,padding:"0.3rem 0.45rem",cursor:"pointer",fontSize:"0.9rem",opacity:tab==="admin"?1:0.65,transition:"opacity 0.2s",flexShrink:0,fontFamily:"inherit",position:"relative"}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=tab==="admin"?1:0.65}><Icona nome="admin" size={18}/>
               {/* ⚠️ O número e non un punto: «hai algo» e «hai 14
@@ -341,7 +342,7 @@ function AppInner({perfil,publico}={}){
       <div className="tab-content" key={tab}>
         <LimiteErro onde={tab} T={T}>
         <Suspense fallback={<Cargando T={T} lang={lang}/>}>
-        {tab==="inicio"&&<Inicio lang={lang} onIr={id=>changeTab(id)}/>}
+        {tab==="inicio"&&<Inicio lang={lang} onIr={id=>changeTab(id)} onDirecto={()=>setModoShow(true)}/>}
         {tab==="generar"&&<TabGenerar onStimulus={s=>setPubStimulus(s)}/>}
         {tab==="sesiones"&&<LoginGate titulo={t(lang,"loginGate.sesions.titulo")} descricion={t(lang,"loginGate.sesions.desc")}><TabSesiones onLaunchTimer={launchTimer} grupoActivo={grupoActivo}/></LoginGate>}
         {tab==="guia"&&<TabGuia/>}
