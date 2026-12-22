@@ -158,6 +158,7 @@ await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Nova escaleta')
 await cadro();
 t=texto(r.toJSON());
 ok('⚠️ «Nova escaleta» ofrece estruturas', t.includes('En branco') && t.includes('Ensaio'), t.slice(0,300));
+ok('⚠️ e os modelos rápidos de Sesións', ['Quecemento rápido','Sesión musical','Show Harold'].every((x) => t.includes(x)), t.slice(0,400));
 await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Ensaio') && !texto(b).includes('En branco')).props.onClick(); });
 await cadro();
 t=texto(r.toJSON());

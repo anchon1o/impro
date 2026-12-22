@@ -344,6 +344,14 @@ export const ESTRUTURAS = [
     bloques: [['juego', 20], ['formato', 30], ['pausa', 15], ['formato', 30], ['cierre', 5]] },
   { id: 'obradoiro', nome: 'sesions.estrutura.obradoiro', tipo: 'obradoiro',
     bloques: [['calentamiento', 20], ['entrenamiento', 40], ['pausa', 15], ['juego', 30], ['formato', 45], ['cierre', 15]] },
+  // Os «Modelos rápidos» de Sesións (22/12/2026): antes só se vían detrás
+  // dun botón e abrían outro editor. O de 90 min é o «Ensaio» de arriba.
+  { id: 'quecemento', nome: 'sesions.estrutura.quecemento', tipo: 'ensaio',
+    bloques: [['calentamiento', 10], ['entrenamiento', 15], ['cierre', 5]] },
+  { id: 'musical', nome: 'sesions.estrutura.musical', tipo: 'ensaio',
+    bloques: [['calentamiento', 10], ['musical', 15], ['pausa', 7], ['musical', 15], ['musical', 15], ['cierre', 5]] },
+  { id: 'harold', nome: 'sesions.estrutura.harold', tipo: 'espectaculo',
+    bloques: [['calentamiento', 15], ['formato', 45]] },
 ];
 
 const CLAVE_ESTRUTURAS = 'impro_estruturas_v1';
