@@ -38,7 +38,7 @@ export const MANUAL_SECCIONES=[
     {t:"Onde se garda",d:"Sen conta, os planos gárdanse neste aparello. Con conta van á nube e podes abrilos noutro. Os locais non se soben sós ao iniciar sesión: dise cales se poderían subir e decides ti."},
   ]},
   {id:"sesiones",emoji:"📋",titulo:"Planificación de sesións",intro:"Organiza, rexistra e cronometra as túas sesións de ensaio.",items:[
-    {t:"Plantillas",d:"4 plantillas predefinidas: Entrenamento estándar 90min, Calentamento rápido 30min, Show Harold 60min e Sesión musical 75min. Cárgaas e modifícaas ao teu gusto."},
+    {t:"Modelos",d:"Ao premer «Nova escaleta» escolles por onde empezar: en branco, ensaio, clase, espectáculo, obradoiro, quecemento rápido, sesión musical ou show Harold. Todo se pode cambiar, e coa ★ gardas a túa propia forma para reutilizala."},
     {t:"Bloques",d:"Cada sesión ten bloques con tipo (calentamento, entrenamento, xogo...), título, duración e notas. Marca como completados durante a sesión."},
     {t:"Timer integrado",d:"Cada bloque ten ▶ timer que lanza o temporizador flotante (barra inferior) coa duración exacta do bloque."},
     {t:"Historial",d:"As sesións gardadas quedan en Supabase con data, minutos totais e bloques completados."},
