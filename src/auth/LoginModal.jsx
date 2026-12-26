@@ -3,9 +3,10 @@
 // Xerado automaticamente na división de ImproApp.jsx (T04)
 // ============================================================
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { t, useLang, idiomaGardado, useTheme, mkS, FONT_UI, TYPE } from '../core.jsx';
 import { signUp, signIn, resetPassword, usuarioLibre, normalizarUsuario } from '../auth.js';
+import { cagandoVisible, entrarConCagando, TEXTO_CAGANDO } from '../cagando.js';
 
 // ⚠️ O IDIOMA NON VÉN DO CONTEXTO. Este modal móntase desde `AuthGate`,
 // que envolve a app e queda FÓRA de `LangCtx`. `useLang()` aquí é
@@ -24,6 +25,8 @@ export function LoginModal({onClose,aviso}){
   // verse ao abrir: senón non hai forma de saber por que non pasou nada.
   const [msg,setMsg]=useState(aviso?{t:"err",m:aviso}:null);
   const [loading,setLoading]=useState(false);
+  const [cagando,setCagando]=useState(false);
+  useEffect(()=>{let vivo=true;cagandoVisible().then(v=>{if(vivo)setCagando(v);});return()=>{vivo=false;};},[]);
 
   const submit=async()=>{
     if(!email.trim()){setMsg({t:"err",m:mode==="login"?"auth.introduceEmailOuUsuario":"auth.introduceEmail"});return;}
@@ -87,6 +90,8 @@ export function LoginModal({onClose,aviso}){
         <button onClick={submit} disabled={loading} style={{...S.btn(T.accent),width:"100%",padding:"0.7rem",opacity:loading?0.6:1}}>
           {loading?"…":t(lang,mode==="signup"?"auth.crearConta":mode==="reset"?"auth.enviarEmail":"auth.entrar")}
         </button>
+
+        {cagando&&mode!=="reset"&&<button onClick={()=>entrarConCagando().catch(()=>setMsg({t:"err",m:"auth.erroSesion"}))} style={{...S.btn(T.bg3,T.text),width:"100%",padding:"0.7rem"}}>{TEXTO_CAGANDO[lang]||TEXTO_CAGANDO.gl}</button>}
 
         <button onClick={()=>{setMode(mode==="reset"?"login":"reset");setMsg(null);}} style={{background:"none",border:"none",color:T.text3,fontSize:"0.78rem",cursor:"pointer",fontFamily:"inherit"}}>
           {t(lang,mode==="reset"?"auth.volver":"auth.esquecin")}

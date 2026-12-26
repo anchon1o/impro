@@ -21,6 +21,7 @@ import { Bandeira } from './bandeiras.jsx';
 
 import { contarPendentes } from './pendentes.js';
 import { LoginModal } from './auth/LoginModal.jsx';
+import { voltaDeCagando, rematarCagando } from './cagando.js';
 import { NovoContrasinal } from './auth/NovoContrasinal.jsx';
 import { LoginGate } from './auth/LoginGate.jsx';
 import { Inicio } from './Inicio.jsx';
@@ -402,6 +403,7 @@ function AuthGate(){
     // ⚠️ Cando a ligazón do correo caduca NON hai evento ningún: Supabase
     // só deixa `#error=…` na URL. Sen mirar isto, unha ligazón vella
     // parece que non fai nada, que é exactamente o que se contaba.
+    if(voltaDeCagando())rematarCagando().then(ok=>{if(!ok){setAvisoUrl("auth.erroSesion");setShowLogin(true);}});
     const a=avisoDaUrl();
     if(a){setAvisoUrl(a);limparUrl();}
     const unsub=onAuthChange((s,evento)=>{
