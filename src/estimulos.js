@@ -68,6 +68,7 @@ export const IDIOMAS = [
 export const CAT_ICONS_FALLBACK = {
   'PROFESIÓN': '💼', 'OBJETO': '🎱', 'LUGAR': '📍', 'EMOCIÓN': '❤️', 'ACCIÓN': '🏃',
   'NOMBRE': '🪪', 'SUPERPODER': '🦸', 'ESTILO': '📺', 'DUDA': '❓', 'CONFESIÓN': '🤭',
+  'SECRETO': '🤫', 'TÍTULO': '🎬', 'PRIMERA FRASE': '🗣️',
   'FRASE': '💬', 'RELACIÓN': '👥', 'OBJETIVO': '🎯', 'ÉPOCA': '⏳', 'WIKIPEDIA': '📚',
 };
 

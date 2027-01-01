@@ -21,11 +21,12 @@ export const ESCENAS_BASE = [
   { id: 'conflito', cats: ['RELACIÓN', 'LUGAR', 'OBJETIVO'] },
   { id: 'absurda', cats: ['PROFESIÓN', 'SUPERPODER', 'LUGAR'] },
   { id: 'epoca', cats: ['PROFESIÓN', 'ÉPOCA', 'LUGAR', 'ESTILO'] },
-  { id: 'segredo', cats: ['RELACIÓN', 'LUGAR', 'CONFESIÓN'] },
+  { id: 'segredo', cats: ['RELACIÓN', 'LUGAR', 'SECRETO'] },
+  { id: 'titulo', cats: ['TÍTULO', 'ESTILO', 'PRIMERA FRASE'] },
   { id: 'completa', cats: ['PROFESIÓN', 'RELACIÓN', 'LUGAR', 'ÉPOCA', 'OBJETIVO', 'EMOCIÓN'] },
 ];
 // Orde en que se le unha situación: primeiro quen, despois onde…
-const ORDE = ['PROFESIÓN', 'NOMBRE', 'RELACIÓN', 'LUGAR', 'ÉPOCA', 'ACCIÓN', 'OBJETIVO', 'EMOCIÓN', 'OBJETO', 'SUPERPODER', 'DUDA', 'CONFESIÓN', 'FRASE', 'ESTILO'];
+const ORDE = ['TÍTULO', 'PROFESIÓN', 'NOMBRE', 'RELACIÓN', 'LUGAR', 'ÉPOCA', 'ACCIÓN', 'OBJETIVO', 'EMOCIÓN', 'OBJETO', 'SUPERPODER', 'DUDA', 'CONFESIÓN', 'SECRETO', 'FRASE', 'ESTILO', 'PRIMERA FRASE'];
 const ordenar = (cats) => [...cats].sort((a, b) => (ORDE.indexOf(a) + 1 || 99) - (ORDE.indexOf(b) + 1 || 99));
 const mesma = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 

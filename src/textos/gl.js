@@ -1042,4 +1042,8 @@ export default {
   'axustes.cp.exportado': 'Exportado',
   'axustes.cp.importado': 'Importado: {n} seccións. Recarga para aplicar.',
   'axustes.cp.malo': 'O ficheiro non é válido.',
+  'xerar.q.SECRETO': 'Que agocha',
+  'xerar.q.TÍTULO': 'Como se titula',
+  'xerar.q.PRIMERA FRASE': 'Como empeza',
+  'xerar.p.titulo': 'Con título',
 };

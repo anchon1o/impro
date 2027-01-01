@@ -1042,4 +1042,8 @@ export default {
   'axustes.cp.exportado': 'Exported',
   'axustes.cp.importado': 'Imported: {n} sections. Reload to apply.',
   'axustes.cp.malo': 'That file isn’t valid.',
+  'xerar.q.SECRETO': 'What they’re hiding',
+  'xerar.q.TÍTULO': 'What it’s called',
+  'xerar.q.PRIMERA FRASE': 'How it starts',
+  'xerar.p.titulo': 'With a title',
 };
