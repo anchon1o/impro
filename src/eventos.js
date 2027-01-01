@@ -213,6 +213,7 @@ export const DIAS_SEMANA_LANG = {
   pt: ['2ª', '3ª', '4ª', '5ª', '6ª', 'Sá', 'Do'],
   it: ['Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa', 'Do'],
   ca: ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'],
+  eu: ['Al', 'Ar', 'Az', 'Og', 'Or', 'Lr', 'Ig'],
 };
 
 export const MESES_LANG = {
@@ -228,6 +229,8 @@ export const MESES_LANG = {
        'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'],
   ca: ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny',
        'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'],
+  eu: ['Urtarrila', 'Otsaila', 'Martxoa', 'Apirila', 'Maiatza', 'Ekaina',
+       'Uztaila', 'Abuztua', 'Iraila', 'Urria', 'Azaroa', 'Abendua'],
 };
 
 // Abreviaturas para as fichas de evento, onde a data vai en pouco sitio.
@@ -238,6 +241,7 @@ export const MESES_CURTOS_LANG = {
   pt: ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],
   it: ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],
   ca: ['gen','feb','març','abr','maig','juny','jul','ago','set','oct','nov','des'],
+  eu: ['urt','ots','mar','api','mai','eka','uzt','abu','ira','urr','aza','abe'],
 };
 
 export const diasSemana = (lang) => DIAS_SEMANA_LANG[lang] || DIAS_SEMANA_LANG.gl;

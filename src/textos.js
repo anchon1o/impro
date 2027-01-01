@@ -33,6 +33,7 @@ const CARGADORES = {
   pt: () => import('./textos/pt.js'),
   it: () => import('./textos/it.js'),
   ca: () => import('./textos/ca.js'),
+  eu: () => import('./textos/eu.js'),
 };
 
 export const IDIOMAS_TEXTOS = ['gl', ...Object.keys(CARGADORES)];

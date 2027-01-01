@@ -7,7 +7,10 @@ import { useState, useEffect } from 'react';
 import { useAuth, t, useTheme, ls, mkS, colorTipo, rexistrarTipos, EditorDinamica, useDinamicas, AvisoDinamicas, TYPE, useLang} from '../core.jsx';
 import { LevarAEscaleta } from './LevarAEscaleta.jsx';
 import { filtrarEOrdenar, onde, ORDES } from '../dinamicasBusca.js';
+import { aplicarEdicion, clavePersoas, nomeDoTipo } from '../dinamicasIdioma.js';
 import { saveDinamica, deleteDinamica, cargarTiposDinamica, aoCambiarTipos, saveFavDins, sincronizarFavoritos } from '../db.js';
+
+const ONDE={"descrición":"guia.onde.descricion",pasos:"guia.onde.pasos","obxectivo":"guia.onde.obxectivo",variantes:"guia.onde.variantes","autoría":"guia.onde.autoria"};
 
 export function TabGuia(){
   const {T}=useTheme();
@@ -49,18 +52,22 @@ export function TabGuia(){
   const usos=(ls.get("impro_stats",{}).dins)||{};
   const lista=filtrarEOrdenar(dinamicas,{busca:search,filtro,orde,favs:favDins,usos});
   const openNew=()=>{if(!logueado){pedirLogin();return;}setEditId(null);setForm(FORM0);setShowForm(true);setSel(null);};
+  const nomeTipo=id=>nomeDoTipo(tipos,id);
+  const persoas=p=>clavePersoas(p)?t(lang,clavePersoas(p)):p;
   const openEdit=d=>{setEditId(d.id);setForm({...d,pasos:(d.pasos||[]).join("\n"),variantes:(d.variantes||[]).join("\n")});setShowForm(true);setSel(null);};
   const saveForm=async()=>{
-    const d={...form,id:editId||String(Date.now()),duracion:Number(form.duracion),pasos:form.pasos.split("\n").map(s=>s.trim()).filter(Boolean),variantes:form.variantes.split("\n").map(s=>s.trim()).filter(Boolean)};
+    const escrita={...form,id:editId||String(Date.now()),duracion:Number(form.duracion),pasos:form.pasos.split("\n").map(s=>s.trim()).filter(Boolean),variantes:form.variantes.split("\n").map(s=>s.trim()).filter(Boolean)};
+    // Edítase no idioma que se está a ler, sen pisar o orixinal.
+    const d=editId?aplicarEdicion(escrita,dinamicas.find(x=>x.id===editId),lang||"gl"):escrita;
     const updated=editId?dinamicas.map(x=>x.id===editId?d:x):[...dinamicas,d];
     setDinamicas(updated);await saveDinamica(d);setShowForm(false);
   };
-  const deleteDin=async id=>{if(!confirm("¿Eliminar esta dinámica?"))return;const u=dinamicas.filter(d=>d.id!==id);setDinamicas(u);await deleteDinamica(id);setSel(null);};
+  const deleteDin=async id=>{if(!confirm(t(lang,"guia.eliminarSegura")))return;const u=dinamicas.filter(d=>d.id!==id);setDinamicas(u);await deleteDinamica(id);setSel(null);};
 
   if(showForm)return(<div>
     <button onClick={()=>setShowForm(false)} style={{...S.btn(T.bg3,T.text2),marginBottom:"1rem"}}>{t(lang,"guia.volver")}</button>
     <EditorDinamica form={form} setForm={setForm} onGardar={saveForm} onCancelar={()=>setShowForm(false)}
-      editando={!!editId} tiposDisponibles={tipos.map(t=>t.id)}/>
+      editando={!!editId} tiposDisponibles={tipos.map(x=>x.id)} nomesTipos={Object.fromEntries(tipos.map(x=>[x.id,x.nome]))}/>
   </div>);
 
 
@@ -68,12 +75,12 @@ export function TabGuia(){
     <div style={{display:"flex",gap:"0.5rem",marginBottom:"1rem",flexWrap:"wrap"}}>
       <button onClick={()=>setSel(null)} style={S.btn(T.bg3,T.text2)}>{t(lang,"guia.volver")}</button>
       <button onClick={()=>setLevar(true)} style={S.btn(T.accent)}>+ {t(lang,"escena.levar")}</button>
-      <button onClick={()=>toggleFavDin(sel.id)} style={{...S.btn(isFav(sel.id)?T.warn:T.bg3,isFav(sel.id)?"#000":T.text2)}}>{isFav(sel.id)?"★ Favorita":"☆ Favorita"}</button>
+      <button onClick={()=>toggleFavDin(sel.id)} style={{...S.btn(isFav(sel.id)?T.warn:T.bg3,isFav(sel.id)?"#000":T.text2)}}>{(isFav(sel.id)?"★ ":"☆ ")+t(lang,"guia.favorita")}</button>
       <button onClick={()=>openEdit(sel)} style={S.btn(T.bg3,T.text2)}>{t(lang,"guia.editar")}</button>
       <button onClick={()=>deleteDin(sel.id)} style={{...S.btn(T.bg3),color:T.danger}}>{t(lang,"guia.eliminar")}</button>
     </div>
     <div style={{...S.panel,border:`1.5px solid ${colorTipo(T,sel.tipo)}33`,borderLeft:`4px solid ${colorTipo(T,sel.tipo)}`}}>
-      <div style={{display:"flex",gap:"0.55rem",marginBottom:"0.9rem",flexWrap:"wrap",alignItems:"center"}}><span style={S.tag(colorTipo(T,sel.tipo))}>{sel.tipo.toUpperCase()}</span><span style={{color:T.text3,fontSize:"0.78rem"}}>⏱ {sel.duracion}min · 👥 {sel.participantes}</span></div>
+      <div style={{display:"flex",gap:"0.55rem",marginBottom:"0.9rem",flexWrap:"wrap",alignItems:"center"}}><span style={S.tag(colorTipo(T,sel.tipo))}>{nomeTipo(sel.tipo).toUpperCase()}</span><span style={{color:T.text3,fontSize:"0.78rem"}}>⏱ {sel.duracion}min · 👥 {persoas(sel.participantes)}</span></div>
       <h2 style={{color:T.text,fontWeight:900,fontSize:"1.4rem",margin:"0 0 0.65rem"}}>{sel.nombre}</h2>
       <p style={{color:T.text2,lineHeight:1.6,marginBottom:"1.1rem"}}>{sel.descripcion}</p>
       <p style={S.ptitle(colorTipo(T,sel.tipo))}>{t(lang,"guia.pasos")}</p>
@@ -84,7 +91,7 @@ export function TabGuia(){
         <p style={{color:T.danger,fontSize:"0.82rem",margin:0,lineHeight:1.5}}>{sel.licencia}</p>
       </div>}
       {sel.autoria&&<p style={{color:T.text3,fontSize:"0.78rem",marginTop:"1rem",lineHeight:1.5}}><strong style={{color:T.text2}}>{t(lang,"guia.autoria")}</strong> {sel.autoria}</p>}
-      {sel.fuente&&<p style={{color:T.text4,fontSize:"0.72rem",marginTop:sel.autoria?"0.4rem":"1.1rem",paddingTop:"0.6rem",borderTop:`1px solid ${T.border}`}}>Catalogada a partir de {sel.fuente}</p>}
+      {sel.fuente&&<p style={{color:T.text4,fontSize:"0.72rem",marginTop:sel.autoria?"0.4rem":"1.1rem",paddingTop:"0.6rem",borderTop:`1px solid ${T.border}`}}>{t(lang,"reto.fonte",{n:sel.fuente})}</p>}
     </div>
     {levar&&<LevarAEscaleta dinamica={sel} onPechar={()=>setLevar(false)}/>}
   </div>);
@@ -99,11 +106,11 @@ export function TabGuia(){
       <button onClick={recargar} title={t(lang,"guia.recargar")} style={{...S.btn(T.bg3,T.text4),...TYPE.caption}}>↺</button>
     </div>
     <div style={{display:"flex",gap:"0.3rem",marginBottom:"1rem",flexWrap:"wrap"}}>
-      <select value={orde} onChange={e=>cambiarOrde(e.target.value)} aria-label="Ordenar por"
+      <select value={orde} onChange={e=>cambiarOrde(e.target.value)} aria-label={t(lang,"guia.ordenar")}
         style={{...S.input,width:"auto",minHeight:32,padding:"0.25rem 0.5rem",fontSize:"0.74rem"}}>
-        {ORDES.map(o=><option key={o.id} value={o.id}>{o.nome}</option>)}
+        {ORDES.map(o=><option key={o.id} value={o.id}>{t(lang,o.nome)}</option>)}
       </select>
-      {filtros.map(t=><button key={t} onClick={()=>setFiltro(t)} style={{background:filtro===t?(colorTipo(T,t)||T.accent):T.bg3,color:filtro===t?"#000":T.text3,border:"none",borderRadius:20,padding:"0.3rem 0.8rem",fontSize:"0.74rem",fontWeight:filtro===t?700:400,cursor:"pointer",fontFamily:"inherit"}}>{t}</button>)}
+      {filtros.map(f=><button key={f} onClick={()=>setFiltro(f)} style={{background:filtro===f?(colorTipo(T,f)||T.accent):T.bg3,color:filtro===f?"#000":T.text3,border:"none",borderRadius:20,padding:"0.3rem 0.8rem",fontSize:"0.74rem",fontWeight:filtro===f?700:400,cursor:"pointer",fontFamily:"inherit"}}>{f==="todos"?t(lang,"guia.todas"):f==="★ Favoritas"?"★ "+t(lang,"guia.favoritas"):nomeTipo(f)}</button>)}
     </div>
     <AvisoDinamicas motivo={cargando?null:motivo} baleiro={dinamicas.length===0} onRecargar={recargar}/>
     {cargando&&dinamicas.length===0&&<div style={{...S.panel,textAlign:"center",padding:"2.5rem 1rem"}}>
@@ -114,19 +121,19 @@ export function TabGuia(){
       <div style={{...S.panel,textAlign:"center",padding:"1.8rem 1rem"}}>
         <p style={{...TYPE.bodySm,color:T.text3,margin:"0 0 0.3rem",fontWeight:650}}>{t(lang,"guia.senResultados")}</p>
         <p style={{...TYPE.caption,color:T.text4,margin:0}}>
-          {search?`Ningunha das ${dinamicas.length} dinámicas menciona «${search}».`:"Proba a quitar o filtro."}
+          {search?t(lang,"guia.ningunha",{n:dinamicas.length,q:search}):t(lang,"guia.quitaFiltro")}
         </p>
       </div>}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(240px,100%),1fr))",gap:"0.55rem"}}>
       {lista.map(d=>(<button key={d.id} onClick={()=>setSel(d)} style={{...S.panel,borderStyle:"solid",borderWidth:"1.5px 1.5px 1.5px 4px",borderTopColor:T.border,borderRightColor:T.border,borderBottomColor:T.border,borderLeftColor:colorTipo(T,d.tipo),cursor:"pointer",textAlign:"left",width:"100%"}}>
-        <div style={{display:"flex",gap:"0.4rem",marginBottom:"0.4rem",alignItems:"center"}}><span style={S.tag(colorTipo(T,d.tipo))}>{d.tipo}</span><span style={{color:T.text4,fontSize:"0.7rem"}}>⏱{d.duracion}min</span></div>
+        <div style={{display:"flex",gap:"0.4rem",marginBottom:"0.4rem",alignItems:"center"}}><span style={S.tag(colorTipo(T,d.tipo))}>{nomeTipo(d.tipo)}</span><span style={{color:T.text4,fontSize:"0.7rem"}}>⏱{d.duracion}min</span></div>
         <div style={{fontWeight:700,color:T.text,marginBottom:"0.22rem",fontSize:"0.9rem"}}>{d.nombre}</div>
         <div style={{color:T.text3,fontSize:"0.76rem",lineHeight:1.4}}>{d.descripcion}</div>
         {/* De onde vén a coincidencia. Sen isto, unha dinámica que
             aparece porque a palabra está no paso 4 semella un erro. */}
         {search&&onde(d,search)&&onde(d,search)!=="nome"&&
           <div style={{color:T.text4,fontSize:"0.68rem",marginTop:"0.35rem"}}>
-            atopado en {onde(d,search)}
+            {t(lang,"guia.atopado",{n:t(lang,ONDE[onde(d,search)])})}
           </div>}
       </button>))}
     </div>

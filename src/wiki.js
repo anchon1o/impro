@@ -49,7 +49,7 @@ const POR_TIRO = 20;    // cantos pide a API de cada vez
 // seis, e as outras tres caían ao galego sen dar erro — o mesmo que lle
 // pasaba ás táboas de meses. Un estímulo dise en voz alta: darllo en
 // galego a quen ten a app en italiano non é un detalle.
-export const WIKIS = { gl: 'gl', es: 'es', en: 'en', pt: 'pt', it: 'it', ca: 'ca' };
+export const WIKIS = { gl: 'gl', es: 'es', en: 'en', pt: 'pt', it: 'it', ca: 'ca', eu: 'eu' };
 export const wikiDe = (lang) => WIKIS[lang] || 'gl';
 
 // ⚠️ `generator=random` en vez de `list=random`, e `prop=description`.

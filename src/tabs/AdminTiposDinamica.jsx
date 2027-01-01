@@ -26,7 +26,7 @@ export function AdminTiposDinamica(){
   const [erro,setErro]=useState('');
   const [cargando,setCargando]=useState(true);
 
-  const recargar=()=>cargarTiposDinamica().then(r=>{
+  const recargar=()=>cargarTiposDinamica({orixinal:true}).then(r=>{
     const l=Array.isArray(r)?r:(r?.tipos||[]);
     setTipos(l); rexistrarTipos(l); setErro(r?.erro||''); setCargando(false);
   });

@@ -3,11 +3,11 @@
 import { diasSemana, meses, mesesCurtos, formatarData,
          DIAS_SEMANA_LANG, MESES_LANG } from '../src/eventos.js';
 
-// ⚠️ Os SEIS idiomas, non tres. As táboas de datas quedaran en gl/es/en
+// ⚠️ Todos os idiomas, non tres. As táboas de datas quedaran en gl/es/en
 // cando a interface xa ía por seis: un calendario en catalán amosaba
 // «Xaneiro» e non fallaba nada, porque caer ao galego é o comportamento
 // correcto de `meses()` e aquí non se distinguía dun idioma que falta.
-const IDIOMAS = ['gl', 'es', 'en', 'pt', 'it', 'ca'];
+const IDIOMAS = ['gl', 'es', 'en', 'pt', 'it', 'ca', 'eu'];
 let f=0; const ok=(t,c,e='')=>{console.log((c?'✓ ':'✗ ')+t+(c?'':' — '+e)); if(!c)f++;};
 
 for (const l of IDIOMAS) {
@@ -22,7 +22,7 @@ for (const l of IDIOMAS) {
 ok('galego correcto', diasSemana('gl').join(' ')==='Lu Ma Mé Xo Ve Sá Do', diasSemana('gl').join(' '));
 ok('castelán correcto', diasSemana('es').join(' ')==='Lu Ma Mi Ju Vi Sá Do', diasSemana('es').join(' '));
 ok('inglés correcto', diasSemana('en').join(' ')==='Mo Tu We Th Fr Sa Su', diasSemana('en').join(' '));
-ok('todos empezan en luns', IDIOMAS.every(l=>['Lu','Mo','2ª','Dl'].includes(diasSemana(l)[0])),
+ok('todos empezan en luns', IDIOMAS.every(l=>['Lu','Mo','2ª','Dl','Al'].includes(diasSemana(l)[0])),
    IDIOMAS.map(l=>diasSemana(l)[0]).join(' '));
 ok('portugués correcto', diasSemana('pt').join(' ')==='2ª 3ª 4ª 5ª 6ª Sá Do', diasSemana('pt').join(' '));
 ok('italiano correcto', diasSemana('it').join(' ')==='Lu Ma Me Gi Ve Sa Do', diasSemana('it').join(' '));
@@ -33,8 +33,8 @@ ok('catalán correcto', diasSemana('ca').join(' ')==='Dl Dt Dc Dj Dv Ds Dg', dia
 ok('un idioma descoñecido cae a galego', diasSemana('zz')[0]==='Lu' && meses('zz')[0]==='Xaneiro');
 ok('e as abreviaturas tamén', mesesCurtos('zz')[0]==='xan');
 ok('sen argumento tamén', diasSemana().length===7 && meses().length===12);
-ok('os seis teñen agosto no índice 7',
-   IDIOMAS.every(l=>/^(Agosto|August|Agost)$/.test(meses(l)[7])), IDIOMAS.map(l=>meses(l)[7]).join('/'));
+ok('os sete teñen agosto no índice 7',
+   IDIOMAS.every(l=>/^(Agosto|August|Agost|Abuztua)$/.test(meses(l)[7])), IDIOMAS.map(l=>meses(l)[7]).join('/'));
 
 // ⚠️ ESTE CASO ESCRIBE A RESPOSTA A MAN, E ESE É O PUNTO.
 //
@@ -46,7 +46,7 @@ ok('os seis teñen agosto no índice 7',
 // non pode fallar nunca.
 const ESPERADO = {
   gl: 'Xaneiro', es: 'Enero', en: 'January',
-  pt: 'Janeiro', it: 'Gennaio', ca: 'Gener',
+  pt: 'Janeiro', it: 'Gennaio', ca: 'Gener', eu: 'Urtarrila',
 };
 const malos = IDIOMAS.filter(l => meses(l)[0] !== ESPERADO[l]);
 ok('⚠️ e cada idioma ten o SEU xaneiro, escrito a man aquí',

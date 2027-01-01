@@ -20,7 +20,7 @@ import { supabase } from './supabase.js';
 // oco vese e pregúntase; unha palabra en portugués no medio dunha
 // escena en castelán dise en voz alta diante do público.
 const CACHE_BASE = 'impro_estimulos_cache';
-const CACHE_META = 'impro_estimulos_meta_v2';
+const CACHE_META = 'impro_estimulos_meta_v3';
 
 // «Enrevesado» son as palabras rebuscadas DE VERDADE, non o corpus
 // enteiro: `plus` leva tamén as sinxelas e o cambio case non se notaba.
@@ -33,7 +33,7 @@ export function listaNivel(d, nivel) {
   return d.plus?.length ? d.plus : (d.simple || []);
 }
 const claveCache = (lang) => `${CACHE_BASE}_${lang || 'es'}`;
-const IDS_IDIOMA = ['es', 'gl', 'en', 'pt', 'it', 'ca'];
+const IDS_IDIOMA = ['es', 'gl', 'en', 'pt', 'it', 'ca', 'eu'];
 const CACHE_TTL = 1000 * 60 * 60 * 24; // 24 h
 
 const ls = {
@@ -48,6 +48,8 @@ export const IDIOMAS = [
   { id: 'en', label: 'English',  col: 'texto_en' },
   { id: 'pt', label: 'Português', col: 'texto_pt' },
   { id: 'it', label: 'Italiano', col: 'texto_it' },
+  { id: 'ca', label: 'Català', col: 'texto_ca' },
+  { id: 'eu', label: 'Euskara', col: 'texto_eu' },
 ];
 
 // ⚠️ ESTA É A ÚNICA TÁBOA DE EMOJIS DE CATEGORÍA, e antes había dúas.

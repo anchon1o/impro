@@ -20,6 +20,7 @@
 // ============================================================
 
 import { useState } from 'react';
+import { orixinal, clavePersoas } from '../dinamicasIdioma.js';
 import { useTheme, useLang, t, pick, trackDin, mkS, colorTipo, useDinamicas, AvisoDinamicas } from '../core.jsx';
 import { IconaCat, Ic, corCat } from '../iconosCat.jsx';
 import { LevarAEscaleta } from './LevarAEscaleta.jsx';
@@ -43,7 +44,7 @@ export function ModoReto({getList,nomeDe}){
   const genReto=()=>{
     const din=pick(dinamicas);
     if(!din)return;
-    trackDin(din.nombre);
+    trackDin(orixinal(din).nombre);
     const opts=[["RELACIÓN","LUGAR","EMOCIÓN"],["ACCIÓN","ESTILO"],["OBJETO","EMOCIÓN","FRASE"],["PROFESIÓN","OBJETIVO"],["LUGAR","DUDA"],["SUPERPODER","PROFESIÓN"],["ÉPOCA","RELACIÓN"]];
     // ⚠️ Unha categoría do sorteo pode non existir no idioma activo: aí
     // `getList` devolve [] e `pick` daría undefined. Fíltranse en vez de
@@ -85,7 +86,7 @@ export function ModoReto({getList,nomeDe}){
         </>}
         {hayInstrucciones(d)&&<button onClick={()=>setVer(v=>!v)} aria-expanded={ver} style={{background:"none",border:"none",padding:0,marginTop:"0.6rem",minHeight:40,cursor:"pointer",color:cor,fontSize:"0.88rem",fontWeight:700,fontFamily:"inherit"}}><Ic n={ver?"arriba":"abaixo"} size={16}/> {t(lang,ver?"reto.ocultar":"reto.ver")}</button>}
         {ver&&<div style={{animation:"slideUp 0.25s ease"}}>
-          {d.participantes&&<p style={{color:T.text3,fontSize:"0.84rem",margin:"0 0 0.5rem"}}><Ic n="persoas" size={15}/> {d.participantes}</p>}
+          {d.participantes&&<p style={{color:T.text3,fontSize:"0.84rem",margin:"0 0 0.5rem"}}><Ic n="persoas" size={15}/> {clavePersoas(d.participantes)?t(lang,clavePersoas(d.participantes)):d.participantes}</p>}
           {comoLista(d.pasos).length>0&&<>{titulo(t(lang,"reto.pasos"))}<ol style={{margin:0,paddingLeft:"1.25rem",color:T.text2,fontSize:"0.9rem",lineHeight:1.5}}>{comoLista(d.pasos).map((p,i)=><li key={i} style={{marginBottom:"0.3rem"}}>{p}</li>)}</ol></>}
           {d.objetivo&&<>{titulo(t(lang,"reto.obxectivo"))}<p style={{color:T.text2,fontSize:"0.9rem",margin:0,lineHeight:1.5}}>{d.objetivo}</p></>}
           {comoLista(d.variantes).length>0&&<>{titulo(t(lang,"reto.variantes"))}<ul style={{margin:0,paddingLeft:"1.1rem",color:T.text2,fontSize:"0.88rem",lineHeight:1.5}}>{comoLista(d.variantes).map((v,i)=><li key={i}>{v}</li>)}</ul></>}

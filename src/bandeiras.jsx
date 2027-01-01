@@ -83,6 +83,15 @@ const BANDEIRAS = {
     </>
   ),
 
+  // Ikurriña: fondo vermello, aspa verde e cruz branca por riba.
+  eu: (
+    <>
+      <rect x="0" y="0" width={W} height={H} fill="#d52b1e" />
+      <path d={`M0 0 L${W} ${H} M${W} 0 L0 ${H}`} stroke="#009b48" strokeWidth={H * 0.15} />
+      <path d={`M${W / 2} 0 V${H} M0 ${H / 2} H${W}`} stroke="#ffffff" strokeWidth={H * 0.15} />
+    </>
+  ),
+
   // Italiano · verde, branca e vermella en vertical.
   it: (
     <>

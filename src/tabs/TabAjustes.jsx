@@ -27,37 +27,37 @@ export function TabAjustes(){
     const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;
     a.download=`improapp_${new Date().toLocaleDateString("es-ES").replace(/\//g,"-")}.json`;a.click();URL.revokeObjectURL(url);
-    setMsg("✓ Exportado");setTimeout(()=>setMsg(""),3000);
+    setMsg("✓ "+t(lang,"axustes.cp.exportado"));setTimeout(()=>setMsg(""),3000);
   };
   const importAll=(e)=>{
     const file=e.target.files?.[0];if(!file)return;
     const reader=new FileReader();
     reader.onload=ev=>{try{
-      const data=JSON.parse(ev.target.result);if(!data.version){setMsg("❌ Ficheiro non válido");return;}
+      const data=JSON.parse(ev.target.result);if(!data.version){setMsg(t(lang,"axustes.cp.malo"));return;}
       const keys=["impro_dinamicas_v2","impro_sesiones","impro_grupos","impro_ideas_v2","impro_favoritos","impro_playlists_v2","impro_efectos_v2","impro_stats","impro_historial","impro_grupo_activo"];
       let count=0;keys.forEach(k=>{if(data[k]!==undefined){ls.set(k,data[k]);count++;}});
-      setMsg(`✓ Importado: ${count} secciones. Recarga para aplicar.`);
+      setMsg("✓ "+t(lang,"axustes.cp.importado",{n:count}));
       setStats(ls.get("impro_stats",{cats:{},dins:{},total:0,mins:0}));
-    }catch{setMsg("❌ Erro ao ler o ficheiro");}};
+    }catch{setMsg(t(lang,"axustes.cp.malo"));}};
     reader.readAsText(file);e.target.value="";
   };
-  const resetStats=()=>{if(!confirm("Borrar todas as estatísticas?"))return;ls.set("impro_stats",{cats:{},dins:{},total:0,mins:0});setStats({cats:{},dins:{},total:0,mins:0});};
+  const resetStats=()=>{if(!confirm(t(lang,"axustes.st.confirmar")))return;ls.set("impro_stats",{cats:{},dins:{},total:0,mins:0});setStats({cats:{},dins:{},total:0,mins:0});};
   const topCats=Object.entries(stats.cats||{}).sort((a,b)=>b[1]-a[1]).slice(0,8);
   const topDins=Object.entries(stats.dins||{}).sort((a,b)=>b[1]-a[1]).slice(0,6);
   const maxCat=topCats[0]?.[1]||1;const maxDin=topDins[0]?.[1]||1;
   return(<div>
-    <div style={{display:"flex",gap:"0.4rem",marginBottom:"1rem"}}>
-      {[["tema","Tema"],["iconos","Iconos"],["stats","Estatísticas"],["backup","Copia"],["idioma","Idioma"],["conta",t(lang,"axustes.conta")]].map(([v,l])=>(<button key={v} onClick={()=>setView(v)} style={{...S.btn(view===v?T.accent:T.bg3,view===v?"#fff":T.text2),flex:1,fontSize:"0.8rem"}}>{l}</button>))}
+    <div style={{display:"flex",flexWrap:"wrap",gap:"0.4rem",marginBottom:"1rem"}}>
+      {[["tema",t(lang,"axustes.tema.titulo")],["iconos",t(lang,"axustes.v.iconos")],["stats",t(lang,"estatisticas")],["backup",t(lang,"axustes.v.copia")],["idioma",t(lang,"axustes.v.idioma")],["conta",t(lang,"axustes.conta")]].map(([v,l])=>(<button key={v} onClick={()=>setView(v)} style={{...S.btn(view===v?T.accent:T.bg3,view===v?"#fff":T.text2),flex:1,fontSize:"0.8rem"}}>{l}</button>))}
     </div>
     {view==="tema"&&<SelectorTemas/>}
     {view==="iconos"&&<SelectorIconos/>}
     {view==="stats"&&<div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0.5rem",marginBottom:"1.25rem"}}>
-        {[{label:"Generados",val:stats.total||0,col:T.accent},{label:"Minutos entrenados",val:stats.mins||0,col:T.info},{label:"En Guía",val:(ls.get("impro_dinamicas_v2",[])||[]).length,col:T.ok}].map((s,i)=>(
+        {[{label:t(lang,"axustes.st.xerados"),val:stats.total||0,col:T.accent},{label:t(lang,"axustes.st.minutos"),val:stats.mins||0,col:T.info},{label:t(lang,"axustes.st.guia"),val:(ls.get("impro_dinamicas_v2",[])||[]).length,col:T.ok}].map((s,i)=>(
           <div key={i} style={{...S.panel,textAlign:"center",border:`1.5px solid ${s.col}44`}}><div style={{color:s.col,fontWeight:900,fontSize:"1.6rem",lineHeight:1}}>{s.val}</div><div style={{color:T.text3,fontSize:"0.7rem",marginTop:"0.25rem"}}>{s.label}</div></div>
         ))}
       </div>
-      {(stats.total||0)===0&&<div style={{...S.panel,textAlign:"center",padding:"2rem",color:T.text4}}><p style={{fontSize:"1.5rem",margin:"0 0 0.5rem"}}>📊</p><p style={{margin:0}}>Xera estímulos e usa dinámicas para ver estatísticas aquí.</p></div>}
+      {(stats.total||0)===0&&<div style={{...S.panel,textAlign:"center",padding:"2rem",color:T.text4}}><p style={{fontSize:"1.5rem",margin:"0 0 0.5rem"}}>📊</p><p style={{margin:0}}>{t(lang,"axustes.st.baleiro")}</p></div>}
       {topCats.length>0&&<><p style={S.ptitle(T.accent)}>{t(lang,"axustes.catsMaisXeradas")}</p><div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"1.25rem"}}>
         {topCats.map(([cat,n])=>(<div key={cat} style={{display:"flex",alignItems:"center",gap:"0.65rem"}}><span style={{color:T.text2,fontSize:"0.8rem",width:90,flexShrink:0}}>{CAT_ICONS[cat]||"◆"} {cat}</span><div style={{flex:1,height:8,background:T.bg3,borderRadius:4,overflow:"hidden"}}><div style={{height:"100%",width:`${(n/maxCat)*100}%`,background:T.accent,borderRadius:4,transition:"width 0.5s"}}/></div><span style={{color:T.accent,fontWeight:700,fontSize:"0.8rem",width:22,textAlign:"right",flexShrink:0}}>{n}</span></div>))}
       </div></>}
@@ -94,8 +94,8 @@ export function TabAjustes(){
         :<p style={{color:T.text3,fontSize:"0.85rem",margin:0}}>{t(lang,"axustes.senConta")}</p>}
     </div>}
     {view==="backup"&&<div>
-      <div style={{...S.panel,marginBottom:"0.75rem",border:`1.5px solid ${T.ok}33`}}><p style={S.ptitle(T.ok)}>{t(lang,"axustes.exportar")}</p><p style={{color:T.text2,fontSize:"0.85rem",lineHeight:1.6,marginBottom:"0.85rem"}}>Descarga un JSON con todos os teus datos: sesións, grupos, dinámicas, ideas, favoritos, playlists e estatísticas.</p><button onClick={exportAll} style={{...S.btn(T.ok,"#000"),width:"100%"}}>{t(lang,"axustes.exportarTodo")}</button></div>
-      <div style={{...S.panel,marginBottom:"0.75rem",border:`1.5px solid ${T.info}33`}}><p style={S.ptitle(T.info)}>{t(lang,"axustes.importar")}</p><p style={{color:T.text2,fontSize:"0.85rem",lineHeight:1.6,marginBottom:"0.85rem"}}>Carga un ficheiro exportado anteriormente. Recarga a páxina tras importar.</p><label style={{...S.btn(T.info,"#000"),display:"block",textAlign:"center",cursor:"pointer",width:"100%",boxSizing:"border-box"}}>{t(lang,"axustes.importarJson")}<input type="file" accept=".json" onChange={importAll} style={{display:"none"}}/></label></div>
+      <div style={{...S.panel,marginBottom:"0.75rem",border:`1.5px solid ${T.ok}33`}}><p style={S.ptitle(T.ok)}>{t(lang,"axustes.exportar")}</p><p style={{color:T.text2,fontSize:"0.85rem",lineHeight:1.6,marginBottom:"0.85rem"}}>{t(lang,"axustes.cp.exportarTxt")}</p><button onClick={exportAll} style={{...S.btn(T.ok,"#000"),width:"100%"}}>{t(lang,"axustes.exportarTodo")}</button></div>
+      <div style={{...S.panel,marginBottom:"0.75rem",border:`1.5px solid ${T.info}33`}}><p style={S.ptitle(T.info)}>{t(lang,"axustes.importar")}</p><p style={{color:T.text2,fontSize:"0.85rem",lineHeight:1.6,marginBottom:"0.85rem"}}>{t(lang,"axustes.cp.importarTxt")}</p><label style={{...S.btn(T.info,"#000"),display:"block",textAlign:"center",cursor:"pointer",width:"100%",boxSizing:"border-box"}}>{t(lang,"axustes.importarJson")}<input type="file" accept=".json" onChange={importAll} style={{display:"none"}}/></label></div>
       {msg&&<div style={{...S.panel,background:msg.startsWith("✓")?T.ok+"1F":T.danger+"1F",border:`1px solid ${msg.startsWith("✓")?T.ok+"44":T.danger+"44"}`,color:msg.startsWith("✓")?T.ok:T.danger,fontSize:"0.85rem",marginBottom:"0.75rem"}}>{msg}</div>}
 
     </div>}
