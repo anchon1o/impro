@@ -17,12 +17,17 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useCallback } from 'react';
-import { useTheme, mkS, useLang, useAuth, t, TYPE } from '../core.jsx';
+import { useTheme, mkS, useLang, useAuth, t, TYPE, ls } from '../core.jsx';
 import {
   getGrupos, saveGrupo, deleteGrupo, novoIdGrupo, buscarGrupos, unirseGrupo,
   sairGrupo, expulsarDoGrupo, poñerContrasinalGrupo, membrosGrupo,
+  companiasDosGrupos, poñerCompania,
 } from '../db.js';
-import { cargarEscaletas } from '../escaleta.js';
+import { cargarEscaletas, minutosTotais } from '../escaleta.js';
+import { cargarUniverso } from '../universo.js';
+import { listarEventos, formatarData, hoxeISO } from '../eventos.js';
+import { eventosDe } from '../rede.js';
+import { Ic } from '../iconosCat.jsx';
 
 const esUuid = (x) => typeof x === 'string'
   && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
@@ -36,13 +41,18 @@ export function TabGrupos({ grupoActivo, setGrupoActivo = () => {} }) {
   const CORES = [T.accent, T.info, T.ok, T.warn, T.danger, T.alt];
 
   const [grupos, setGrupos] = useState([]);
+  const [companias, setCompanias] = useState({});
+  const [universo, setUniverso] = useState([]);
+  useEffect(() => { cargarUniverso().then((r) => setUniverso(r?.entradas || [])).catch(() => {}); }, []);
   const [vista, setVista] = useState('lista');
   const [aberto, setAberto] = useState(null);
   const [msg, setMsg] = useState(null);
 
   const recargar = useCallback(async () => {
     const g = await getGrupos();
-    setGrupos(Array.isArray(g) ? g : []);
+    const l = Array.isArray(g) ? g : [];
+    setGrupos(l);
+    companiasDosGrupos(l.map((x) => x.id)).then(setCompanias);
     return g;
   }, []);
   useEffect(() => { recargar(); }, [recargar]);
@@ -70,7 +80,7 @@ export function TabGrupos({ grupoActivo, setGrupoActivo = () => {} }) {
     if (g) {
       return <DetalleGrupo T={T} S={S} lang={lang} g={g} userId={userId}
         activo={g.id === grupoActivo?.id} onActivar={() => activar(g)}
-        onVolver={volver} onCambio={recargar}
+        onVolver={volver} onCambio={recargar} universo={universo} compania={universo.find((u) => u.id === companias[g.id]) || null}
         onFora={async () => {
           if (grupoActivo?.id === g.id) setGrupoActivo(null);
           await recargar(); volver();
@@ -112,6 +122,7 @@ export function TabGrupos({ grupoActivo, setGrupoActivo = () => {} }) {
                 <span style={{ fontWeight: 800, color: cor, fontSize: '1rem' }}>{g.nombre}</span>
                 {activo && <span style={S.tag(T.ok)}>{t(lang, 'grupos.activo')}</span>}
               </div>
+              {(() => { const c = universo.find((u) => u.id === companias[g.id]); return c ? <div style={{ color: T.text2, fontSize: '0.84rem', marginTop: '0.2rem' }}>{c.nome}{c.cidade ? ` · ${c.cidade}` : ''}</div> : null; })()}
               <Etiquetas T={T} S={S} lang={lang} g={g} />
               <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.55rem' }}>
                 <button onClick={() => { setAberto(g.id); setVista('detalle'); }}
@@ -133,7 +144,7 @@ function Etiquetas({ T, S, lang, g }) {
   return (
     <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
       <span style={S.tag(g.publico ? T.ok : T.warn)}>
-        {g.publico ? t(lang, 'grupos.publico') : `🔒 ${t(lang, 'grupos.privado')}`}
+        {g.publico ? t(lang, 'grupos.publico') : t(lang, 'grupos.privado')}
       </span>
       {typeof g.n_membros === 'number' && (
         <span style={S.tag(T.info)}>{t(lang, 'grupos.nMembros', { n: g.n_membros })}</span>
@@ -174,7 +185,7 @@ function NovoGrupo({ T, S, lang, cores, n, onVolver, onCreado }) {
         <input value={descricion} onChange={(e) => setDescricion(e.target.value)} placeholder={t(lang, 'grupos.descricion')}
           aria-label={t(lang, 'grupos.descricion')} style={{ ...S.input, marginBottom: '0.6rem' }} />
         <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.5rem' }}>
-          {[[false, `🔒 ${t(lang, 'grupos.privado')}`], [true, t(lang, 'grupos.publico')]].map(([v, et]) => (
+          {[[false, t(lang, 'grupos.privado')], [true, t(lang, 'grupos.publico')]].map(([v, et]) => (
             <button key={String(v)} onClick={() => setPublico(v)} aria-pressed={publico === v}
               style={{ ...S.btn(publico === v ? T.accent : T.bg3, publico === v ? '#fff' : T.text2), flex: 1 }}>{et}</button>
           ))}
@@ -259,12 +270,16 @@ function BuscarGrupos({ T, S, lang, onVolver, onDentro }) {
 }
 
 // ── Detalle ──────────────────────────────────────────────────────
-function DetalleGrupo({ T, S, lang, g, userId, activo, onActivar, onVolver, onCambio, onFora }) {
+function DetalleGrupo({ T, S, lang, g, userId, activo, onActivar, onVolver, onCambio, onFora, universo, compania }) {
   const [membros, setMembros] = useState([]);
   const [escaletas, setEscaletas] = useState([]);
   const [novoNome, setNovoNome] = useState('');
   const [contrasinal, setContrasinal] = useState('');
   const [aviso, setAviso] = useState(null);
+  const [eventos, setEventos] = useState([]);
+  useEffect(() => { let vivo = true; listarEventos().then((r) => { if (vivo) setEventos(Array.isArray(r) ? r : []); }).catch(() => {}); return () => { vivo = false; }; }, []);
+  const proximas = compania ? eventosDe(compania, eventos, hoxeISO()) : [];
+  const ir = (tab) => window.dispatchEvent(new CustomEvent('impro:ir', { detail: { tab } }));
   const dono = g.rol === 'dono' || g.user_id === userId;
   const cor = g.color || T.accent;
 
@@ -309,15 +324,48 @@ function DetalleGrupo({ T, S, lang, g, userId, activo, onActivar, onVolver, onCa
         <p style={{ ...TYPE.caption, color: T.text4, margin: '0.5rem 0 0' }}>{t(lang, 'grupos.queSeComparte')}</p>
       </div>
 
+      {/* A compañía: a ficha do Universo e as súas datas */}
+      {(compania || dono) && (
+        <div style={{ ...S.panel, marginBottom: '0.6rem' }}>
+          <p style={S.ptitle(cor)}>{t(lang, 'grupos.compania')}</p>
+          {compania ? (<>
+            <div style={{ color: T.text, fontWeight: 750, fontSize: '1.05rem' }}>{compania.nome}</div>
+            {compania.cidade && <div style={{ color: T.text3, fontSize: '0.86rem' }}>{compania.cidade}</div>}
+            <div style={{ margin: '0.6rem 0' }}>
+              {proximas.length ? proximas.slice(0, 5).map((e) => (
+                <div key={e.id} style={{ color: T.text2, fontSize: '0.9rem', padding: '0.15rem 0' }}><strong style={{ color: cor }}>{formatarData(e.dataInicio, e.dataFin, lang)}</strong> · {e.titulo}{e.cidade ? ` · ${e.cidade}` : ''}</div>
+              )) : <div style={{ color: T.text3, fontSize: '0.86rem' }}>{t(lang, 'grupos.senDatas')}</div>}
+            </div>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <button onClick={() => { ls.set('impro_novo_evento', { organizaId: compania.id, cidade: compania.cidade || '' }); ir('axenda'); }} style={{ ...S.btn(T.bg3, T.text), minHeight: 42 }}><Ic n="calendario" /> {t(lang, 'grupos.engadirData')}</button>
+              <button onClick={() => { ls.set('impro_abrir_ficha', compania.id); ir('universo'); }} style={{ ...S.btn(T.bg3, T.text2), minHeight: 42 }}>{t(lang, 'grupos.verFicha')}</button>
+            </div>
+          </>) : <p style={{ color: T.text3, fontSize: '0.86rem', margin: '0 0 0.5rem', lineHeight: 1.45 }}>{t(lang, 'grupos.companiaAxuda')}</p>}
+          {dono && (
+            <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.6rem', flexWrap: 'wrap' }}>
+              <select value={compania?.id || ''} aria-label={t(lang, 'grupos.compania')} style={{ ...S.input, flex: '1 1 190px', width: 'auto' }}
+                onChange={async (e) => { const ok = await poñerCompania(g.id, e.target.value); setAviso(t(lang, ok ? 'grupos.gardado' : 'grupos.erro.xenerico')); onCambio(); }}>
+                <option value="">{t(lang, 'grupos.companiaNinguna')}</option>
+                {[...universo].filter((u) => !['persoa', 'espazo', 'espectáculo'].includes(u.tipo)).sort((a, b) => a.nome.localeCompare(b.nome)).map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+              </select>
+              {!compania && <button onClick={() => ir('universo')} style={{ ...S.btn(T.bg3, T.text2), minHeight: 42 }}>{t(lang, 'grupos.companiaFalta')}</button>}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Escaletas do grupo: o que xa está compartido */}
       <div style={{ ...S.panel, marginBottom: '0.6rem' }}>
         <p style={S.ptitle(cor)}>{t(lang, 'grupos.escaletasDoGrupo', { n: escaletas.length })}</p>
         {!escaletas.length && <p style={{ ...TYPE.caption, color: T.text4, margin: 0 }}>{t(lang, 'grupos.senEscaletas')}</p>}
         {escaletas.slice(0, 8).map((e) => (
-          <div key={e.id} style={{ ...TYPE.bodySm, color: T.text2, padding: '0.2rem 0' }}>
-            📋 {e.nome}{e.allea ? <span style={{ color: T.text4 }}> · {t(lang, 'grupos.deOutraPersoa')}</span> : null}
-          </div>
+          <button key={e.id} onClick={() => { ls.set('impro_abrir_escaleta', e.id); ir('sesiones'); }}
+            style={{ ...S.btn(T.bg3, T.text), width: '100%', textAlign: 'left', minHeight: 46, marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.5rem', whiteSpace: 'normal' }}>
+            <span style={{ flex: 1, minWidth: 0 }}>{e.nome}{e.allea ? <span style={{ color: T.text3, fontWeight: 500 }}> · {t(lang, 'grupos.deOutraPersoa')}</span> : null}</span>
+            <span style={{ color: T.text3, fontWeight: 500, fontSize: '0.82rem' }}>{minutosTotais(e)} min</span><Ic n="dereita" size={16} />
+          </button>
         ))}
+        <button onClick={() => { ls.set('impro_nova_escaleta', g.id); ir('sesiones'); }} style={{ ...S.btn(T.bg3, T.text2), width: '100%', minHeight: 44, marginTop: '0.45rem' }}><Ic n="mais" size={16} /> {t(lang, 'grupos.novaEscaleta')}</button>
       </div>
 
       {/* Membros con conta */}
@@ -326,7 +374,7 @@ function DetalleGrupo({ T, S, lang, g, userId, activo, onActivar, onVolver, onCa
         {membros.map((m) => (
           <div key={m.user_id} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.2rem 0' }}>
             <span style={{ flex: 1, color: T.text2, fontSize: '0.86rem' }}>
-              👤 {m.nome || '—'}{m.user_id === userId ? ` (${t(lang, 'grupos.ti')})` : ''}
+              {m.nome || '—'}{m.user_id === userId ? ` (${t(lang, 'grupos.ti')})` : ''}
             </span>
             {m.rol === 'dono' && <span style={S.tag(T.accent)}>{t(lang, 'grupos.dono')}</span>}
             {dono && m.rol !== 'dono' && (
@@ -370,7 +418,7 @@ function DetalleGrupo({ T, S, lang, g, userId, activo, onActivar, onVolver, onCa
         <div style={{ ...S.panel, marginBottom: '0.6rem' }}>
           <p style={S.ptitle(T.text3)}>{t(lang, 'grupos.axustes')}</p>
           <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.5rem' }}>
-            {[[false, `🔒 ${t(lang, 'grupos.privado')}`], [true, t(lang, 'grupos.publico')]].map(([v, et]) => (
+            {[[false, t(lang, 'grupos.privado')], [true, t(lang, 'grupos.publico')]].map(([v, et]) => (
               <button key={String(v)} onClick={() => gardar({ publico: v })} aria-pressed={!!g.publico === v}
                 style={{ ...S.btn(!!g.publico === v ? T.accent : T.bg3, !!g.publico === v ? '#fff' : T.text2), flex: 1 }}>{et}</button>
             ))}
@@ -386,7 +434,7 @@ function DetalleGrupo({ T, S, lang, g, userId, activo, onActivar, onVolver, onCa
           <button onClick={async () => {
             if (!window.confirm(t(lang, 'grupos.confirmarBorrar', { nome: g.nombre }))) return;
             await deleteGrupo(g.id); onFora();
-          }} style={{ ...S.btn(T.bg4, T.danger), width: '100%' }}>🗑 {t(lang, 'grupos.borrar')}</button>
+          }} style={{ ...S.btn(T.bg4, T.danger), width: '100%' }}>{t(lang, 'grupos.borrar')}</button>
         </div>
       )}
 

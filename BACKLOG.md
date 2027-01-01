@@ -1,5 +1,20 @@
 # BACKLOG — ImproApp
 
+## 01/01/2027 · O gran empurrón
+
+**Feito**
+- Xerar: nivel Sinxelo/Enrevesado (sen estrela), iconas debuxadas, sen repetir, categorías RELACIÓN, OBJETIVO e ÉPOCA. Escena por pezas (`XeradorEscena.jsx`).
+- Escaleta: pasos libres, avisos por paso (elenco, son, luz, acordes, estímulo), tres estruturas novas. **Arranxado**: con conta, as escaletas novas non subían á nube.
+- En directo refeito (`ModoShow.jsx` + `directo.js` + `directoUI.jsx` + `PantallaDirecto.jsx`): `?directo=CODIGO` para ver, `?mando=CODIGO-SEGREDO` para mandar.
+- Pontes (`pontes.js`): Goboteca por código. Son do xou e Acordarche, de momento, aviso escrito e ligazón.
+- Rede (`rede.js`): mapa por cidade, conexións entre fichas, datas ao calendario (.ics). Grupos ligados a unha compañía (`grupos.universo_id`).
+- O QR faise na app (`qrcode-generator`), xa non nun servizo de fóra.
+
+**Pendente**
+- Son do xou: o código é dun só uso, así que ImproApp non pode gastalo; fai falta unha entrada propia alí para disparar sons ao cambiar de paso.
+- Acordarche: non admite ligazón directa a unha progresión.
+- Carteis por compañía. Guía en máis idiomas.
+
 > Rexistro de bugs, melloras e ideas. Actualízao ao final de cada sesión.
 > **Última actualización:** 10 decembro 2026
 

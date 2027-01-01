@@ -332,6 +332,24 @@ export async function saveGrupo(g) {
   } catch { return { ok: false, erro: 'xenerico' }; }
 }
 
+// A compañía do Universo á que corresponde o grupo. Lese á parte porque
+// `grupos_meus` non a devolve, e cambiar o que devolve unha función SQL
+// obriga a borrala e refacela.
+export async function companiasDosGrupos(ids) {
+  if (!ids?.length) return {};
+  try {
+    const { data, error } = await supabase.from('grupos').select('id,universo_id').in('id', ids);
+    if (error) throw error;
+    return Object.fromEntries((data || []).filter((g) => g.universo_id).map((g) => [g.id, g.universo_id]));
+  } catch { return {}; }
+}
+export async function poñerCompania(grupoId, universoId) {
+  try {
+    const { error } = await supabase.from('grupos').update({ universo_id: universoId || null }).eq('id', grupoId);
+    return !error;
+  } catch { return false; }
+}
+
 export async function deleteGrupo(id) {
   ls.set('impro_grupos', ls.get('impro_grupos', []).filter(g => g.id !== id));
   try {

@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useTheme, mkS, useAuth, useDinamicas, colorTipo, TYPE, useViewport, t, useLang} from '../core.jsx';
+import { useTheme, mkS, useAuth, useDinamicas, colorTipo, TYPE, useViewport, t, useLang, ls} from '../core.jsx';
 import { cargarTiposDinamica, aoCambiarTipos, getGrupos } from '../db.js';
 import { filtrarEOrdenar } from '../dinamicasBusca.js';
 import {
@@ -56,6 +56,7 @@ export function EditorEscaleta({ grupoActivo, onEditando }) {
   const [soDoGrupo, setSoDoGrupo] = useState(true);
   // Escoller estrutura ao crear (reporte «sesións por estrutura»).
   const [escollendoEstrutura, setEscollendoEstrutura] = useState(false);
+  const [grupoNovo, setGrupoNovo] = useState(null);
   const [propias, setPropias] = useState(() => lerEstruturasPropias());
   // Ficha da dinámica despregada dentro da escaleta (id do item).
   const [ficha, setFicha] = useState(null);
@@ -79,6 +80,10 @@ export function EditorEscaleta({ grupoActivo, onEditando }) {
   const recargar = useCallback(async () => {
     const r = await cargarEscaletas(userId);
     setLista(r.escaletas);
+    // Grupos manda aquí a abrir unha escaleta ou a empezar unha súa.
+    const abrir = ls.get('impro_abrir_escaleta', null); const paraGrupo = ls.get('impro_nova_escaleta', null);
+    if (abrir) { ls.set('impro_abrir_escaleta', null); const e = r.escaletas.find((x) => x.id === abrir); if (e) setActual(e); }
+    if (paraGrupo) { ls.set('impro_nova_escaleta', null); setGrupoNovo(paraGrupo); setEscollendoEstrutura(true); }
     if (r.motivo === 'sen-conexion') setMsg(t(lang, 'sesions.editor.senConexion'));
   }, [userId]);
   useEffect(() => { recargar(); }, [recargar]);
@@ -149,7 +154,7 @@ export function EditorEscaleta({ grupoActivo, onEditando }) {
           <div style={{ ...S.panel, marginBottom: '0.8rem', padding: '0.7rem' }}>
             <p style={{ ...TYPE.caption, color: T.text3, margin: '0 0 0.5rem' }}>{t(lang, 'sesions.estrutura.axuda')}</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(150px,100%),1fr))', gap: '0.4rem' }}>
-              <button onClick={() => { setActual(escaletaBaleira(t(lang, 'sesions.editor.escaletaNova'))); setSucia(true); setEscollendoEstrutura(false); }}
+              <button onClick={() => { setActual({ ...escaletaBaleira(t(lang, 'sesions.editor.escaletaNova')), grupoId: grupoNovo }); setGrupoNovo(null); setSucia(true); setEscollendoEstrutura(false); }}
                 style={{ ...S.btn(T.bg3, T.text), textAlign: 'left', minHeight: 54 }}>
                 {t(lang, 'sesions.estrutura.baleira')}
               </button>
@@ -159,7 +164,7 @@ export function EditorEscaleta({ grupoActivo, onEditando }) {
                   <div key={est.id} style={{ position: 'relative' }}>
                     <button onClick={() => {
                       const nome = est.propia ? est.nome : t(lang, est.nome);
-                      setActual(escaletaDesdeEstrutura(est, nome, tipos.map((tp) => tp.id), (k) => t(lang, k)));
+                      setActual({ ...escaletaDesdeEstrutura(est, nome, tipos.map((tp) => tp.id), (k) => t(lang, k)), grupoId: grupoNovo }); setGrupoNovo(null);
                       setSucia(true); setEscollendoEstrutura(false);
                     }} style={{ ...S.btn(T.bg3, T.text), width: '100%', textAlign: 'left', minHeight: 54, display: 'block' }}>
                       <span style={{ display: 'block', fontWeight: 700 }}>{est.propia ? est.nome : t(lang, est.nome)}</span>
