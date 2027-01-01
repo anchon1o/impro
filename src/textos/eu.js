@@ -1028,4 +1028,8 @@ export default {
   'axustes.cp.exportado': 'Esportatuta',
   'axustes.cp.importado': 'Inportatuta: {n} atal. Birkargatu aplikatzeko.',
   'axustes.cp.malo': 'Fitxategia ez da baliozkoa.',
+  'xerar.q.SECRETO': 'Zer ezkutatzen du',
+  'xerar.q.TÍTULO': 'Zein da izenburua',
+  'xerar.q.PRIMERA FRASE': 'Nola hasten da',
+  'xerar.p.titulo': 'Izenburuarekin',
 };

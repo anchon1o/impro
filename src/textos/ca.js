@@ -1030,4 +1030,8 @@ export default {
   'axustes.cp.exportado': 'Exportat',
   'axustes.cp.importado': 'Importat: {n} seccions. Recarrega per aplicar.',
   'axustes.cp.malo': 'El fitxer no és vàlid.',
+  'xerar.q.SECRETO': 'Què amaga',
+  'xerar.q.TÍTULO': 'Com es titula',
+  'xerar.q.PRIMERA FRASE': 'Com comença',
+  'xerar.p.titulo': 'Amb títol',
 };

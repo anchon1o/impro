@@ -25,6 +25,12 @@ const CATS = {
   'ESTILO': <><path d="M2.5 10.5h19v10.7h-19Z" fill={c}/><path d="m2.3 5.6 18.3-3.5.9 4.3L3.2 9.9Z" fill={c} fillOpacity={S2}/></>,
   'DUDA': <><path d="M12 2.3c3.5 0 6 2.1 6 5.2 0 2.4-1.4 3.7-2.9 4.8-1.2.9-1.7 1.4-1.7 2.7v.6h-3.1v-.9c0-2.4 1.2-3.5 2.7-4.6 1.1-.8 1.7-1.4 1.7-2.5 0-1.3-1-2.2-2.7-2.2-1.8 0-2.9 1.1-3 2.9H5.8C6 4.8 8.4 2.3 12 2.3Z" fill={c}/><circle cx="11.9" cy="19.6" r="2.1" fill={c} fillOpacity={S2}/></>,
   'CONFESIÓN': <><path d="M4 9.5h16v11.7H4Z" fill={c}/><path fillRule="evenodd" d="M12 1.8a5 5 0 0 1 5 5V8h-2.2V6.8a2.8 2.8 0 0 0-5.6 0V8H7V6.8a5 5 0 0 1 5-5Z" fill={c} fillOpacity={S2}/></>,
+  // Ollo de pechadura: o que se agocha.
+  'SECRETO': <><path d="M5 2h14v20H5Z" fill={c} fillOpacity={S2}/><path d="M12 6.2a3.4 3.4 0 0 1 1.9 6.2l1.3 5.4H8.8l1.3-5.4A3.4 3.4 0 0 1 12 6.2Z" fill={c}/></>,
+  // Marquesiña de teatro.
+  'TÍTULO': <><path d="M2 7h20v10H2Z" fill={c}/><path d="M5.5 10h13v1.6h-13Zm2.5 3h8v1.5H8Z" fill="#0008"/><path d="M3 3h2.6v2.6H3Zm5.1 0h2.6v2.6H8.1Zm5.2 0h2.6v2.6h-2.6Zm5.1 0H21v2.6h-2.6ZM6 18.5h2.4V22H6Zm9.6 0H18V22h-2.4Z" fill={c} fillOpacity={S2}/></>,
+  // Globo que arrinca: a primeira frase da escena.
+  'PRIMERA FRASE': <><path d="M2.5 3h19v13h-9.2L7 21v-5H2.5Z" fill={c} fillOpacity={S2}/><path d="M9.3 5.8 16 9.5l-6.7 3.7Z" fill={c}/></>,
   'FRASE': <><path d="M2.5 3h14.7v10.5H8.7L4.9 17v-3.5H2.5Z" fill={c}/><path d="M18.8 7.5h2.7V18h-2v3.2L16 18h-5.7l2.7-2.7h5.8Z" fill={c} fillOpacity={S2}/></>,
   'WIKIPEDIA': <><path d="M2.3 4.5c3.5-.9 6.5-.5 8.9 1.3v14.7c-2.4-1.7-5.4-2.1-8.9-1.2Z" fill={c}/><path d="M21.7 4.5c-3.5-.9-6.5-.5-8.9 1.3v14.7c2.4-1.7 5.4-2.1 8.9-1.2Z" fill={c} fillOpacity={S2}/></>,
   'RELACIÓN': <><circle cx="7.3" cy="6" r="3.3" fill={c}/><path d="M1.5 19.5c0-5.5 2-8.7 5.8-8.7 1.5 0 2.7.5 3.7 1.4-1.5 1.7-2.2 4.2-2.2 7.3Z" fill={c}/><circle cx="16.7" cy="6" r="3.3" fill={c} fillOpacity={S2}/><path d="M10.8 19.5c0-5.5 2-8.7 5.9-8.7 3.8 0 5.8 3.2 5.8 8.7Z" fill={c} fillOpacity={S2}/></>,
@@ -38,6 +44,7 @@ const CORES = {
   'PROFESIÓN': 'info', 'NOMBRE': 'info', 'RELACIÓN': 'danger', 'EMOCIÓN': 'danger',
   'LUGAR': 'warn', 'ÉPOCA': 'warn', 'OBJETO': 'ok', 'ACCIÓN': 'ok', 'OBJETIVO': 'ok',
   'SUPERPODER': 'accent', 'ESTILO': 'accent', 'DUDA': 'info', 'CONFESIÓN': 'danger',
+  'SECRETO': 'danger', 'TÍTULO': 'warn', 'PRIMERA FRASE': 'ok',
   'FRASE': 'accent', 'WIKIPEDIA': 'text3',
 };
 export const corCat = (T, cat) => T[CORES[cat]] || T.accent;

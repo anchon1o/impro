@@ -41,6 +41,7 @@ ok('⚠️ as dúas exportacións son o MESMO obxecto', CAT_ICONS === CAT_ICONS_
 const ESPERADOS = {
   'PROFESIÓN': '💼', 'OBJETO': '🎱', 'LUGAR': '📍', 'EMOCIÓN': '❤️', 'ACCIÓN': '🏃',
   'NOMBRE': '🪪', 'SUPERPODER': '🦸', 'ESTILO': '📺', 'DUDA': '❓', 'CONFESIÓN': '🤭',
+  'SECRETO': '🤫', 'TÍTULO': '🎬', 'PRIMERA FRASE': '🗣️',
   'FRASE': '💬', 'RELACIÓN': '👥', 'OBJETIVO': '🎯', 'ÉPOCA': '⏳', 'WIKIPEDIA': '📚',
 };
 const malos = Object.entries(ESPERADOS).filter(([k, v]) => CAT_ICONS[k] !== v);
