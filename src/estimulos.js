@@ -20,7 +20,18 @@ import { supabase } from './supabase.js';
 // oco vese e pregúntase; unha palabra en portugués no medio dunha
 // escena en castelán dise en voz alta diante do público.
 const CACHE_BASE = 'impro_estimulos_cache';
-const CACHE_META = 'impro_estimulos_meta';
+const CACHE_META = 'impro_estimulos_meta_v2';
+
+// «Enrevesado» son as palabras rebuscadas DE VERDADE, non o corpus
+// enteiro: `plus` leva tamén as sinxelas e o cambio case non se notaba.
+// ⚠️ Con menos de 15 rebuscadas (Acción ten unha) repetiríase sempre a
+// mesma: aí úsase o corpus completo.
+export function listaNivel(d, nivel) {
+  if (!d) return [];
+  if (nivel !== 'plus') return d.simple?.length ? d.simple : (d.plus || []);
+  if (d.enrev && d.enrev.length >= 15) return d.enrev;
+  return d.plus?.length ? d.plus : (d.simple || []);
+}
 const claveCache = (lang) => `${CACHE_BASE}_${lang || 'es'}`;
 const IDS_IDIOMA = ['es', 'gl', 'en', 'pt', 'it', 'ca'];
 const CACHE_TTL = 1000 * 60 * 60 * 24; // 24 h
@@ -55,7 +66,7 @@ export const IDIOMAS = [
 export const CAT_ICONS_FALLBACK = {
   'PROFESIÓN': '💼', 'OBJETO': '🎱', 'LUGAR': '📍', 'EMOCIÓN': '❤️', 'ACCIÓN': '🏃',
   'NOMBRE': '🪪', 'SUPERPODER': '🦸', 'ESTILO': '📺', 'DUDA': '❓', 'CONFESIÓN': '🤭',
-  'FRASE': '💬', 'WIKIPEDIA': '📚',
+  'FRASE': '💬', 'RELACIÓN': '👥', 'OBJETIVO': '🎯', 'ÉPOCA': '⏳', 'WIKIPEDIA': '📚',
 };
 
 // ─────────────────────────────────────────────
@@ -102,7 +113,7 @@ export async function cargarEstimulos(lang = 'es', { forzar = false } = {}) {
       if (!out[f.cat]) out[f.cat] = { simple: [], plus: [] };
       // 'simple' inclúese tamén en 'plus' para que plus sexa o corpus completo
       if (f.nivel === 'simple') { out[f.cat].simple.push(texto); out[f.cat].plus.push(texto); }
-      else out[f.cat].plus.push(texto);
+      else { out[f.cat].plus.push(texto); (out[f.cat].enrev = out[f.cat].enrev || []).push(texto); }
     }
 
     ls.set(claveCache(lang), out);
@@ -139,7 +150,7 @@ export async function cargarCategorias(lang = 'es') {
   } catch {
     const cache = ls.get('impro_categorias_cache', null);
     if (cache) return cache;
-    return Object.entries(CAT_ICONS_FALLBACK).map(([id, icona]) => ({ id, icona, nome: id }));
+    return Object.entries(CAT_ICONS_FALLBACK).filter(([id]) => id !== 'WIKIPEDIA').map(([id, icona]) => ({ id, icona, nome: id }));
   }
 }
 

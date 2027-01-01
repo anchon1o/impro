@@ -84,24 +84,37 @@ ok('⚠️ e o total colle a súa duración', t.includes('5 min'), t.slice(0,300
 await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Freeze')).props.onClick(); });
 await cadro();
 ok('⚠️ dous itens suman 17 min', texto(r.toJSON()).includes('17 min'), texto(r.toJSON()).slice(0,300));
-ok('e dise cantas dinámicas hai', texto(r.toJSON()).includes('2 dinámicas'));
+ok('e dise cantas dinámicas hai', texto(r.toJSON()).includes('2 pasos'));
 
-// Reordenar e quitar
+// Reordenar e quitar: dentro do paso, que se abre ao tocalo
+const abrir=async(nome)=>{await act(async()=>{ porEt(r.toJSON(),'Detalles de '+nome).props.onClick(); });await cadro();};
+await abrir('Estatuas');
 ok('cada item ten subir, baixar e quitar',
    !!porEt(r.toJSON(),'Subir') && !!porEt(r.toJSON(),'Quitar Estatuas'));
 await act(async()=>{ porEt(r.toJSON(),'Quitar Estatuas').props.onClick(); });
 await cadro();
 ok('quitar un item recalcula o total', texto(r.toJSON()).includes('12 min'));
 
+// Un paso libre, que non sae da Guía
+await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Paso libre')).props.onClick(); });
+await cadro();
+await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).trim()==='Narración').props.onClick(); });
+await cadro();
+ok('⚠️ un paso libre entra e suma', texto(r.toJSON()).includes('14 min') && !!porEt(r.toJSON(),'Detalles de Narración'), texto(r.toJSON()).slice(0,300));
+await abrir('Narración');
+ok('⚠️ e cada paso leva avisos de son, luz e elenco', ['Son','Luz','Quen sae','Acordes'].every(x=>texto(r.toJSON()).includes(x)));
+await act(async()=>{ porEt(r.toJSON(),'Quitar Narración').props.onClick(); });
+await cadro();
+
 // Gardar e volver
 await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Gardar')).props.onClick(); });
 await cadro();
 ok('ao gardar desaparece o aviso de sen gardar', !texto(r.toJSON()).includes('Sen gardar'));
-await act(async()=>{ bots(r.toJSON()).find(b=>texto(b).includes('Escaletas')).props.onClick(); });
+await act(async()=>{ porEt(r.toJSON(),'Escaletas').props.onClick(); });
 await cadro();
 t=texto(r.toJSON());
 ok('⚠️ a escaleta aparece na lista', t.includes('Escaleta nova'));
-ok('  co seu resumo', t.includes('12 min') && t.includes('1 dinámicas'));
+ok('  co seu resumo', t.includes('12 min') && t.includes('1 pasos'));
 await act(async()=>{ r.unmount(); });
 
 // Persiste ao recargar

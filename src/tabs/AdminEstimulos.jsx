@@ -64,7 +64,7 @@ export function AdminEstimulos({T,S}){
         {listaCats.map(c=><option key={c.id} value={c.id}>{c.icona} {c.nome}</option>)}
       </select>
       <div style={{display:"flex",background:T.bg3,borderRadius:10,padding:3,gap:2}}>
-        {[["simple","◆ Simple"],["plus","⭐ Plus"]].map(([v,l])=>
+        {[["simple","Sinxelo"],["plus","Enrevesado"]].map(([v,l])=>
           <button key={v} onClick={()=>setNivel(v)} style={{...S.btn(nivel===v?T.accent:"transparent",nivel===v?"#fff":T.text3),borderRadius:8,padding:"0.35rem 0.7rem",fontSize:"0.78rem"}}>{l}</button>)}
       </div>
     </div>
@@ -107,7 +107,7 @@ export function AdminEstimulos({T,S}){
                 {langCol!=="es"&&<p style={{color:T.text4,fontSize:"0.74rem",margin:"0.1rem 0 0"}}>{it.texto_es}</p>}
               </div>
               <button onClick={()=>{setEditId(it.id);setEditText(val);}} style={{...S.btn(T.bg3,T.text3),padding:"0.28rem 0.5rem",fontSize:"0.76rem"}}>✏️</button>
-              {langCol==="es"&&<button onClick={()=>moveNivel(it)} title={nivel==="simple"?"Mover a Plus":"Mover a Simple"} style={{...S.btn(T.bg3,nivel==="simple"?T.accent:T.info),padding:"0.28rem 0.5rem",fontSize:"0.76rem"}}>{nivel==="simple"?"⭐→":"◆→"}</button>}
+              {langCol==="es"&&<button onClick={()=>moveNivel(it)} title={nivel==="simple"?"Mover a Enrevesado":"Mover a Sinxelo"} style={{...S.btn(T.bg3,nivel==="simple"?T.accent:T.info),padding:"0.28rem 0.5rem",fontSize:"0.76rem"}}>{nivel==="simple"?"⭐→":"◆→"}</button>}
               {langCol==="es"&&<button onClick={()=>delItem(it)} style={{background:"none",border:"none",color:T.text4,cursor:"pointer",fontSize:"0.9rem"}}>×</button>}
             </>)}
           </div>);

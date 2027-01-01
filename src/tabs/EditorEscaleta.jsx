@@ -19,14 +19,18 @@ import {
   escaletaBaleira, crearBloque, crearItem, sanear,
   engadirBloque, quitarBloque, moverBloque,
   engadirItem, quitarItem, moverItem, editarItem,
-  minutosBloque, minutosTotais, resumo, duplicar,
+  minutosBloque, resumo, duplicar,
   cargarEscaletas, gardarEscaleta, borrarEscaleta, filtrarPorGrupo,
   TIPOS_ESCALETA, ESTRUTURAS, escaletaDesdeEstrutura,
   lerEstruturasPropias, gardarEstruturaPropia, borrarEstruturaPropia,
+  PASOS_LIBRES, crearPaso, paraDirecto, conNomes,
 } from '../escaleta.js';
+import { aRundown } from './SelectorEscaleta.jsx';
+import { PasoEscaleta } from './PasoEscaleta.jsx';
+import { Ic } from '../iconosCat.jsx';
 import { tramos, duracionLexible } from '../lineaTempo.js';
 
-export function EditorEscaleta({ grupoActivo }) {
+export function EditorEscaleta({ grupoActivo, onEditando }) {
   const { T } = useTheme();
   // ⚠️ Aquí arriba e non abaixo: hai un `return` anticipado no medio do
   // compoñente, e un hook chamado despois del só se executa ás veces.
@@ -55,6 +59,15 @@ export function EditorEscaleta({ grupoActivo }) {
   const [propias, setPropias] = useState(() => lerEstruturasPropias());
   // Ficha da dinámica despregada dentro da escaleta (id do item).
   const [ficha, setFicha] = useState(null);
+  // Engadir paso libre (id do bloque) e buscar en toda a Guía.
+  const [libre, setLibre] = useState(null);
+  const [outro, setOutro] = useState('');
+  const [toda, setToda] = useState(false);
+  const [opcions, setOpcions] = useState(false);
+
+  // Coa escaleta aberta, o que a rodea sobra (TabSesiones).
+  const aberta = !!actual;
+  useEffect(() => { onEditando?.(aberta); }, [aberta]);
 
   useEffect(() => { getGrupos().then((g) => setGrupos(Array.isArray(g) ? g : [])); }, []);
 
@@ -77,12 +90,24 @@ export function EditorEscaleta({ grupoActivo }) {
     const g = await gardarEscaleta(actual, userId);
     if (!g.ok) { setMsg(g.erro); return; }
     setActual(g.escaleta); setSucia(false);
-    setMsg(t(lang, g.copia ? 'sesions.editor.gardadaCopia' : 'sesions.editor.gardada'));
+    setMsg(t(lang, g.soLocal ? 'escaleta.gardadaLocal' : g.copia ? 'sesions.editor.gardadaCopia' : 'sesions.editor.gardada'));
     recargar();
   };
 
+  // ⚠️ Gárdase antes de ir ao directo: se non, o que se ensaiou sería
+  // unha versión que non existe en ningures. Se falla, vaise igual: a
+  // función non agarda por unha base de datos.
+  const aoDirecto = async () => {
+    if (sucia) await gardar();
+    window.dispatchEvent(new CustomEvent('impro:directo', { detail: { nome: actual.nome, rundown: aRundown(paraDirecto(conNomes(actual, tipos))) } }));
+  };
+  const volver = () => {
+    if (sucia && !window.confirm(t(lang, 'escaleta.pecharSenGardar'))) return;
+    setActual(null); setMsg(null); setSucia(false); setOpcions(false);
+  };
+
   const eliminar = async () => {
-    if (!actual) return;
+    if (!actual || !window.confirm(t(lang, 'escaleta.borrarSegura', { n: actual.nome }))) return;
     await borrarEscaleta(actual, userId);
     setActual(null); setMsg(null);
     recargar();
@@ -95,10 +120,10 @@ export function EditorEscaleta({ grupoActivo }) {
     if (!bloqueAberto) return [];
     return filtrarEOrdenar(dinamicas, {
       busca,
-      filtro: bloqueAberto.tipoId || 'todos',
+      filtro: (!toda && bloqueAberto.tipoId) || 'todos',
       orde: 'nome',
     }).slice(0, 40);
-  }, [dinamicas, bloqueAberto, busca]);
+  }, [dinamicas, bloqueAberto, busca, toda]);
 
   // ── Lista ──────────────────────────────────────────────────────
   if (!actual) {
@@ -126,7 +151,7 @@ export function EditorEscaleta({ grupoActivo }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(150px,100%),1fr))', gap: '0.4rem' }}>
               <button onClick={() => { setActual(escaletaBaleira(t(lang, 'sesions.editor.escaletaNova'))); setSucia(true); setEscollendoEstrutura(false); }}
                 style={{ ...S.btn(T.bg3, T.text), textAlign: 'left', minHeight: 54 }}>
-                ⬜ {t(lang, 'sesions.estrutura.baleira')}
+                {t(lang, 'sesions.estrutura.baleira')}
               </button>
               {[...ESTRUTURAS, ...propias].map((est) => {
                 const min = est.bloques.reduce((n, b) => n + (Number(b[1]) || 0), 0);
@@ -134,14 +159,14 @@ export function EditorEscaleta({ grupoActivo }) {
                   <div key={est.id} style={{ position: 'relative' }}>
                     <button onClick={() => {
                       const nome = est.propia ? est.nome : t(lang, est.nome);
-                      setActual(escaletaDesdeEstrutura(est, nome, tipos.map((tp) => tp.id)));
+                      setActual(escaletaDesdeEstrutura(est, nome, tipos.map((tp) => tp.id), (k) => t(lang, k)));
                       setSucia(true); setEscollendoEstrutura(false);
                     }} style={{ ...S.btn(T.bg3, T.text), width: '100%', textAlign: 'left', minHeight: 54, display: 'block' }}>
-                      <span style={{ display: 'block', fontWeight: 700 }}>{est.propia ? `★ ${est.nome}` : t(lang, est.nome)}</span>
+                      <span style={{ display: 'block', fontWeight: 700 }}>{est.propia ? est.nome : t(lang, est.nome)}</span>
                       {/* A forma en miniatura, coas cores dos tipos */}
                       <span style={{ display: 'flex', height: 6, borderRadius: 3, overflow: 'hidden', margin: '0.3rem 0 0.2rem' }}>
                         {est.bloques.map(([tipoId, m], i) => (
-                          <span key={i} style={{ flex: Math.max(1, Number(m) || 1), background: colorTipo(T, tipoId) || T.accent, marginRight: 1 }} />
+                          <span key={i} style={{ flex: Math.max(1, Number(m) || 1), background: colorTipo(T, tipoId) || T.text4, marginRight: 1 }} />
                         ))}
                       </span>
                       <span style={{ ...TYPE.caption, color: T.text4 }}>
@@ -221,28 +246,29 @@ export function EditorEscaleta({ grupoActivo }) {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.8rem', alignItems: 'center' }}>
-        <button onClick={() => { setActual(null); setMsg(null); }} style={S.btn(T.bg3, T.text2)}>{t(lang, 'sesions.volverEscaletas')}</button>
+      <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.7rem', alignItems: 'center' }}>
+        <button onClick={volver} aria-label={t(lang, 'sesions.escaletas')} style={{ ...S.btn(T.bg3, T.text2), minHeight: 44, minWidth: 44, padding: 0 }}><Ic n="esquerda" size={20} /></button>
+        <button onClick={gardar} style={{ ...S.btn(sucia ? T.accent : T.bg3, sucia ? '#fff' : T.text3), minHeight: 44 }}>{t(lang, 'sesions.editor.gardar')}</button>
+        <button onClick={() => setOpcions((v) => !v)} aria-expanded={opcions} aria-label={t(lang, 'escaleta.opcions')} style={{ ...S.btn(opcions ? T.bg4 : T.bg3, T.text2), minHeight: 44, minWidth: 44, padding: 0, fontSize: '1.1rem' }}>⋯</button>
         <div style={{ flex: 1 }} />
-        {sucia && <span style={{ ...TYPE.caption, color: T.warn }}>{t(lang, 'sesions.editor.senGardar')}</span>}
-        <button onClick={gardar} style={S.btn(sucia ? T.accent : T.bg3, sucia ? '#fff' : T.text3)}>
-          💾 {t(lang, 'sesions.editor.gardar')}
-        </button>
-        <button onClick={() => { setActual(duplicar(actual)); setSucia(true); }}
-          aria-label={t(lang, 'sesions.editor.duplicar')} title={t(lang, 'sesions.editor.duplicar')}
-          style={S.btn(T.bg3, T.text2)}>⧉</button>
         {actual.bloques.length > 0 && (
-          <button onClick={() => {
-            const g = gardarEstruturaPropia(actual, actual.nome);
-            if (g.ok) { setPropias(lerEstruturasPropias()); setMsg(t(lang, 'sesions.estrutura.gardada', { nome: g.estrutura.nome })); }
-          }} aria-label={t(lang, 'sesions.estrutura.gardarComo')} title={t(lang, 'sesions.estrutura.gardarComo')}
-            style={S.btn(T.bg3, T.text2)}>★</button>
-        )}
-        {!actual.allea && (
-          <button onClick={eliminar} aria-label={t(lang, 'sesions.editor.borrar')} title={t(lang, 'sesions.editor.borrar')}
-            style={S.btn(T.bg4, T.danger)}>🗑</button>
+          <button onClick={aoDirecto} style={{ ...S.btn(T.info, '#000'), minHeight: 44, display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Ic n="play" size={17} />{t(lang, 'escaleta.directo')}</button>
         )}
       </div>
+      {opcions && (
+        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
+          <button onClick={() => { setActual(duplicar(actual)); setSucia(true); setOpcions(false); }} style={{ ...S.btn(T.bg3, T.text2), minHeight: 42 }}><Ic n="copiar" /> {t(lang, 'sesions.editor.duplicar')}</button>
+          {actual.bloques.length > 0 && (
+            <button onClick={() => {
+              const g = gardarEstruturaPropia(actual, actual.nome);
+              if (g.ok) { setPropias(lerEstruturasPropias()); setMsg(t(lang, 'sesions.estrutura.gardada', { nome: g.estrutura.nome })); }
+              setOpcions(false);
+            }} style={{ ...S.btn(T.bg3, T.text2), minHeight: 42, whiteSpace: 'normal', textAlign: 'left' }}><Ic n="modelo" /> {t(lang, 'sesions.estrutura.gardarComo')}</button>
+          )}
+          {!actual.allea && <button onClick={eliminar} style={{ ...S.btn(T.bg3, T.danger), minHeight: 42 }}><Ic n="lixo" /> {t(lang, 'sesions.editor.borrar')}</button>}
+        </div>
+      )}
+      {sucia && <p style={{ ...TYPE.caption, color: T.warn, margin: '0 0 0.5rem' }}>{t(lang, 'sesions.editor.senGardar')}</p>}
 
       {actual.allea && (
         <p style={{ ...TYPE.caption, color: T.info, margin: '0 0 0.6rem' }}>{t(lang, 'sesions.editor.alleaAviso')}</p>
@@ -301,7 +327,7 @@ export function EditorEscaleta({ grupoActivo }) {
                     title={`${tr.b.nome || (tipos.find((x) => x.id === tr.b.tipoId) || {}).nome || ''} · ${tr.senTempo ? '—' : `${tr.min} ${t(lang, 'sesions.editor.min')}`}`}
                     style={{
                       width: `${tr.pct}%`,
-                      background: colorTipo(T, tr.b.tipoId) || T.accent,
+                      background: colorTipo(T, tr.b.tipoId) || T.text4,
                       // ⚠️ Raiado se aínda non ten tempo: é un bloque a
                       // medio montar, non un oco.
                       backgroundImage: tr.senTempo ? `repeating-linear-gradient(45deg,transparent 0 4px,${T.bg}55 4px 8px)` : undefined,
@@ -335,7 +361,7 @@ export function EditorEscaleta({ grupoActivo }) {
       <div style={{ flex: 1, minWidth: 0 }}>
       {/* ── Bloques ── */}
       {actual.bloques.map((b, bi) => {
-        const cor = colorTipo(T, b.tipoId) || T.accent;
+        const cor = colorTipo(T, b.tipoId) || T.text4;
         const tipoNome = (tipos.find((tp) => tp.id === b.tipoId) || {}).nome || t(lang, 'sesions.editor.senTipo');
         return (
           <div key={b.id} style={{
@@ -344,30 +370,30 @@ export function EditorEscaleta({ grupoActivo }) {
             borderTopColor: T.border, borderRightColor: T.border,
             borderBottomColor: T.border, borderLeftColor: cor,
           }}>
-            <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center', marginBottom: '0.35rem' }}>
+              <input value={b.nome}
+                onChange={(e) => editar((a) => ({
+                  ...a, bloques: a.bloques.map((x) => (x.id === b.id ? { ...x, nome: e.target.value } : x)),
+                }))}
+                placeholder={tipoNome} aria-label={t(lang, 'sesions.editor.nomeDoBloque', { n: bi + 1 })}
+                style={{ ...S.input, flex: 1, minWidth: 0, width: 'auto', minHeight: 40, fontWeight: 750, background: 'transparent', borderColor: 'transparent', padding: '0.3rem 0.1rem' }} />
+              <Mini T={T} label={t(lang, 'sesions.editor.subir')} onClick={() => editar((a) => moverBloque(a, b.id, -1))}><Ic n="arriba" size={16} /></Mini>
+              <Mini T={T} label={t(lang, 'sesions.editor.baixar')} onClick={() => editar((a) => moverBloque(a, b.id, 1))}><Ic n="abaixo" size={16} /></Mini>
+              <Mini T={T} label={t(lang, 'sesions.editor.quitarBloque')} cor={T.danger}
+                onClick={() => editar((a) => quitarBloque(a, b.id))}><Ic n="x" size={16} /></Mini>
+            </div>
+            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', marginBottom: '0.4rem' }}>
               <select value={b.tipoId || ''}
                 onChange={(e) => editar((a) => ({
                   ...a,
                   bloques: a.bloques.map((x) => (x.id === b.id ? { ...x, tipoId: e.target.value || null } : x)),
                 }))}
                 aria-label={t(lang, 'sesions.editor.tipoDoBloque', { n: bi + 1 })}
-                style={{ ...S.input, width: 'auto', minHeight: 38 }}>
+                style={{ ...S.input, width: 'auto', minHeight: 36, padding: '0.2rem 0.6rem', color: T.text2 }}>
                 <option value="">{t(lang, 'sesions.editor.senTipo')}</option>
-                {tipos.map((tp) => <option key={tp.id} value={tp.id}>{tp.emoji} {tp.nome}</option>)}
+                {tipos.map((tp) => <option key={tp.id} value={tp.id}>{tp.nome}</option>)}
               </select>
-              <input value={b.nome}
-                onChange={(e) => editar((a) => ({
-                  ...a, bloques: a.bloques.map((x) => (x.id === b.id ? { ...x, nome: e.target.value } : x)),
-                }))}
-                placeholder={tipoNome} aria-label={t(lang, 'sesions.editor.nomeDoBloque', { n: bi + 1 })}
-                style={{ ...S.input, flex: '1 1 120px', width: 'auto', minHeight: 38 }} />
-              <span style={{ ...TYPE.numeric, fontSize: '0.78rem', color: T.text3, minWidth: 52, textAlign: 'right' }}>
-                {minutosBloque(b)} min
-              </span>
-              <Mini T={T} label={t(lang, 'sesions.editor.subir')} onClick={() => editar((a) => moverBloque(a, b.id, -1))}>▲</Mini>
-              <Mini T={T} label={t(lang, 'sesions.editor.baixar')} onClick={() => editar((a) => moverBloque(a, b.id, 1))}>▼</Mini>
-              <Mini T={T} label={t(lang, 'sesions.editor.quitarBloque')} cor={T.danger}
-                onClick={() => editar((a) => quitarBloque(a, b.id))}>✕</Mini>
+              <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: '0.86rem', color: T.text3 }}>{minutosBloque(b)} min</span>
             </div>
 
             {/* Se non ten dinámicas, a duración ponse a man: así un
@@ -387,54 +413,38 @@ export function EditorEscaleta({ grupoActivo }) {
             )}
 
             {b.itens.map((i, ii) => (
-              <div key={i.id} style={{
-                display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap',
-                padding: '0.3rem 0', borderTopStyle: ii ? 'solid' : 'none',
-                borderTopWidth: 1, borderTopColor: T.border,
-              }}>
-                <span style={{ ...TYPE.numeric, fontSize: '0.68rem', color: T.text4, minWidth: 16 }}>{ii + 1}</span>
-                <span style={{
-                  flex: '1 1 120px', color: T.text2, fontSize: '0.8rem',
-                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                }}>{i.nome}</span>
-                <input value={i.minutos} inputMode="numeric"
-                  onChange={(e) => editar((a) => editarItem(a, b.id, i.id, { minutos: Number(e.target.value) || 0 }))}
-                  aria-label={t(lang, 'sesions.editor.minutosDe', { nome: i.nome })}
-                  style={{ ...S.input, width: 64, minHeight: 38, textAlign: 'center', fontSize: '16px' }} />
-                {i.dinamicaId && (
-                  <Mini T={T} label={t(lang, 'sesions.editor.verDinamica', { nome: i.nome })}
-                    cor={ficha === i.id ? T.accent : null}
-                    onClick={() => setFicha(ficha === i.id ? null : i.id)}>ⓘ</Mini>
-                )}
-                <Mini T={T} label={t(lang, 'sesions.editor.subir')} onClick={() => editar((a) => moverItem(a, b.id, i.id, -1))}>▲</Mini>
-                <Mini T={T} label={t(lang, 'sesions.editor.baixar')} onClick={() => editar((a) => moverItem(a, b.id, i.id, 1))}>▼</Mini>
-                <Mini T={T} label={t(lang, 'sesions.editor.quitar', { nome: i.nome })} cor={T.danger}
-                  onClick={() => editar((a) => quitarItem(a, b.id, i.id))}>✕</Mini>
-                {/* A ficha da dinámica dentro da sesión: reporte do 18/08,
-                    «ver a descrición dos xogos que escollín». Sáese da
-                    Guía, non se copia: se a dinámica se mellora, vese. */}
-                {ficha === i.id && (() => {
-                  const d = dinamicas.find((x) => String(x.id) === String(i.dinamicaId));
-                  if (!d) return <p style={{ ...TYPE.caption, color: T.text4, width: '100%', margin: '0.3rem 0 0' }}>{t(lang, 'sesions.editor.dinamicaNonAtopada')}</p>;
-                  return (
-                    <div style={{ width: '100%', background: T.bg3, borderRadius: 8, padding: '0.5rem 0.65rem', marginTop: '0.25rem' }}>
-                      {d.descripcion && <p style={{ ...TYPE.bodySm, color: T.text2, margin: '0 0 0.35rem' }}>{d.descripcion}</p>}
-                      {Array.isArray(d.pasos) && d.pasos.length > 0 && (
-                        <ol style={{ margin: '0 0 0.35rem', paddingLeft: '1.1rem', color: T.text2, fontSize: '0.8rem', lineHeight: 1.45 }}>
-                          {d.pasos.map((p, k) => <li key={k}>{p}</li>)}
-                        </ol>
-                      )}
-                      {d.objetivo && <p style={{ ...TYPE.caption, color: T.text3, margin: 0 }}>🎯 {d.objetivo}</p>}
-                    </div>
-                  );
-                })()}
-              </div>
+              <PasoEscaleta key={i.id} i={i} n={ii} dinamicas={dinamicas} aberto={ficha === i.id}
+                onAbrir={() => setFicha(ficha === i.id ? null : i.id)}
+                onCambiar={(c) => editar((a) => editarItem(a, b.id, i.id, c))}
+                onMover={(d) => editar((a) => moverItem(a, b.id, i.id, d))}
+                onQuitar={() => editar((a) => quitarItem(a, b.id, i.id))} />
             ))}
 
-            <button onClick={() => { setEscollendo(escollendo === b.id ? null : b.id); setBusca(''); }}
-              style={{ ...S.btn(T.bg3, T.text2), marginTop: '0.45rem', fontSize: '0.76rem', minHeight: 36 }}>
-              {t(lang, escollendo === b.id ? 'comun.pechar' : 'sesions.editor.engadirDinamica')}
-            </button>
+            <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.5rem' }}>
+              <button onClick={() => { setEscollendo(escollendo === b.id ? null : b.id); setLibre(null); setBusca(''); setToda(false); }} aria-expanded={escollendo === b.id}
+                style={{ ...S.btn(escollendo === b.id ? T.bg4 : T.bg3, T.text2), flex: 1, minHeight: 42 }}>
+                {t(lang, escollendo === b.id ? 'comun.pechar' : 'sesions.editor.engadirDinamica')}
+              </button>
+              <button onClick={() => { setLibre(libre === b.id ? null : b.id); setEscollendo(null); setOutro(''); }} aria-expanded={libre === b.id}
+                style={{ ...S.btn(libre === b.id ? T.bg4 : T.bg3, T.text2), flex: 1, minHeight: 42 }}>
+                {libre === b.id ? t(lang, 'comun.pechar') : `+ ${t(lang, 'escaleta.engadirPaso')}`}
+              </button>
+            </div>
+
+            {libre === b.id && (
+              <div style={{ marginTop: '0.5rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.45rem' }}>
+                  {PASOS_LIBRES.map((p) => (
+                    <button key={p.id} onClick={() => editar((a) => engadirItem(a, b.id, crearPaso({ nome: t(lang, p.nome), minutos: p.minutos })))}
+                      style={{ ...S.btn(T.bg3, T.text2), minHeight: 40, fontSize: '0.82rem' }}>{t(lang, p.nome)}</button>
+                  ))}
+                </div>
+                <form onSubmit={(ev) => { ev.preventDefault(); if (!outro.trim()) return; editar((a) => engadirItem(a, b.id, crearPaso({ nome: outro }))); setOutro(''); }} style={{ display: 'flex', gap: '0.4rem' }}>
+                  <input value={outro} onChange={(ev) => setOutro(ev.target.value)} placeholder={t(lang, 'escaleta.outroPaso')} aria-label={t(lang, 'escaleta.nomePaso')} style={{ ...S.input, flex: 1 }} />
+                  <button type="submit" aria-label={t(lang, 'escaleta.engadirPaso')} style={{ ...S.btn(T.accent), minWidth: 46, padding: 0 }}><Ic n="mais" /></button>
+                </form>
+              </div>
+            )}
 
             {escollendo === b.id && (
               <div style={{ marginTop: '0.5rem', paddingTop: '0.5rem',
@@ -443,16 +453,21 @@ export function EditorEscaleta({ grupoActivo }) {
                   placeholder={b.tipoId ? t(lang, 'sesions.editor.buscarEn', { tipo: tipoNome }) : t(lang, 'sesions.editor.buscarEnTodas')}
                   aria-label={t(lang, 'sesions.editor.buscarDinamica')}
                   style={{ ...S.input, width: '100%', marginBottom: '0.4rem' }} />
+                {b.tipoId && (
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: T.text3, fontSize: '0.82rem', minHeight: 36, cursor: 'pointer' }}>
+                    <input type="checkbox" checked={toda} onChange={(e) => setToda(e.target.checked)} />{t(lang, 'escaleta.todaAGuia')}
+                  </label>
+                )}
                 {!candidatas.length && (
                   <p style={{ ...TYPE.caption, color: T.text4, margin: 0 }}>
                     {t(lang, dinamicas.length ? 'sesions.editor.ningunhaCoincide' : 'sesions.editor.guiaNonCargou')}
                   </p>
                 )}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', maxHeight: 190, overflowY: 'auto' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', maxHeight: 240, overflowY: 'auto' }}>
                   {candidatas.map((d) => (
                     <button key={d.id}
                       onClick={() => { editar((a) => engadirItem(a, b.id, crearItem(d))); }}
-                      style={{ ...S.btn(T.bg3, T.text2), minHeight: 34, fontSize: '0.74rem' }}>
+                      style={{ ...S.btn(T.bg3, T.text2), minHeight: 40, fontSize: '0.82rem', whiteSpace: 'normal', textAlign: 'left' }}>
                       + {d.nombre} <span style={{ color: T.text4 }}>{d.duracion}′</span>
                     </button>
                   ))}
@@ -482,7 +497,7 @@ export function EditorEscaleta({ grupoActivo }) {
             <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.3rem' }}>
               <span style={{
                 width: 4, alignSelf: 'stretch', minHeight: 16, borderRadius: 2,
-                background: colorTipo(T, b.tipoId) || T.accent, flexShrink: 0,
+                background: colorTipo(T, b.tipoId) || T.text4, flexShrink: 0,
               }}
               />
               <span style={{
@@ -511,7 +526,7 @@ function Mini({ T, children, onClick, label, cor }) {
   return (
     <button onClick={onClick} aria-label={label} title={label}
       style={{
-        width: 28, height: 28, padding: 0, borderRadius: 7, background: T.bg4,
+        width: 38, height: 38, padding: 0, borderRadius: 9, background: T.bg3, display: 'grid', placeItems: 'center',
         borderStyle: 'solid', borderWidth: 1, borderColor: T.border,
         color: cor || T.text3, fontSize: '0.66rem', cursor: 'pointer', flexShrink: 0,
       }}>{children}</button>
