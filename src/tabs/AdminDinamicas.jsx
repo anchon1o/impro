@@ -14,7 +14,7 @@ export function AdminDinamicas({T,S}){
   const [vistaDin,setVistaDin]=useState('lista');
   const [tiposDin,setTiposDin]=useState([]);
   useEffect(()=>{cargarTiposDinamica().then(r=>setTiposDin((Array.isArray(r)?r:(r?.tipos||[])).filter(t=>t.activo!==false)));},[]);
-  const {dinamicas,setDinamicas,cargando:cargandoDin,motivo:motivoDin,recargar:recargarDin}=useDinamicas();
+  const {dinamicas,setDinamicas,cargando:cargandoDin,motivo:motivoDin,recargar:recargarDin}=useDinamicas({orixinais:true});
   const [search,setSearch]=useState("");
   const [filtro,setFiltro]=useState("todos");
   const [orde,setOrde]=useState("nombre");

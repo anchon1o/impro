@@ -108,6 +108,21 @@ export const DESCS={
       axenda:"Cursos, tallers i espectacles. Proposa els teus.",
       manual:"Com funciona cada part de l’aplicació.",
       ajustes:"Tema, icones, idioma, còpia de seguretat i estadístiques."},
+  eu:{musica:"Abestiak inprobisatzeko akorde-oinarriak.",
+      luces:"Eszenan proiektatzeko goboak eta giroak.",
+      estatisticas:"Behatu lehiaketa edo entrenamendu bat eta neurtu eszenan gertatzen dena.",
+      generar:"Estimuluak kategoriaka, eszenak, erronkak eta zure ereduak.",
+      plano:"Marraztu agertokia: nor non dagoen, nora begiratzen duen eta nola mugitzen den.",
+      guia:"Dinamiken katalogoa, urrats, helburu eta aldaerekin.",
+      sesiones:"Gidoiak egituraren arabera, entsegurako edo ikuskizunerako.",
+      sonido:"Ukipen bidezko soinu-mahaia, geruzekin eta eszenekin.",
+      grupos:"Zure konpainia: partekatu gidoiak, planoak eta soinuak.",
+      qr:"Ireki gela bat eta jaso publikoaren proposamenak zuzenean.",
+      universo:"Egiaztatutako konpainiak, eskolak, jaialdiak eta formatuak.",
+      axenda:"Ikastaroak, tailerrak eta ikuskizunak. Proposatu zureak.",
+      manual:"Aplikazioaren atal bakoitzak nola funtzionatzen duen.",
+      ajustes:"Gaia, ikonoak, hizkuntza, segurtasun-kopia eta estatistikak.",
+      admin:"Erabiltzaileak, estimuluak, dinamikak eta estatistikak."},
 };
 
 // Sen emojis: cada área ten un icono do set, e a cor sae do tema.

@@ -11,6 +11,8 @@
 // Sen acentos e en minúsculas. En galego e castelán isto non é un
 // adorno: buscar «musica» ten que atopar «música», e buscar «accion»
 // ten que atopar «acción». Sen isto, media busca falla en silencio.
+import { orixinal } from './dinamicasIdioma.js';
+
 export function normalizar(t) {
   return String(t ?? '')
     .toLowerCase()
@@ -22,8 +24,10 @@ export function normalizar(t) {
 // son arrays; `objetivo` e `autoria` adoitan estar baleiros.
 export function textoDe(d) {
   if (!d) return '';
+  // O título orixinal tamén conta: quen o coñece en castelán ten que
+  // atopalo teña a app no idioma que a teña.
   const partes = [
-    d.nombre, d.descripcion, d.objetivo, d.tipo,
+    d.nombre, orixinal(d).nombre, d.descripcion, d.objetivo, d.tipo,
     d.participantes, d.autoria, d.fuente, d.notas,
     ...(Array.isArray(d.pasos) ? d.pasos : []),
     ...(Array.isArray(d.variantes) ? d.variantes : []),
@@ -56,14 +60,14 @@ export function coincide(d, busca) {
 }
 
 export const ORDES = [
-  { id: 'relevancia', nome: 'Relevancia' },
-  { id: 'nome', nome: 'Nome A–Z' },
-  { id: 'curtas', nome: 'Máis curtas' },
-  { id: 'longas', nome: 'Máis longas' },
-  { id: 'tipo', nome: 'Tipo' },
-  { id: 'favoritas', nome: 'Favoritas primeiro' },
-  { id: 'novas', nome: 'Máis recentes' },
-  { id: 'usadas', nome: 'Máis usadas' },
+  { id: 'relevancia', nome: 'guia.orde.relevancia' },
+  { id: 'nome', nome: 'guia.orde.nome' },
+  { id: 'curtas', nome: 'guia.orde.curtas' },
+  { id: 'longas', nome: 'guia.orde.longas' },
+  { id: 'tipo', nome: 'guia.orde.tipo' },
+  { id: 'favoritas', nome: 'guia.orde.favoritas' },
+  { id: 'novas', nome: 'guia.orde.novas' },
+  { id: 'usadas', nome: 'guia.orde.usadas' },
 ];
 
 const num = (v, def) => { const n = Number(v); return Number.isFinite(n) ? n : def; };
@@ -75,7 +79,7 @@ const num = (v, def) => { const n = Number(v); return Number.isFinite(n) ? n : d
 export function ordenar(lista, modo, { favs = [], usos = {}, busca = '' } = {}) {
   const l = [...(lista || [])];
   const esFav = (d) => favs.includes(d.id);
-  const usosDe = (d) => num(usos[d.nombre], 0);
+  const usosDe = (d) => num(usos[orixinal(d).nombre], 0);
 
   switch (modo) {
     case 'nome':

@@ -127,13 +127,17 @@ function normalizarDin(d) {
 // actualizar e seguise chamando getDinamicas(ALGO), a chamada segue sendo
 // válida en vez de rebentar. Mesma razón pola que cargarCategorias devolve
 // un array con propiedades.
-export async function getDinamicas(_base) {
+const COLS_DIN = 'id,nombre,descripcion,tipo,duracion,objetivo,variantes,favorita,es_base,created_at,user_id,compartida,proposta_compartir,participantes,pasos,notas,autoria,licencia,fuente,orde';
+const idiomaActivo = () => ls.get('impro_lang', 'gl') || 'gl';
+
+export async function getDinamicas(_base, idioma) {
+  const lang = /^[a-z]{2}$/.test(idioma || '') ? idioma : idiomaActivo();
   try {
     const { data, error } = await supabase
-      .from('dinamicas').select('*').order('orde', { ascending: true });
+      .from('dinamicas').select(lang === 'es' ? COLS_DIN : `${COLS_DIN},trad:i18n->${lang}`).order('orde', { ascending: true });
     if (error) throw error;
     if (data && data.length) {
-      const lista = data.map(normalizarDin);
+      const lista = data.map((d) => normalizarDin({ ...d, trad_lang: lang }));
       ls.set('impro_dinamicas_v2', lista);
       return resultadoDin(lista, null, null, false);
     }
@@ -157,12 +161,14 @@ export async function getDinamicas(_base) {
 // Recarga forzada: bota a caché antes de preguntar. É o que fan agora os
 // botóns ↺ da Guía e de Admin, que antes «restauraban» ao catálogo do
 // código. Sen ese catálogo, restaurar é volver preguntarlle á base.
-export async function recargarDinamicas() {
+export async function recargarDinamicas(idioma) {
   try { localStorage.removeItem('impro_dinamicas_v2'); } catch { /* modo privado */ }
-  return getDinamicas();
+  return getDinamicas(null, idioma);
 }
 
 export async function saveDinamica(d) {
+  // `trad`/`trad_lang` son do navegador: na base van xuntos en `i18n`.
+  const { trad, trad_lang: tradLang, ...fila } = d;
   ls.set('impro_dinamicas_v2', (() => {
     const all = ls.get('impro_dinamicas_v2', []);
     const idx = all.findIndex(x => x.id === d.id);
@@ -170,7 +176,12 @@ export async function saveDinamica(d) {
   })());
   try {
     const u = await uid();
-    await supabase.from('dinamicas').upsert({ ...d, id: String(d.id), user_id: u });
+    if (trad && tradLang && tradLang !== 'es') {
+      // Lese antes de escribir: as outras linguas non se poden perder.
+      const { data, error } = await supabase.from('dinamicas').select('i18n').eq('id', String(d.id)).maybeSingle();
+      if (!error) fila.i18n = { ...(data?.i18n || {}), [tradLang]: trad };
+    }
+    await supabase.from('dinamicas').upsert({ ...fila, id: String(d.id), user_id: u });
   } catch {}
 }
 
@@ -634,15 +645,20 @@ function resultadoTipos(lista, erro) {
   return out;
 }
 
-export async function cargarTiposDinamica() {
+// Os nomes dos tipos saen no idioma activo. `orixinal` é para Admin, que
+// edita o nome base e non pode gardar enriba unha tradución.
+const tiposNoIdioma = (l, orix) => (orix ? l : (l || []).map((x) => (
+  x?.nomes?.[idiomaActivo()] ? { ...x, nome: x.nomes[idiomaActivo()] } : x)));
+
+export async function cargarTiposDinamica({ orixinal = false } = {}) {
   try {
     const { data, error } = await supabase.from('dinamicas_tipos').select('*').order('orde');
     if (error) throw error;
-    if (data && data.length) { ls.set('impro_tipos_din', data); return resultadoTipos(data, null); }
-    return resultadoTipos(ls.get('impro_tipos_din', []), null);
+    if (data && data.length) { ls.set('impro_tipos_din', data); return resultadoTipos(tiposNoIdioma(data, orixinal), null); }
+    return resultadoTipos(tiposNoIdioma(ls.get('impro_tipos_din', []), orixinal), null);
   } catch (e) {
     console.warn('[db] cargarTiposDinamica:', e?.message);
-    return resultadoTipos(ls.get('impro_tipos_din', []), e?.message || 'Erro descoñecido');
+    return resultadoTipos(tiposNoIdioma(ls.get('impro_tipos_din', []), orixinal), e?.message || 'Erro descoñecido');
   }
 }
 

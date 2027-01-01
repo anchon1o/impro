@@ -7,7 +7,7 @@
 const { cargarTodosOsTextos } = await import('../src/textos.js');
 const { activarIdioma } = await import('../src/core.jsx');
 await cargarTodosOsTextos();
-for (const l of ['es', 'en', 'pt', 'it', 'ca']) await activarIdioma(l);
+for (const l of ['es', 'en', 'pt', 'it', 'ca', 'eu']) await activarIdioma(l);
 
 // Render de tabs/TabPlano.jsx.
 // ⚠️ O que se comproba aquí é a regra pechada: ao entrar escóllese

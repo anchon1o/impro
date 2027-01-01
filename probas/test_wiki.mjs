@@ -228,7 +228,7 @@ ok('  cunha ligazón utilizable', typeof vella.url === 'string' && vella.url.inc
 // ── Os seis idiomas ────────────────────────────────────────────────
 // ⚠️ `WIKIS` estaba en gl/es/en cando a interface xa ía por seis, e as
 // outras tres caían ao galego. Un estímulo dise en voz alta.
-['gl', 'es', 'en', 'pt', 'it', 'ca'].forEach((l) => {
+['gl', 'es', 'en', 'pt', 'it', 'ca', 'eu'].forEach((l) => {
   ok(`${l}: ten a súa Wikipedia`, wikiDe(l) === l, wikiDe(l));
 });
 ok('e un idioma descoñecido segue a caer ao galego', wikiDe('zz') === 'gl');

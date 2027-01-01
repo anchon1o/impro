@@ -24,7 +24,7 @@ const ok = (tt, c, e = '') => { console.log((c ? '✓ ' : '✗ ') + tt + (c ? ''
 ok('⚠️ de serie só está cargado o galego',
   Object.keys(TEXTOS).length === 1 && TEXTOS.gl, Object.keys(TEXTOS).join(' '));
 ok('  e o galego é a reserva de t()', IDIOMA_RESERVA === 'gl');
-ok('  os seis seguen anunciados', IDIOMAS_TEXTOS.length === 6, IDIOMAS_TEXTOS.join(' '));
+ok('  os sete seguen anunciados', IDIOMAS_TEXTOS.length === 7, IDIOMAS_TEXTOS.join(' '));
 
 // ⚠️ O caso que decide se o cambio é seguro: pedir unha cadea nun idioma
 // que aínda non chegou NON pode devolver a clave crúa. Ten que caer ao
@@ -60,14 +60,14 @@ ok('activar a reserva non fai traballo', (await activarIdioma('gl')) === true);
 // ── 4 · Un idioma que non existe ────────────────────────────────────
 // ⚠️ Cando engadamos o éuscaro, ata que exista o ficheiro isto é o que
 // vai pasar. Ten que ser inofensivo.
-ok('un idioma descoñecido devolve null e non lanza', (await cargarTextos('eu')) === null);
-ok('  e activalo di que non, sen romper', (await activarIdioma('eu')) === false);
+ok('un idioma descoñecido devolve null e non lanza', (await cargarTextos('zz')) === null);
+ok('  e activalo di que non, sen romper', (await activarIdioma('zz')) === false);
 ok('  e t() nese idioma segue dando galego',
-  t('eu', 'comun.cancelar') === TEXTOS.gl['comun.cancelar'], t('eu', 'comun.cancelar'));
+  t('zz', 'comun.cancelar') === TEXTOS.gl['comun.cancelar'], t('zz', 'comun.cancelar'));
 
 // ── 5 · Todos xuntos, para as demais probas ─────────────────────────
 await cargarTodosOsTextos();
-ok('cargarTodosOsTextos trae os seis',
+ok('cargarTodosOsTextos trae os sete',
   IDIOMAS_TEXTOS.every((l) => TEXTOS[l]), IDIOMAS_TEXTOS.filter((l) => !TEXTOS[l]).join(' '));
 
 // ⚠️ E que os seis teñan as MESMAS claves. Ao partir un ficheiro en seis
@@ -77,7 +77,7 @@ const descadrados = IDIOMAS_TEXTOS.filter((l) => {
   const k = Object.keys(TEXTOS[l]).sort();
   return k.length !== refe.length || k.some((x, i) => x !== refe[i]);
 });
-ok('⚠️ e os seis ficheiros teñen exactamente as mesmas claves',
+ok('⚠️ e os sete ficheiros teñen exactamente as mesmas claves',
   descadrados.length === 0,
   descadrados.map((l) => `${l}: ${Object.keys(TEXTOS[l]).length} fronte a ${refe.length}`).join(' '));
 

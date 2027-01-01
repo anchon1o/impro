@@ -3,9 +3,10 @@
 // Xerado automaticamente na división de ImproApp.jsx (T04)
 // ============================================================
 
-import { useState, useEffect, useRef, useCallback, createContext, useContext } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from 'react';
 import { cargarEstimulos, cargarCategorias } from './estimulos.js';
 import { getDinamicas, recargarDinamicas } from './db.js';
+import { localizar, orixinal } from './dinamicasIdioma.js';
 
 // Antes eran cores fixas; agora son nomes de token, para que cada tema
 // as repinte. `colorTipo(T,tipo)` resolve contra o tema activo.
@@ -40,6 +41,7 @@ export const UI_STRINGS = {
   pt:{generar:"Gerar",plano:"Planta",reto:"Desafio",sesiones:"Alinhamento",guia:"Guia",sonido:"Som",grupos:"Grupos",qr:"QR",ajustes:"Definições",manual:"Manual",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Estatísticas",musica:"Música",luces:"Luzes"},
   it:{generar:"Genera",plano:"Pianta",reto:"Sfida",sesiones:"Scaletta",guia:"Guida",sonido:"Suono",grupos:"Gruppi",qr:"QR",ajustes:"Impostazioni",manual:"Manuale",admin:"Admin",universo:"Universo",axenda:"Agenda",estatisticas:"Statistiche",musica:"Musica",luces:"Luci"},
   ca:{generar:"Genera",plano:"Planta",reto:"Repte",sesiones:"Escaleta",guia:"Guia",sonido:"So",grupos:"Grups",qr:"QR",ajustes:"Configuració",manual:"Manual",admin:"Admin",universo:"Univers",axenda:"Agenda",estatisticas:"Estadístiques",musica:"Música",luces:"Llums"},
+  eu:{generar:"Sortu",plano:"Planoa",reto:"Erronka",sesiones:"Gidoia",guia:"Gida",sonido:"Soinua",grupos:"Taldeak",qr:"QR",ajustes:"Ezarpenak",manual:"Eskuliburua",admin:"Admin",universo:"Unibertsoa",axenda:"Agenda",estatisticas:"Estatistikak",musica:"Musika",luces:"Argiak"},
 };
 
 // ⚠️ O último `|| key` é unha rede de seguridade, non unha tradución: se
@@ -97,6 +99,7 @@ export const LANGS = [
   {id:"pt",label:"Portugués", nativo:"Português",  uiCompleta:true},
   {id:"it",label:"Italiano",  nativo:"Italiano",   uiCompleta:true},
   {id:"ca",label:"Catalán",   nativo:"Català",     uiCompleta:true},
+  {id:"eu",label:"Éuscaro",   nativo:"Euskara",    uiCompleta:true},
 ];
 
 // ⚠️ Sae de `LANGS`, non dunha lista escrita a man. Cando se engadiron
@@ -519,8 +522,9 @@ export const mkS = (T) => ({
 // Catro pantallas facían esta carga por separado (Guía, Reto, Admin e a
 // Táboa masiva); agora comparten hook. Ter dúas copias da mesma lóxica foi
 // o que fixo que Reto e Guía discrepasen sobre que dinámicas existían (B16).
-export function useDinamicas() {
-  const [dinamicas, setDinamicas] = useState(() => {
+export function useDinamicas({ orixinais = false } = {}) {
+  const lang = (useLang() || {}).lang || idiomaGardado();
+  const [crus, setCrus] = useState(() => {
     const c = ls.get('impro_dinamicas_v2', []);
     return Array.isArray(c) ? c : [];
   });
@@ -529,7 +533,7 @@ export function useDinamicas() {
 
   const aplicar = useCallback((r) => {
     const lista = Array.isArray(r) ? r : (r?.dinamicas || []);
-    setDinamicas(lista);
+    setCrus(lista);
     setMotivo(r?.motivo || (lista.length ? null : 'baleira'));
     setCargando(false);
   }, []);
@@ -539,14 +543,19 @@ export function useDinamicas() {
   useEffect(() => {
     let vivo = true;
     setCargando(true);
-    getDinamicas().then(r => { if (vivo) aplicar(r); });
+    getDinamicas(null, lang).then(r => { if (vivo) aplicar(r); });
     return () => { vivo = false; };
-  }, [aplicar]);
+  }, [aplicar, lang]);
 
   const recargar = useCallback(async () => {
     setCargando(true);
-    aplicar(await recargarDinamicas());
-  }, [aplicar]);
+    aplicar(await recargarDinamicas(lang));
+  }, [aplicar, lang]);
+
+  // O que se garda no estado son sempre os orixinais; o idioma ponse ao
+  // saír. Quen chame a `setDinamicas` pode pasar fichas localizadas.
+  const dinamicas = useMemo(() => (orixinais ? crus : crus.map((d) => localizar(d, lang))), [crus, lang, orixinais]);
+  const setDinamicas = useCallback((l) => setCrus((l || []).map(orixinal)), []);
 
   // `desdeCache` non se devolve: sería sempre o contrario de `baleiro`, e ter
   // dous nomes para o mesmo estado é como empezan as discrepancias.
@@ -598,46 +607,46 @@ export function Campo({label,children}){
   </div>);
 }
 
-export function EditorDinamica({form,setForm,onGardar,onCancelar,editando,tiposDisponibles}){
-  const {T}=useTheme();const S=mkS(T);
+export function EditorDinamica({form,setForm,onGardar,onCancelar,editando,tiposDisponibles,nomesTipos}){
+  const {T}=useTheme();const S=mkS(T);const {lang}=useLang()||{};
   const {esMovil}=useViewport();
   const tipos=tiposDisponibles||["calentamiento","entrenamiento","juego","formato","musical","pausa","cierre"];
   const valido=form.nombre.trim().length>0;
   return(<div style={{...S.panel,border:`1.5px solid ${T.accent}33`}}>
-    <p style={S.ptitle(T.accent)}>{editando?"Editar dinámica":"Nova dinámica"}</p>
+    <p style={S.ptitle(T.accent)}>{t(lang,editando?"guia.ed.editar":"guia.ed.nova")}</p>
     <div style={{display:"grid",gap:"0.7rem"}}>
-      <Campo label="Nome">
+      <Campo label={t(lang,"universo.campo.nome")}>
         <input value={form.nombre} onChange={e=>setForm(f=>({...f,nombre:e.target.value}))} style={S.input} autoFocus/>
       </Campo>
       <div style={{display:"grid",gridTemplateColumns:esMovil?"1fr":"1fr 1fr 1fr",gap:"0.5rem"}}>
-        <Campo label="Tipo">
+        <Campo label={t(lang,"guia.orde.tipo")}>
           <select value={form.tipo} onChange={e=>setForm(f=>({...f,tipo:e.target.value}))} style={S.input}>
-            {tipos.map(t=><option key={t} value={t}>{t}</option>)}
+            {tipos.map(x=><option key={x} value={x}>{nomesTipos?.[x]||x}</option>)}
           </select>
         </Campo>
-        <Campo label="Duración (min)">
+        <Campo label={t(lang,"guia.ed.duracion")}>
           <input type="number" inputMode="numeric" value={form.duracion} onChange={e=>setForm(f=>({...f,duracion:e.target.value}))} style={S.input}/>
         </Campo>
-        <Campo label="Participantes">
+        <Campo label={t(lang,"guia.ed.persoas")}>
           <input value={form.participantes} onChange={e=>setForm(f=>({...f,participantes:e.target.value}))} style={S.input}/>
         </Campo>
       </div>
-      <Campo label="Descrición">
+      <Campo label={t(lang,"guia.ed.descricion")}>
         <textarea value={form.descripcion} onChange={e=>setForm(f=>({...f,descripcion:e.target.value}))} style={{...S.input,height:70,resize:"vertical"}}/>
       </Campo>
-      <Campo label="Pasos (un por liña)">
+      <Campo label={t(lang,"guia.ed.pasos")}>
         <textarea value={form.pasos} onChange={e=>setForm(f=>({...f,pasos:e.target.value}))} style={{...S.input,height:100,resize:"vertical"}}/>
       </Campo>
-      <Campo label="Obxectivo">
+      <Campo label={t(lang,"reto.obxectivo")}>
         <input value={form.objetivo} onChange={e=>setForm(f=>({...f,objetivo:e.target.value}))} style={S.input}/>
       </Campo>
-      <Campo label="Variantes (unha por liña)">
+      <Campo label={t(lang,"guia.ed.variantes")}>
         <textarea value={form.variantes} onChange={e=>setForm(f=>({...f,variantes:e.target.value}))} style={{...S.input,height:70,resize:"vertical"}}/>
       </Campo>
     </div>
     <div style={{display:"flex",gap:"0.5rem",marginTop:"0.9rem"}}>
-      <button onClick={onGardar} disabled={!valido} style={{...S.btn(T.accent),opacity:valido?1:0.4,flex:esMovil?1:"none"}}>Gardar</button>
-      <button onClick={onCancelar} style={{...S.btn(T.bg3,T.text2),flex:esMovil?1:"none"}}>Cancelar</button>
+      <button onClick={onGardar} disabled={!valido} style={{...S.btn(T.accent),opacity:valido?1:0.4,flex:esMovil?1:"none"}}>{t(lang,"comun.gardar")}</button>
+      <button onClick={onCancelar} style={{...S.btn(T.bg3,T.text2),flex:esMovil?1:"none"}}>{t(lang,"comun.cancelar")}</button>
     </div>
   </div>);
 }
