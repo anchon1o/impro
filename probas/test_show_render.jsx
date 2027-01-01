@@ -74,7 +74,7 @@ const todos = (n, pred, out = []) => {
   return out;
 };
 
-const montar = async (lang, { publico = false, editar = false } = {}) => {
+const montar = async (lang, { publico = false, equipo = false } = {}) => {
   let r = null;
   await act(async () => { r = TestRenderer.create(marco(lang)); });
   await cadro();
@@ -85,8 +85,8 @@ const montar = async (lang, { publico = false, editar = false } = {}) => {
     return !!b;
   };
   // ⚠️ A pestana do público só existe despois de premela.
-  if (publico) await premer('📱');
-  if (editar) await premer('✎');
+  if (publico) await premer(lang === 'en' ? 'Audience' : 'Público');
+  if (equipo) await premer(lang === 'en' ? 'Crew' : 'Equipo');
   const tx = texto(r.toJSON());
   await act(async () => { r.unmount(); });
   return tx;
@@ -97,11 +97,11 @@ const en = await montar('en');
 const ca = await montar('ca');
 
 ok('a mesa en galego', gl.includes('En directo') && gl.includes('Escaleta'));
-ok('en inglés', en.includes('Generate a stimulus') || en.includes('Rundown'), en.slice(0, 120));
-ok('e en catalán', ca.includes('Sense escaleta') || ca.includes('Escaleta'), ca.slice(0, 120));
+ok('en inglés', en.includes('Free clock') && en.includes('Running order'), en.slice(0, 120));
+ok('e en catalán', ca.includes('Rellotge lliure'), ca.slice(0, 120));
 
 ok('⚠️ e en inglés non queda galego',
-  !en.includes('Saír') && !en.includes('Xera un estímulo') && !en.includes('Sen escaleta'),
+  !en.includes('Saír') && !en.includes('Estímulos') && !en.includes('Reloxo'),
   en.slice(0, 150));
 
 [['gl', gl], ['en', en], ['ca', ca]].forEach(([id, tx]) => {
@@ -119,12 +119,12 @@ ok('  e non ten claves crúas', !/\b(show|comun)\.\w/.test(pEn),
   (pEn.match(/\b(show|comun)\.\w+/g) || []).join(' '));
 ok('  nin galego dentro do inglés', !pEn.includes('Abre unha sala'));
 
-// ── O editor da escaleta ────────────────────────────────────────────
-const eGl = await montar('gl', { editar: true });
-const eEn = await montar('en', { editar: true });
-ok('o editor da escaleta tamén cambia',
-  eGl.includes('Nova actuación') && eEn.includes('New act'),
-  `gl:${eGl.includes('Nova actuación')} en:${eEn.includes('New act')}`);
+// ── O equipo: dispositivos e pontes ────────────────────────────────────────────
+const eGl = await montar('gl', { equipo: true });
+const eEn = await montar('en', { equipo: true });
+ok('o panel do equipo tamén cambia',
+  eGl.includes('Conectar dispositivos') && eEn.includes('Connect devices'),
+  `${eGl.slice(-200)} | ${eEn.slice(-200)}`);
 
 console.log(f ? `\n${f} FALLOS` : '\n✓ Os casos da mesa pasan');
 process.exit(f ? 1 : 0);

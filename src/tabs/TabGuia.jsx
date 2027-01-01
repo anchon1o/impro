@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth, t, useTheme, ls, mkS, colorTipo, rexistrarTipos, EditorDinamica, useDinamicas, AvisoDinamicas, TYPE, useLang} from '../core.jsx';
+import { LevarAEscaleta } from './LevarAEscaleta.jsx';
 import { filtrarEOrdenar, onde, ORDES } from '../dinamicasBusca.js';
 import { saveDinamica, deleteDinamica, cargarTiposDinamica, aoCambiarTipos, saveFavDins, sincronizarFavoritos } from '../db.js';
 
@@ -13,6 +14,7 @@ export function TabGuia(){
   const {lang}=useLang()||{};const S=mkS(T);
   const {logueado,pedirLogin}=useAuth();
   // Fonte única: a base de datos. Ver useDinamicas en core.jsx (A04).
+  const [levar,setLevar]=useState(false);
   const {dinamicas,setDinamicas,cargando,motivo,recargar}=useDinamicas();
   const [filtro,setFiltro]=useState("todos");
   // A orde gárdase: quen prefire ver as curtas primeiro adoita
@@ -65,6 +67,7 @@ export function TabGuia(){
   if(sel)return(<div>
     <div style={{display:"flex",gap:"0.5rem",marginBottom:"1rem",flexWrap:"wrap"}}>
       <button onClick={()=>setSel(null)} style={S.btn(T.bg3,T.text2)}>{t(lang,"guia.volver")}</button>
+      <button onClick={()=>setLevar(true)} style={S.btn(T.accent)}>+ {t(lang,"escena.levar")}</button>
       <button onClick={()=>toggleFavDin(sel.id)} style={{...S.btn(isFav(sel.id)?T.warn:T.bg3,isFav(sel.id)?"#000":T.text2)}}>{isFav(sel.id)?"★ Favorita":"☆ Favorita"}</button>
       <button onClick={()=>openEdit(sel)} style={S.btn(T.bg3,T.text2)}>{t(lang,"guia.editar")}</button>
       <button onClick={()=>deleteDin(sel.id)} style={{...S.btn(T.bg3),color:T.danger}}>{t(lang,"guia.eliminar")}</button>
@@ -83,6 +86,7 @@ export function TabGuia(){
       {sel.autoria&&<p style={{color:T.text3,fontSize:"0.78rem",marginTop:"1rem",lineHeight:1.5}}><strong style={{color:T.text2}}>{t(lang,"guia.autoria")}</strong> {sel.autoria}</p>}
       {sel.fuente&&<p style={{color:T.text4,fontSize:"0.72rem",marginTop:sel.autoria?"0.4rem":"1.1rem",paddingTop:"0.6rem",borderTop:`1px solid ${T.border}`}}>Catalogada a partir de {sel.fuente}</p>}
     </div>
+    {levar&&<LevarAEscaleta dinamica={sel} onPechar={()=>setLevar(false)}/>}
   </div>);
 
   return(<div>

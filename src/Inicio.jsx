@@ -122,7 +122,7 @@ export const DESCS={
 // ter pestana propia en TABS. Mentres, márcase cun ↗ para non enganar.
 export const AREAS=[
   {id:"generar",  icona:"generar",  cor:"accent"},
-  {id:"sesiones", icona:"sesiones", cor:"info", conta:true},
+  {id:"sesiones", icona:"sesiones", cor:"info"},
   {id:"sonido",   icona:"sonido",   cor:"accent"},
   {id:"musica",   icona:"musica",   cor:"ok",   ligazon:"https://acordarche.vercel.app"},
   {id:"luces",    icona:"luces",    cor:"warn", ligazon:"https://goboteca.vercel.app"},

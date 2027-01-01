@@ -27,6 +27,7 @@ import { LoginGate } from './auth/LoginGate.jsx';
 import { Inicio } from './Inicio.jsx';
 import { BotonReporte } from './tabs/BotonReporte.jsx';
 import { LimiteErro } from './LimiteErro.jsx';
+import { rutaDirecto } from './directo.js';
 import { crearEmisor, esVentaProxeccion, escoitarProxeccion, abrirVentaProxeccion, proxeccionDisponible } from './proxeccionCanle.js';
 
 // ⚠️ Carga baixo demanda. Estas tres pestanas son as máis pesadas do
@@ -44,6 +45,7 @@ const TabEstatisticas = lazy(() => import('./tabs/TabEstatisticas.jsx').then(m =
 // de arranque —24 kB `ModoShow`— e só se abren cando hai función: quen
 // entra a mirar unha dinámica no autobús descargábaas igual.
 const ModoShow = lazy(() => import('./ModoShow.jsx').then(m => ({ default: m.ModoShow })));
+const PantallaDirecto = lazy(() => import('./PantallaDirecto.jsx').then(m => ({ default: m.PantallaDirecto })));
 const PantallaPublica = lazy(() => import('./PantallaPublica.jsx').then(m => ({ default: m.PantallaPublica })));
 // ⚠️ Plano tamén baixo demanda, e por unha razón máis forte cás outras:
 // vai ser o anaco máis grande do proxecto. O arranque son 673 kB e T10
@@ -139,6 +141,14 @@ function AppInner({perfil,publico}={}){
   useEffect(()=>{emisorRef.current?.emitir(estadoPubRef.current);},[pubStimulus,pubTimerDisplay,pubTimerRunning,pubRundown]);
   const abrirVentaAparte=()=>{abrirVentaProxeccion();setPubOpen(false);};
   const [modoShow,setModoShow]=useState(false);
+  // Unha escaleta pide ir ao directo desde tres niveis por debaixo: por
+  // evento, como a pantalla chea de Sonido.
+  const [showNovo,setShowNovo]=useState(null);
+  useEffect(()=>{
+    const f=e=>{const d=e.detail||{};setPubRundown(d.rundown||[]);setShowNovo({nome:d.nome||""});setModoShow(true);};
+    window.addEventListener("impro:directo",f);
+    return()=>window.removeEventListener("impro:directo",f);
+  },[]);
   const {lang,setLang}=useLang();
   const [grupoActivo,setGrupoActivo]=useState(()=>ls.get("impro_grupo_activo",null));
   const setGrupo=g=>{setGrupoActivo(g);ls.set("impro_grupo_activo",g);};
@@ -187,7 +197,7 @@ function AppInner({perfil,publico}={}){
     {/* ⚠️ Suspense propio: estas dúas van FÓRA do que envolve as
         pestanas, e sen el a app quedaría en branco mentres baixa o
         anaco. O `fallback` é a mesma pantalla de carga de sempre. */}
-    {modoShow&&<Suspense fallback={<Cargando T={T} lang={lang}/>}><ModoShow audio={audio} onClose={()=>setModoShow(false)} onStimulus={s=>setPubStimulus(s)} rundown={pubRundown} setRundown={setPubRundown}/></Suspense>}
+    {modoShow&&<Suspense fallback={<Cargando T={T} lang={lang}/>}><ModoShow audio={audio} onClose={()=>{setModoShow(false);setShowNovo(null);setPubTimerRunning(false);}} onTimer={(d,r)=>{setPubTimerDisplay(d);setPubTimerRunning(r);}} nome={showNovo?.nome} novo={!!showNovo} onStimulus={s=>setPubStimulus(s)} rundown={pubRundown} setRundown={setPubRundown}/></Suspense>}
     {pubOpen&&<Suspense fallback={<Cargando T={T} lang={lang}/>}><PantallaPublica stimulus={pubStimulus} timerDisplay={pubTimerDisplay} timerRunning={pubTimerRunning} rundown={pubRundown} onClose={()=>setPubOpen(false)} onVentaAparte={proxeccionDisponible()?abrirVentaAparte:null}/></Suspense>}
     {!pantallaChea&&<header style={{borderBottom:`1px solid ${T.navBorder}`,padding:"0.8rem 1rem 0",background:T.nav,position:"sticky",top:0,zIndex:100,transition:"background 0.3s,border-color 0.3s"}}>
       <div style={{maxWidth:960,margin:"0 auto"}}>
@@ -345,7 +355,7 @@ function AppInner({perfil,publico}={}){
         <Suspense fallback={<Cargando T={T} lang={lang}/>}>
         {tab==="inicio"&&<Inicio lang={lang} onIr={id=>changeTab(id)} onDirecto={()=>setModoShow(true)}/>}
         {tab==="generar"&&<TabGenerar onStimulus={s=>setPubStimulus(s)}/>}
-        {tab==="sesiones"&&<LoginGate titulo={t(lang,"loginGate.sesions.titulo")} descricion={t(lang,"loginGate.sesions.desc")}><TabSesiones onLaunchTimer={launchTimer} grupoActivo={grupoActivo}/></LoginGate>}
+        {tab==="sesiones"&&<TabSesiones onLaunchTimer={launchTimer} grupoActivo={grupoActivo}/>}
         {tab==="guia"&&<TabGuia/>}
         {tab==="plano"&&<TabPlano/>}
         {tab==="sonido"&&<TabSonido grupoActivo={grupoActivo}/>}
@@ -520,6 +530,17 @@ function VentaProxeccion(){
   </LangCtx.Provider>);
 }
 
+// `?directo=` e `?mando=`: o móbil dalguén do equipo. Como a proxección,
+// sen sesión nin menú nin nada que poida fallar por riba.
+function VentaDirecto({sala}){
+  const [lang]=useState(idiomaGardado);
+  const [listo,setListo]=useState(()=>idiomaGardado()==="gl");
+  useEffect(()=>{let vivo=true;activarIdioma(lang).then(()=>{if(vivo)setListo(true);});return()=>{vivo=false;};},[lang]);
+  if(!listo)return null;
+  return(<LangCtx.Provider value={{lang,setLang:()=>{}}}><Suspense fallback={null}><PantallaDirecto sala={sala}/></Suspense></LangCtx.Provider>);
+}
+const SALA_DIRECTO=rutaDirecto();
+
 export default function ImproApp(){
   // Repinta a árbore enteira cando se cambia o estilo dos iconos.
   useEstiloIconos();
@@ -532,6 +553,13 @@ export default function ImproApp(){
     <ThemeCtx.Provider value={theme}>
       <LimiteErro onde="proxección" T={theme.T}>
         <VentaProxeccion/>
+      </LimiteErro>
+    </ThemeCtx.Provider>
+  );
+  if(SALA_DIRECTO)return (
+    <ThemeCtx.Provider value={theme}>
+      <LimiteErro onde="directo" T={theme.T}>
+        <VentaDirecto sala={SALA_DIRECTO}/>
       </LimiteErro>
     </ThemeCtx.Provider>
   );

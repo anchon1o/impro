@@ -78,7 +78,7 @@ const enCon = await montar('en', { conEscaleta: true });
 ok('⚠️ o tipo da escaleta (táboa compartida con EditorEscaleta) tamén cambia',
   glCon.includes('Espectáculo') && enCon.includes('Show') && !enCon.includes('Espectáculo'),
   `gl:${glCon.includes('Espectáculo')} en:${enCon.includes('Show')}`);
-ok('e o resumo de minutos/dinámicas segue traducido', enCon.includes('exercises'), enCon);
+ok('e o resumo de minutos/dinámicas segue traducido', enCon.includes('steps'), enCon);
 ok('⚠️ sen claves crúas tampouco aquí', !/\bsesions\.(selector|tipo)\.\w/.test(enCon));
 
 // ── 3 · As claves existen nos seis, e non son copias soltas ─────────

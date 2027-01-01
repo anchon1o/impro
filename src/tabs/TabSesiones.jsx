@@ -119,6 +119,7 @@ export function TabSesiones({onLaunchTimer,grupoActivo}){
   const {lang}=useLang()||{};
   if(!onLaunchTimer)onLaunchTimer=()=>{};
   const [view,setView]=useState("escaletas");
+  const [editando,setEditando]=useState(false);
   const [sesion,setSesion]=useState(null);
   const [editMode,setEditMode]=useState(false);
   const [showPomodoro,setShowPomodoro]=useState(false);
@@ -142,15 +143,15 @@ export function TabSesiones({onLaunchTimer,grupoActivo}){
 
   if(showPomodoro)return(<ModoPomodoroImpro onClose={()=>setShowPomodoro(false)} audio={{playBell:()=>{try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(0.5,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+1.5);o.start();o.stop(ctx.currentTime+1.5);}catch(e){}}}}/>);
   if(view==="escaletas")return(<div>
-    <div style={{display:"flex",gap:"0.5rem",marginBottom:"1rem",flexWrap:"wrap",alignItems:"center"}}>
+    {!editando&&<div style={{display:"flex",gap:"0.5rem",marginBottom:"0.8rem",flexWrap:"wrap",alignItems:"center"}}>
       <span style={{fontWeight:800,color:T.text,fontSize:"0.95rem"}}>{t(lang,"sesions.escaletas")}</span>
       <div style={{flex:1}}/>
       <button onClick={()=>setView("plantillas")} style={S.btn(T.bg3,T.text2)}>{t(lang,'sesions.plantillas')}</button>
       <button onClick={()=>setShowPomodoro(true)} style={S.btn(T.bg3,T.text2)}>{t(lang,"sesions.modoEnsaio")}</button>
-    </div>
+    </div>}
     {/* ⚠️ Este é o ÚNICO sitio onde se edita unha escaleta. Son e
         En directo impórtana en modo lectura. */}
-    <EditorEscaleta grupoActivo={grupoActivo}/>
+    <EditorEscaleta grupoActivo={grupoActivo} onEditando={setEditando}/>
   </div>);
 
   if(view==="historial")return(<div>

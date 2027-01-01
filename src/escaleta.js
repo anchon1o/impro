@@ -86,6 +86,44 @@ export function crearItem(dinamica, { minutos = null, notas = '' } = {}) {
   };
 }
 
+// ── Pasos libres ─────────────────────────────────────────────────
+// Un show non son só xogos da Guía: hai benvidas, narracións, cancións,
+// pausas. Un paso libre é un item SEN `dinamicaId`; o resto é igual, e
+// por iso o directo non ten que distinguilos.
+export const PASOS_LIBRES = [
+  ['benvida', 3], ['presentacion', 5], ['narracion', 2], ['escena', 5], ['monologo', 4],
+  ['cancion', 4], ['publico', 2], ['votacion', 2], ['video', 2], ['intervencion', 10],
+  ['pausa', 15], ['agradecementos', 3],
+].map(([id, minutos]) => ({ id, nome: `escaleta.paso.${id}`, minutos }));
+
+// O que cada paso pode levar para o resto do equipo. Todo texto agás
+// `luzSt`, que é o estado gardado de Goboteca (ver pontes.js).
+export const AVISOS = ['elenco', 'son', 'luz', 'acordes', 'estimulo'];
+const txt = (v, max = 400) => (typeof v === 'string' ? v.slice(0, max) : '');
+const avisosDe = (i) => {
+  const o = {};
+  AVISOS.forEach((k) => { if (txt(i?.[k]).trim()) o[k] = txt(i[k]); });
+  if (i?.luzSt && typeof i.luzSt === 'object' && !Array.isArray(i.luzSt)) o.luzSt = i.luzSt;
+  return o;
+};
+
+export function crearPaso({ nome = '', minutos = 5, notas = '', ...resto } = {}) {
+  return {
+    id: novoId('i'), dinamicaId: null, nome: String(nome).trim() || 'Sen nome', tipo: null,
+    minutos: num(minutos, 0), notas: String(notas || ''), ...avisosDe(resto),
+  };
+}
+
+// Mete un item onde máis sentido ten: o último bloque do seu tipo (ou o
+// último de todos, se é libre); se non hai ningún, créao.
+export function engadirSolto(e, item) {
+  const bs = e.bloques || [];
+  const cand = item.tipo ? bs.filter((b) => b.tipoId === item.tipo) : bs.filter((b) => b.itens.length || !b.tipoId);
+  const b = cand[cand.length - 1];
+  if (b) return engadirItem(e, b.id, item);
+  return engadirBloque(e, { ...crearBloque({ tipoId: item.tipo }), itens: [item] });
+}
+
 // ── Saneamento ───────────────────────────────────────────────────
 export function sanear(e) {
   if (!e || typeof e !== 'object' || !e.id) return null;
@@ -110,6 +148,9 @@ export function sanear(e) {
           tipo: i.tipo || null,
           minutos: num(i.minutos, 0),
           notas: typeof i.notas === 'string' ? i.notas : '',
+          // ⚠️ Os avisos tamén: un campo que `sanear` non coñece pérdese
+          // ao gardar, sen dar ningún erro.
+          ...avisosDe(i),
         })),
     })),
     local: e.local !== false,
@@ -198,6 +239,11 @@ export function resumo(e) {
   };
 }
 
+// Un bloque sen nome leva o do seu tipo: «Pausa» e non «(bloque)».
+export const conNomes = (e, tipos) => conBloques(e, (e?.bloques || []).map((b) => (
+  b.nome ? b : { ...b, nome: ((tipos || []).find((x) => x.id === b.tipoId) || {}).nome || '' }
+)));
+
 // ── Exportar para o directo ──────────────────────────────────────
 // ⚠️ Devolve unha lista PLANA con tempos acumulados. É o que precisan
 // tanto Son (contadores por tramo) como En directo (avanzar). Aplánase
@@ -220,6 +266,8 @@ export function paraDirecto(e) {
         id: i.id, tipo: 'item', nome: i.nome,
         dinamicaId: i.dinamicaId, minutos: mi,
         desde: dentro, ata: dentro + mi, bloqueId: b.id,
+        tipoId: i.tipo || b.tipoId || null, bloqueNome: b.nome || '', notas: i.notas || '',
+        ...avisosDe(i),
       });
       dentro += mi;
     }
@@ -264,14 +312,18 @@ export async function gardarEscaleta(escaleta, userId) {
   if (!e) return { ok: false, erro: 'Escaleta non válida' };
   if (e.nome === 'Sen nome') return { ok: false, erro: 'Ponlle un nome á escaleta' };
 
-  if (!userId || e.local) {
+  const gardarLocal = (extra) => {
     const l = lerLocais();
     const i = l.findIndex((x) => x.id === e.id);
     if (i >= 0) l[i] = e; else l.push(e);
     return escribirLocais(l)
-      ? { ok: true, escaleta: e }
+      ? { ok: true, escaleta: e, ...extra }
       : { ok: false, erro: 'Non hai espazo para gardar a escaleta' };
-  }
+  };
+  // ⚠️ Con conta, SEMPRE á nube. Antes aquí dicía `|| e.local`, e como
+  // toda escaleta nova nace local, ningunha chegaba á base de datos: nin
+  // se vían noutro aparello nin se podían compartir co grupo.
+  if (!userId) return gardarLocal();
 
   const fila = {
     nome: e.nome, notas: e.notas || null, tipo: e.tipo,
@@ -287,8 +339,13 @@ export async function gardarEscaleta(escaleta, userId) {
       : supabase.from('escaletas').update(fila).eq('id', e.id).select().single();
     const { data, error } = await q;
     if (error) throw error;
+    // Xa está na nube: fóra a copia do aparello, ou sairía dúas veces.
+    if (e.id.startsWith('e-')) escribirLocais(lerLocais().filter((x) => x.id !== e.id));
     return { ok: true, copia: !!e.allea, escaleta: sanear({ ...data, local: false }) };
   } catch (err) {
+    // Sen rede, unha escaleta aínda sen subir queda no aparello: no local
+    // do show é onde peor cobertura hai e onde máis doe perdela.
+    if (e.id.startsWith('e-')) return gardarLocal({ soLocal: true });
     return { ok: false, erro: err.message || String(err) };
   }
 }
@@ -344,6 +401,24 @@ export const ESTRUTURAS = [
     bloques: [['juego', 20], ['formato', 30], ['pausa', 15], ['formato', 30], ['cierre', 5]] },
   { id: 'obradoiro', nome: 'sesions.estrutura.obradoiro', tipo: 'obradoiro',
     bloques: [['calentamiento', 20], ['entrenamiento', 40], ['pausa', 15], ['juego', 30], ['formato', 45], ['cierre', 15]] },
+  // Con cuarto elemento: pasos libres xa postos, [clave, minutos].
+  { id: 'narrador', nome: 'sesions.estrutura.narrador', tipo: 'espectaculo',
+    bloques: [
+      [null, 8, 'escaleta.paso.benvida', [['benvida', 3], ['narracion', 5]]], ['juego', 15],
+      [null, 2, 'escaleta.paso.narracion', [['narracion', 2]]], ['juego', 15],
+      [null, 2, 'escaleta.paso.narracion', [['narracion', 2]]], ['formato', 20],
+      [null, 9, 'escaleta.final', [['narracion', 2], ['cancion', 4], ['agradecementos', 3]]]] },
+  { id: 'gala', nome: 'sesions.estrutura.gala', tipo: 'espectaculo',
+    bloques: [
+      [null, 5, 'escaleta.paso.benvida', [['benvida', 3], ['video', 2]]],
+      [null, 28, 'escaleta.bloqueUn', [['presentacion', 3], ['intervencion', 10], ['presentacion', 2], ['intervencion', 10], ['cancion', 3]]],
+      [null, 25, 'escaleta.bloqueDous', [['presentacion', 2], ['intervencion', 10], ['escena', 8], ['publico', 5]]],
+      [null, 7, 'escaleta.final', [['cancion', 4], ['agradecementos', 3]]]] },
+  { id: 'match', nome: 'sesions.estrutura.match', tipo: 'espectaculo',
+    bloques: [
+      [null, 10, 'escaleta.paso.presentacion', [['benvida', 3], ['presentacion', 5], ['cancion', 2]]],
+      ['juego', 30], [null, 2, 'escaleta.paso.votacion', [['votacion', 2]]], ['pausa', 15],
+      ['juego', 30], [null, 5, 'escaleta.final', [['votacion', 2], ['agradecementos', 3]]]] },
   // Os «Modelos rápidos» de Sesións (22/12/2026): antes só se vían detrás
   // dun botón e abrían outro editor. O de 90 min é o «Ensaio» de arriba.
   { id: 'quecemento', nome: 'sesions.estrutura.quecemento', tipo: 'ensaio',
@@ -382,11 +457,14 @@ export function borrarEstruturaPropia(id) {
   } catch (e) { /* sen espazo: non pasa nada */ }
 }
 
-export function escaletaDesdeEstrutura(est, nome, tiposValidos = null) {
+// `tr` traduce as claves dos pasos libres; sen el, queda a clave.
+export function escaletaDesdeEstrutura(est, nome, tiposValidos = null, tr = (k) => k) {
   const e = escaletaBaleira(nome || 'Escaleta nova', est?.tipo || 'ensaio');
   const vale = (id) => !tiposValidos || tiposValidos.includes(id);
-  e.bloques = (est?.bloques || []).map(([tipoId, minutos, nomeB]) => crearBloque({
-    tipoId: tipoId && vale(tipoId) ? tipoId : null, minutos, nome: nomeB || '',
+  const nomeDe = (x) => (x && x.startsWith('escaleta.') ? tr(x) : (x || ''));
+  e.bloques = (est?.bloques || []).map(([tipoId, minutos, nomeB, pasos]) => ({
+    ...crearBloque({ tipoId: tipoId && vale(tipoId) ? tipoId : null, minutos, nome: nomeDe(nomeB) }),
+    itens: (pasos || []).map(([k, m]) => crearPaso({ nome: nomeDe(`escaleta.paso.${k}`), minutos: m })),
   }));
   return e;
 }

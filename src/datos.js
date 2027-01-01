@@ -4,15 +4,6 @@
 // Separado de ImproApp.jsx para manter o compoñente principal lexible.
 // ============================================================
 
-export const PLANTILLAS_BASE=[
-  {label:"Clásica",cats:["PROFESIÓN","LUGAR","EMOCIÓN"]},
-  {label:"Conflicto",cats:["PROFESIÓN","ACCIÓN","EMOCIÓN"]},
-  {label:"Absurda",cats:["SUPERPODER","LUGAR","CONFESIÓN"]},
-  {label:"Dramática",cats:["NOMBRE","LUGAR","FRASE"]},
-  {label:"Cine",cats:["PROFESIÓN","ESTILO","EMOCIÓN"]},
-  {label:"Completa",cats:["PROFESIÓN","LUGAR","EMOCIÓN","ACCIÓN"]},
-];
-
 export const PLANTILLAS=[
   {id:"p1",nombre:"Entrenamiento estándar 90 min",descripcion:"Sesión equilibrada",bloques:[{tipo:"calentamiento",titulo:"Calentamiento físico",duracion:15,notas:"Zip Zap Zop"},{tipo:"entrenamiento",titulo:"Ejercicios de base",duracion:25,notas:"Sí y..."},{tipo:"pausa",titulo:"Descanso",duracion:10,notas:""},{tipo:"juego",titulo:"Juego libre",duracion:20,notas:"Película en géneros"},{tipo:"formato",titulo:"Formato completo",duracion:15,notas:"Harold corto"},{tipo:"cierre",titulo:"Cierre",duracion:5,notas:"Ronda de una palabra"}]},
   {id:"p2",nombre:"Calentamiento rápido 30 min",descripcion:"Antes de un show",bloques:[{tipo:"calentamiento",titulo:"Activación rápida",duracion:10,notas:"Zip Zap Zop"},{tipo:"entrenamiento",titulo:"Escenas cortas",duracion:15,notas:"Sí y..."},{tipo:"cierre",titulo:"Foco",duracion:5,notas:"Círculo de silencio"}]},

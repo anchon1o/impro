@@ -93,25 +93,25 @@ await cadro();
 
 const bReto=premible(rr.toJSON(),'Reto');
 ok('⚠️ hai un modo ⚡ Reto dentro de Xerar', !!bReto);
-ok('e non se pinta ata premelo', !texto(rr.toJSON()).includes('Xerador de retos'));
+ok('e non se pinta ata premelo', !texto(rr.toJSON()).includes('listo para facer agora mesmo'));
 
 await act(async()=>{ bReto.props.onClick(); });
 await cadro();
 let j=rr.toJSON();
-ok('ao premelo aparece o xerador de retos', texto(j).includes('Xerador de retos'));
+ok('ao premelo aparece o xerador de retos', texto(j).includes('listo para facer agora mesmo'));
 ok('e a reixa de categorías desaparece', cats(j).length===0, cats(j).length);
 
 // ⚠️ Un só selector Simple/Plus en pantalla. Reto tiña o seu propio e
 // era o duplicado máis visible dos dous modos.
-const simples=botons(j).filter(b=>texto(b).includes('Simple'));
+const simples=botons(j).filter(b=>texto(b).includes('Sinxelo'));
 ok('⚠️ só queda UN selector Simple/Plus (Reto xa non ten o seu)',
    simples.length===1, simples.length);
 
 // O nivel de Xerar chega ao modo Reto
-const bPlus=premible(j,'Plus');
+const bPlus=premible(j,'Enrevesado');
 await act(async()=>{ bPlus.props.onClick(); });
 await cadro();
-ok('⚠️ e o nivel de Xerar chega a Reto', texto(rr.toJSON()).includes('Plus'));
+ok('⚠️ e o nivel de Xerar chega a Reto', localStorage.getItem('impro_nivel')==='"plus"');
 
 // Xerar un reto de verdade coa dinámica do escenario
 const bXerar=premible(rr.toJSON(),'Xerar reto');
@@ -121,10 +121,10 @@ await act(async()=>{ bXerar.props.onClick(); });
 await cadro();
 const tx=texto(rr.toJSON());
 ok('sae a dinámica sorteada', tx.includes('Zip Zap Zop'));
-ok('e o resumo do reto', tx.includes('O reto'));
+ok('e o resumo do reto', tx.includes('Con estes estímulos')||tx.includes('10 min'));
 
 // Volver a Categorías non perde a reixa
-const bCats=premible(rr.toJSON(),'Categ.');
+const bCats=premible(rr.toJSON(),'Palabras');
 await act(async()=>{ bCats.props.onClick(); });
 await cadro();
 ok('e volver a Categorías recupera a reixa', cats(rr.toJSON()).length>0);
@@ -145,9 +145,9 @@ globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
 let rw=null;
 await act(async()=>{ rw=TestRenderer.create(marco(<TabGenerar onStimulus={()=>{}}/>)); });
 await cadro();
-ok('⚠️ a Wikipedia aparece como unha categoría máis', texto(rw.toJSON()).includes('WIKIPEDIA'));
+ok('⚠️ a Wikipedia aparece como unha categoría máis', texto(rw.toJSON()).includes('Wikipedia'));
 
-const bWiki=()=>botons(rw.toJSON()).find(b=>texto(b).includes('WIKIPEDIA'));
+const bWiki=()=>botons(rw.toJSON()).find(b=>texto(b).includes('Wikipedia'));
 await act(async()=>{ bWiki().props.onClick(); });
 await cadro();
 // ⚠️ Sen reserva e sen rede, dise o que pasa en vez de deixar un botón
@@ -162,7 +162,7 @@ wiki.gardar('gl',['Muíño de vento','Faro de Fisterra','Submarino']);
 let rw2=null;
 await act(async()=>{ rw2=TestRenderer.create(marco(<TabGenerar onStimulus={()=>{}}/>)); });
 await cadro();
-const bWiki2=()=>botons(rw2.toJSON()).find(b=>texto(b).includes('WIKIPEDIA'));
+const bWiki2=()=>botons(rw2.toJSON()).find(b=>texto(b).includes('Wikipedia'));
 await act(async()=>{ bWiki2().props.onClick(); });
 await cadro();
 const saíu=['Muíño de vento','Faro de Fisterra','Submarino'].some(x=>texto(rw2.toJSON()).includes(x));

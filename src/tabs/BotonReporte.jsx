@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useTheme, mkS, useLang, t} from '../core.jsx';
+import { useTheme, mkS, useLang, t, useViewport} from '../core.jsx';
+import { Ic } from '../iconosCat.jsx';
 import { TIPOS_REPORTE, contextoActual, enviarReporte } from '../reportes.js';
 
 // 🐛 Botón flotante de reporte.
@@ -8,7 +9,11 @@ import { TIPOS_REPORTE, contextoActual, enviarReporte } from '../reportes.js';
 // (pestana, navegador, tamaño de pantalla, tema), que é o que sempre
 // falta despois nun reporte e xa non hai forma de recuperar.
 
+// ⚠️ No móbil só frota no inicio: nas demais pantallas tapaba o último
+// botón de cada unha, así que vai ao final da páxina.
 export function BotonReporte({onde}){
+  const {esMovil}=useViewport();
+  const solto=!esMovil||onde==="inicio";
   const {lang}=useLang()||{};
   const {T}=useTheme();const S=mkS(T);
   const [aberto,setAberto]=useState(false);
@@ -35,10 +40,10 @@ export function BotonReporte({onde}){
 
   return(<>
     <button onClick={()=>setAberto(true)} title={t(lang,"reporte.titulo")}
-      style={{position:"fixed",right:14,bottom:14,zIndex:190,width:44,height:44,borderRadius:22,
+      style={{...(solto?{position:"fixed",right:14,bottom:14,zIndex:190,boxShadow:"0 2px 10px rgba(0,0,0,0.25)"}:{margin:"0 1rem 1.2rem auto"}),width:44,height:44,borderRadius:22,
         background:T.bg2,borderStyle:"solid",borderWidth:1,borderColor:T.border,color:T.text2,
-        fontSize:"1.15rem",cursor:"pointer",boxShadow:"0 2px 10px rgba(0,0,0,0.25)",
-        display:"flex",alignItems:"center",justifyContent:"center",padding:0}}>🐛</button>
+        fontSize:"1.15rem",cursor:"pointer",
+        display:"flex",alignItems:"center",justifyContent:"center",padding:0}} aria-label={t(lang,"reporte.titulo")}><Ic n="bicho" size={20}/></button>
 
     {aberto&&<div onClick={pechar} style={{position:"fixed",inset:0,zIndex:300,background:"rgba(0,0,0,0.6)",
       display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem"}}>
@@ -55,7 +60,7 @@ export function BotonReporte({onde}){
         </div>:<>
 
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.8rem"}}>
-          <p style={{...S.ptitle(T.accent),margin:0}}>🐛 Informar</p>
+          <p style={{...S.ptitle(T.accent),margin:0}}>{t(lang,"reporte.titulo")}</p>
           <button onClick={pechar} style={{background:"none",border:"none",color:T.text4,cursor:"pointer",fontSize:"1.1rem"}}>✕</button>
         </div>
 

@@ -772,8 +772,17 @@ export function Spotlight({word,category,onClose}){
   );
 }
 
+// ⚠️ O QR faise AQUÍ, non nun servizo de fóra. Antes pedíase a
+// api.qrserver.com: sen rede non saía, e a ligazón enteira —tamén a do
+// mando, que leva un segredo— ía parar a un terceiro.
 export function QRCode({value,size=180}){
-  const {T}=useTheme();
-  const bg=T.bg2.replace("#",""),fg=T.text.replace("#","");
-  return <img src={`https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(value)}&bgcolor=${bg}&color=${fg}&margin=2`} alt="QR" width={size} height={size} style={{borderRadius:8,display:"block"}}/>;
+  const [d,setD]=useState(null);
+  useEffect(()=>{let vivo=true;import('qrcode-generator').then(m=>{
+    const q=(m.default||m)(0,'M');q.addData(value);q.make();
+    const n=q.getModuleCount();let p='';
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p+=`M${x} ${y}h1v1h-1z`;
+    if(vivo)setD({n,p});
+  }).catch(()=>{});return()=>{vivo=false;};},[value]);
+  // cor a man: sempre negro sobre branco; cun tema escuro hai móbiles que non o len.
+  return <div role="img" aria-label="QR" style={{width:size,height:size,background:"#fff",borderRadius:8,padding:size*0.06,boxSizing:"border-box",flexShrink:0}}>{d&&<svg viewBox={`0 0 ${d.n} ${d.n}`} width="100%" height="100%" shapeRendering="crispEdges"><path d={d.p} fill="#000"/></svg>}</div>;
 }
