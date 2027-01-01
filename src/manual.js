@@ -19,12 +19,11 @@ export const MANUAL_SECCIONES=[
     {t:"Que cambia na interface",d:"Na botonera non se mostra a tira de pestanas: a propia botonera é a navegación. Ao entrar nunha área aparece o menú horizontal de sempre para moverte entre seccións sen volver ao inicio."},
     {t:"Cadeado nas tarxetas",d:"As tarxetas de Escaleta, Grupos e QR levan un cadeado porque precisan iniciar sesión. Podes entrar igualmente e ver o que fan; pediráseche a conta ao gardar."},
   ]},
-  {id:"generar",emoji:"🎲",titulo:"Xerador de estímulos",intro:"1.653 estímulos reais do grupo de impro. Xera palabras e escenas para exercicios.",items:[
-    {t:"Categorías",d:"11 categorías: PROFESIÓN, LUGAR, EMOCIÓN, ACCIÓN, OBXECTO, SUPERPODER, ESTILO, DUDA, CONFESIÓN, FRASE e NOME. Cada unha ten nivel Simple (máis accesible) e Plus (máis creativo)."},
-    {t:"Escena combinada",d:"Pestana 🎬 Escena: combina varias categorías para xerar unha escena completa. Usa plantillas rápidas (Clásica, Conflito, Absurda...) ou escolle manualmente. O botón 🔒 conxela elementos para rexenerar só o resto."},
-    {t:"Spotlight",d:"Toca calquera estímulo xerado para mostralo en pantalla completa ao grupo. Ideal para que todos o vexan á vez."},
-    {t:"Favoritos",d:"Garda estímulos con ♡. Accede a todos os gardados dende a pestana ♡."},
-    {t:"Reto",d:"Pestana ⚡ Reto: escolle unha dinámica ao chou da biblioteca e asígnalle estímulos do nivel activo. Amosa a dinámica coas súas instrucións, os estímulos e un resumo: 'Fai X usando Y en Z minutos'. Antes era unha área aparte da botonera; agora é un modo máis de Xerar, porque usa os mesmos estímulos."},
+  {id:"generar",emoji:"🎲",titulo:"Xerar",intro:"Palabras, escenas e retos para exercicios e funcións.",items:[
+    {t:"Palabras",d:"14 categorías máis a Wikipedia. Toca unha e sae a palabra en grande. Non repite as últimas. «Sinxelo» dá cousas de entender á primeira; «Enrevesado», as rebuscadas."},
+    {t:"Escena",d:"Monta unha situación por pezas: quen, onde, que quere, como se sente… Toca unha peza e cambia só ela. O cadeado déixaa fixa e o aspa quítaa. Abaixo tes as que podes engadir. Podes vela a pantalla completa ou levala a unha escaleta."},
+    {t:"Reto",d:"Unha dinámica da Guía ao chou, con estímulos e tempo."},
+    {t:"Favoritos",d:"O corazón garda palabras e escenas. Con conta, vanse contigo a outro aparello."},
   ]},
   {id:"guia",emoji:"📖",titulo:"Biblioteca de dinámicas",intro:"Máis de 85 exercicios e xogos de impro documentados.",items:[
     {t:"Filtros e busca",d:"Filtra por tipo (calentamento, entrenamento, xogo, formato, musical, pausa, peche) ou busca por nome e descrición."},
@@ -37,12 +36,12 @@ export const MANUAL_SECCIONES=[
     {t:"Momentos",d:"Un plano cun só momento é un plano estático. Engadindo momentos convértese nunha secuencia, e entre dous momentos hai unha transición. Non todo cambio implica movemento: alguén pode cambiar de mirada sen moverse do sitio."},
     {t:"Onde se garda",d:"Sen conta, os planos gárdanse neste aparello. Con conta van á nube e podes abrilos noutro. Os locais non se soben sós ao iniciar sesión: dise cales se poderían subir e decides ti."},
   ]},
-  {id:"sesiones",emoji:"📋",titulo:"Planificación de sesións",intro:"Organiza, rexistra e cronometra as túas sesións de ensaio.",items:[
-    {t:"Modelos",d:"Ao premer «Nova escaleta» escolles por onde empezar: en branco, ensaio, clase, espectáculo, obradoiro, quecemento rápido, sesión musical ou show Harold. Todo se pode cambiar, e coa ★ gardas a túa propia forma para reutilizala."},
-    {t:"Bloques",d:"Cada sesión ten bloques con tipo (calentamento, entrenamento, xogo...), título, duración e notas. Marca como completados durante a sesión."},
-    {t:"Timer integrado",d:"Cada bloque ten ▶ timer que lanza o temporizador flotante (barra inferior) coa duración exacta do bloque."},
-    {t:"Historial",d:"As sesións gardadas quedan en Supabase con data, minutos totais e bloques completados."},
-    {t:"Modo ensaio 🍅",d:"Pomodoro adaptado a impro. Presets: Estándar, Show e Maratón. A app xestiona os tempos e avisa con son ao cambiar de bloque."},
+  {id:"sesiones",emoji:"📋",titulo:"Escaleta e directo",intro:"Prepara o show ou o ensaio e lévao desde o móbil.",items:[
+    {t:"Crear",d:"«Nova escaleta» ofrece formas feitas (ensaio, función con narrador, gala, match…) ou en branco. Cada bloque énchese con dinámicas da Guía ou con pasos libres: benvida, narración, canción, pausa…"},
+    {t:"O que leva cada paso",d:"Toca un paso e apunta quen sae, que soa, que luz, que acordes e notas. Se tes Goboteca aberta, podes gardar a luz que hai no proxector nese momento."},
+    {t:"En directo",d:"Arriba, o paso e o tempo; abaixo, anterior, pausa, +1 minuto e seguinte. Se te pasas do tempo, conta en vermello. Se se pecha a app, ao volver segue onde estaba."},
+    {t:"Varios dispositivos",d:"En «Equipo» conectas os móbiles do elenco, do son e das luces cun QR, sen conta: cada quen ve o seu. Hai outro QR, o do mando, para pasar de paso desde outro móbil; ensínallo só a quen o vaia levar."},
+    {t:"Compartir",d:"Asigna a escaleta a un grupo e verana todas as persoas do grupo."},
   ]},
   {id:"show",emoji:"🎛",titulo:"Cabina de son e escaleta",intro:"Panel completo para xestionar un show en directo.",items:[
     {t:"Audio — pistas múltiples",d:"Pestana 🎵 Audio: engade pistas de música simultáneas con volume independente por pista. Soporta YouTube embed e MP3 directo. Parar todas cun clic."},

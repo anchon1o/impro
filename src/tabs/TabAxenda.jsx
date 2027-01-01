@@ -1,9 +1,12 @@
-import { useState, useEffect } from 'react';
-import { useTheme, useAuth, mkS, useLang, t} from '../core.jsx';
+import { useState, useEffect, useMemo } from 'react';
+import { useTheme, useAuth, mkS, ls, useLang, t} from '../core.jsx';
 import { TIPOS_EVENTO, tipoEvento, listarEventos, gardarEvento, borrarEvento,
          formatarData, agruparPorMes, hoxeISO,
          semanasDoMes, eventosDoDia, meses as nomesMes, diasSemana } from '../eventos.js';
 import { cargarUniverso } from '../universo.js';
+import { UniversoMapa } from './UniversoMapa.jsx';
+import { situarEvento, ics } from '../rede.js';
+import { Ic } from '../iconosCat.jsx';
 
 // Axenda de eventos. Área propia no menú principal.
 //
@@ -14,6 +17,8 @@ import { cargarUniverso } from '../universo.js';
 //
 // Os eventos vincúlanse a entradas de Universo (quen organiza e onde), que
 // é o que fai que a axenda non sexa unha lista solta.
+
+const SEN=[];
 
 export function TabAxenda({ entradas: entradasProp }) {
   const {T}=useTheme(); const S=mkS(T);
@@ -87,6 +92,15 @@ export function TabAxenda({ entradas: entradasProp }) {
   // O calendario non filtra nunca.
   const listaCal=porTipo;
   const meses=agruparPorMes(vista==='calendario'?listaCal:lista,lang);
+  const puntos=useMemo(()=>lista.map(ev=>({...situarEvento(ev,entradas),ev,cando:formatarData(ev.dataInicio,ev.dataFin,lang)})),[eventos,entradas,filtro,pasados,lang]);
+  const aoCalendario=e=>{
+    const lug=ficha(e.lugarId);
+    const u=URL.createObjectURL(new Blob([ics(e,[lug?.nome,lug?.enderezo||lug?.datos?.enderezo,e.cidade].filter(Boolean).join(', '))],{type:'text/calendar'}));
+    const a=document.createElement('a');a.href=u;a.download=`${e.titulo.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'evento'}.ics`;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
+  };
+  const botonCal=e=><button onClick={()=>aoCalendario(e)} style={{...S.btn(T.bg3,T.text2),minHeight:38,fontSize:'0.8rem',marginTop:'0.45rem'}}><Ic n="calendario" size={16}/> {t(lang,'axenda.aoCalendario')}</button>;
+  // Grupos pode mandar aquí para engadir unha data da compañía.
+  useEffect(()=>{const d=ls.get('impro_novo_evento',null);if(!d)return;ls.set('impro_novo_evento',null);if(logueado)setEdit({...BALEIRO,tipo:'show',...d});},[]);
   const podeEditar=e=>esAdmin||(user&&e.userId===user.id);
 
   const BALEIRO={titulo:'',tipo:'obradoiro',desc:'',dataInicio:hoxeISO(),dataFin:'',
@@ -119,17 +133,17 @@ export function TabAxenda({ entradas: entradasProp }) {
         {[{id:'todos',emoji:'📅',etiqueta:'axenda.todo'},...TIPOS_EVENTO].map(tp=>(
           <button key={tp.id} onClick={()=>setFiltro(tp.id)} style={{
             background:filtro===tp.id?T.accent:T.bg3,color:filtro===tp.id?'#000':T.text3,
-            border:'none',borderRadius:20,padding:'0.28rem 0.7rem',fontSize:'0.74rem',
+            border:'none',borderRadius:20,padding:'0 0.8rem',minHeight:34,fontSize:'0.8rem',
             fontWeight:filtro===tp.id?700:400,cursor:'pointer',fontFamily:'inherit'}}>
-            {tp.emoji} {t(lang,tp.etiqueta)}</button>))}
+            {t(lang,tp.etiqueta)}</button>))}
       </div>
       {logueado&&!edit&&<button onClick={()=>setEdit({...BALEIRO})} style={S.btn(T.accent)}>
         {'+ '+t(lang,esAdmin?'axenda.novoEvento':'axenda.suxerirEvento')}</button>}
     </div>
 
     <div style={{display:'flex',gap:2,background:T.bg3,borderRadius:10,padding:3,marginBottom:'0.7rem',width:'fit-content'}}>
-      {[['calendario','🗓 '+t(lang,'axenda.calendario')],['lista',t(lang,'axenda.lista')]].map(([id,lab])=>(
-        <button key={id} onClick={()=>setVista(id)} style={{...S.btn(vista===id?T.bg2:'transparent',vista===id?T.text:T.text3),borderRadius:8,padding:'0.32rem 0.8rem',fontSize:'0.78rem'}}>{lab}</button>))}
+      {[['calendario',t(lang,'axenda.calendario')],['lista',t(lang,'axenda.lista')],['mapa',t(lang,'axenda.mapa')]].map(([id,lab])=>(
+        <button key={id} onClick={()=>setVista(id)} style={{...S.btn(vista===id?T.bg2:'transparent',vista===id?T.text:T.text3),borderRadius:8,padding:'0 0.9rem',minHeight:38,fontSize:'0.84rem'}}>{lab}</button>))}
     </div>
 
     {/* ⚠️ A casa vai nas DÚAS vistas. Estando só na lista, desde o
@@ -242,22 +256,30 @@ export function TabAxenda({ entradas: entradasProp }) {
           const sel=diaSel===d.iso;
           return(
             <button key={d.iso} onClick={()=>setDiaSel(sel?null:d.iso)} style={{
-              opacity:pasadoAtenuado?0.45:1,
               background:sel?T.accent+'22':(esHoxe?T.bg4:T.bg2),
               borderStyle:'solid',borderWidth:1,
               borderColor:sel?T.accent:(esHoxe?T.accent+'55':T.border),
               borderRadius:8,padding:'0.3rem 0.2rem',minHeight:52,cursor:'pointer',
               fontFamily:'inherit',display:'flex',flexDirection:'column',
-              alignItems:'center',gap:2,opacity:d.doMes?1:0.35}}>
+              alignItems:'center',gap:2,opacity:!d.doMes?0.35:pasadoAtenuado?0.6:1}}>
               <span style={{color:esHoxe?T.accent:T.text2,fontSize:'0.76rem',fontWeight:esHoxe?800:400}}>{d.dia}</span>
               <span style={{display:'flex',gap:2,flexWrap:'wrap',justifyContent:'center'}}>
                 {evs.slice(0,3).map((e,i)=>(
-                  <span key={i} style={{width:5,height:5,borderRadius:3,background:T[tipoEvento(e.tipo).cor]||T.accent}}/>))}
+                  <span key={i} style={{width:8,height:8,borderRadius:4,background:T[tipoEvento(e.tipo).cor]||T.accent}}/>))}
                 {evs.length>3&&<span style={{color:T.text4,fontSize:'0.6rem',lineHeight:1}}>+{evs.length-3}</span>}
               </span>
             </button>);
         })}
       </div>
+
+      {/* Sen día escollido, o que vén: abrir a axenda e ter que ir día por
+          día buscando puntos non era mirar unha axenda. */}
+      {!diaSel&&!edit&&(()=>{const px=porTipo.filter(e=>!xaPasou(e)||(e.dataFin&&e.dataFin>=hoxeISO())).slice(0,6);return px.length>0&&<div style={{marginTop:'1rem'}}>
+        <p style={{color:T.text3,fontSize:'0.86rem',fontWeight:700,margin:'0 0 0.4rem'}}>{t(lang,'axenda.proximos')}</p>
+        <div style={{display:'grid',gap:'0.35rem'}}>{px.map(e=><button key={e.id} onClick={()=>{const d=new Date(e.dataInicio+'T12:00:00');setMes({ano:d.getFullYear(),mes:d.getMonth()});setDiaSel(e.dataInicio);}} style={{...S.panel,padding:'0.6rem 0.8rem',minHeight:48,textAlign:'left',cursor:'pointer'}}>
+          <span style={{display:'block',color:T.text,fontWeight:700,fontSize:'0.94rem'}}>{e.titulo}</span>
+          <span style={{color:T.text3,fontSize:'0.84rem'}}><strong style={{color:T[tipoEvento(e.tipo).cor]||T.accent}}>{formatarData(e.dataInicio,e.dataFin,lang)}</strong>{e.hora?` · ${e.hora}`:''}{e.cidade?` · ${e.cidade}`:''}</span>
+        </button>)}</div></div>;})()}
 
       {/* Detalle do día escollido */}
       {diaSel&&<div style={{marginTop:'0.8rem'}}>
@@ -280,11 +302,14 @@ export function TabAxenda({ entradas: entradasProp }) {
                   {org&&<span>{org.logo} {org.nome}</span>}{org&&(lug||e.cidade)&&' · '}
                   {lug?<span>📍 {lug.nome}</span>:(e.cidade&&<span>📍 {e.cidade}</span>)}
                 </p>
+                {botonCal(e)}
               </div>);
             })}
           </div>}
       </div>}
     </div>}
+
+    {vista==='mapa'&&<UniversoMapa entradas={SEN} eventos={puntos} onEvento={()=>setVista('lista')}/>}
 
     {/* Agrupados por mes */}
     {vista==='lista'&&meses.map(m=>(<div key={m.chave} style={{marginBottom:'1.2rem'}}>
@@ -327,6 +352,7 @@ export function TabAxenda({ entradas: entradasProp }) {
 
                 {e.url&&<a href={e.url.startsWith('http')?e.url:`https://${e.url}`} target="_blank" rel="noopener noreferrer"
                   style={{color:T.info,fontSize:'0.78rem',display:'inline-block',marginTop:'0.3rem'}}>{t(lang,'axenda.maisInfo')}</a>}
+                {!xaPasou(e)&&<div>{botonCal(e)}</div>}
               </div>
 
               {podeEditar(e)&&<div style={{display:'flex',gap:'0.2rem',flexShrink:0}}>

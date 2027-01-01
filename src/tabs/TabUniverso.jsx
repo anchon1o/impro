@@ -4,13 +4,15 @@
 // e persoas. Respaldado por Supabase, con formulario de achega.
 // ============================================================
 
-import { useState, useEffect } from 'react';
-import { useTheme, mkS, useAuth, UID, t, useLang } from '../core.jsx';
+import { useState, useEffect, useMemo } from 'react';
+import { useTheme, mkS, useAuth, UID, ls, t, useLang } from '../core.jsx';
 import { UNIVERSO_TIPOS } from '../datos.js';
 import { LIGAZONS, camposDeCategoria, urlLigazon, etiquetaLigazon } from '../universoModelo.js';
 import { UniversoForm } from './UniversoForm.jsx';
 import { UniversoMapa } from './UniversoMapa.jsx';
-import { cargarUniverso, engadirUniverso, cargarCategorias } from '../universo.js';
+import { cargarUniverso, engadirUniverso, cargarCategorias, buscarCoordenadas } from '../universo.js';
+import { conexions, eventosDe, situar, situarEvento } from '../rede.js';
+import { listarEventos, formatarData, hoxeISO } from '../eventos.js';
 
 export function TabUniverso(){
   const {T}=useTheme();const S=mkS(T);
@@ -25,6 +27,7 @@ export function TabUniverso(){
   useEffect(()=>{cargarCategorias().then(r=>{const c=Array.isArray(r)?r:(r?.cats||[]);if(c.length)setCats(c.filter(x=>x.activa!==false));});},[]);
   const [datos,setDatos]=useState([]);
   const [motivo,setMotivo]=useState(null);
+  const [eventos,setEventos]=useState([]);
   const [cargando,setCargando]=useState(true);
   const [showForm,setShowForm]=useState(false);
   const [enviado,setEnviado]=useState(false);
@@ -33,9 +36,16 @@ export function TabUniverso(){
 
   useEffect(()=>{
     cargarUniverso().then(r=>{setDatos(r.entradas);setMotivo(r.motivo);setCargando(false);});
+    listarEventos().then(r=>setEventos(Array.isArray(r)?r:[])).catch(()=>{});
   },[]);
 
   const lista=datos.filter(x=>(filtro==="todos"||x.tipo===filtro)&&(!search||x.nome.toLowerCase().includes(search.toLowerCase())||x.desc.toLowerCase().includes(search.toLowerCase())||(x.tags||[]).some(g=>g.toLowerCase().includes(search.toLowerCase()))));
+
+  // As próximas funcións, no mesmo mapa. Só sen filtrar: con «Persoas»
+  // escollido, un show non é o que se está a buscar.
+  const puntosEv=useMemo(()=>filtro!=="todos"||search?[]:eventos.map(ev=>({...situarEvento(ev,datos),ev,cando:formatarData(ev.dataInicio,ev.dataFin,lang)})),[eventos,datos,filtro,search,lang]);
+  // Outra pantalla pode pedir abrir unha ficha concreta (Grupos).
+  useEffect(()=>{const id=ls.get("impro_abrir_ficha",null);if(!id||!datos.length)return;ls.set("impro_abrir_ficha",null);const f=datos.find(x=>x.id===id);if(f)setSel(f);},[datos]);
 
   const TIPO_COL={"compañía":T.accent,festival:T.warn,escola:T.info,persoa:T.ok,proxecto:T.danger};
 
@@ -44,7 +54,11 @@ export function TabUniverso(){
   const abrirForm=()=>{setShowForm(true);setEnviado(false);};
 
   const enviarEntrada=async(ficha)=>{
-    const nova=await engadirUniverso(ficha,user?.id);
+    // Se puxo cidade e a cidade non é das coñecidas, búscase unha vez: sen
+    // isto a ficha nunca sairía no mapa. Se falla, envíase igual.
+    let f=ficha;
+    if(ficha.cidade&&!situar(ficha)){const b=await buscarCoordenadas(ficha.cidade);const p=b.resultados?.[0];if(p)f={...ficha,lat:p.lat,lon:p.lon};}
+    const nova=await engadirUniverso(f,user?.id);
     if(!nova){setErroEnvio("universo.erroEnviar");return;}
     setErroEnvio("");
     // Non se engade á lista: queda pendente e non debe verse como publicada.
@@ -120,6 +134,16 @@ export function TabUniverso(){
           })}
         </div>}
 
+        {/* Con quen traballa: sae dos nomes que xa están nas fichas */}
+        {(()=>{const con=conexions(sel,datos);const evs=eventosDe(sel,eventos,hoxeISO());const tit=x=><p style={{color:T.text3,fontSize:"0.86rem",fontWeight:700,margin:"0 0 0.45rem"}}>{x}</p>;return <>
+          {evs.length>0&&<div style={{borderTop:`1px solid ${T.border}`,padding:"0.9rem 0"}}>{tit(t(lang,"universo.proximas"))}{evs.map(e=><p key={e.id} style={{color:T.text2,fontSize:"0.9rem",margin:"0.2rem 0"}}><strong style={{color:T.info}}>{formatarData(e.dataInicio,e.dataFin,lang)}</strong> · {e.titulo}{e.cidade?` · ${e.cidade}`:""}</p>)}</div>}
+          {con.length>0&&<div style={{borderTop:`1px solid ${T.border}`,padding:"0.9rem 0"}}>{tit(t(lang,"universo.conexions"))}
+            <div style={{display:"grid",gap:"0.35rem"}}>{con.map(c=><button key={c.entrada.id} onClick={()=>{setSel(c.entrada);window.scrollTo?.(0,0);}} style={{...S.btn(T.bg3,T.text),textAlign:"left",minHeight:46,whiteSpace:"normal",display:"block"}}>
+              <span style={{display:"block",fontWeight:700}}>{c.entrada.nome}</span>
+              <span style={{color:T.text3,fontWeight:500,fontSize:"0.8rem"}}>{c.como.length?c.como.map(k=>t(lang,`universo.campo.${k}`)).join(" · "):t(lang,"universo.comparten",{n:c.persoas.join(", ")})}</span>
+            </button>)}</div></div>}
+        </>;})()}
+
         {/* Ligazóns clicables */}
         {(LIGAZONS.some(L=>lig[L.id])||(lig.outras||[]).length>0)&&<div style={{display:"flex",flexWrap:"wrap",gap:"0.4rem",borderTop:`1px solid ${T.border}`,paddingTop:"0.9rem"}}>
           {LIGAZONS.filter(L=>lig[L.id]).map(L=>(
@@ -143,7 +167,7 @@ export function TabUniverso(){
 
     <div style={{display:"flex",gap:"0.5rem",marginBottom:"0.85rem",flexWrap:"wrap"}}>
       <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t(lang,"universo.buscar")} style={{...S.input,flex:1,minWidth:160}}/>
-      <button onClick={abrirForm} style={{...S.btn(T.accent),flexShrink:0}}>{(logueado?"+ ":"🔒 ")+t(lang,"universo.engadir")}</button>
+      <button onClick={abrirForm} style={{...S.btn(T.accent),flexShrink:0}}>{"+ "+t(lang,"universo.engadir")}</button>
     </div>
 
     {enviado&&!showForm&&<div style={{...S.panel,marginBottom:"1rem",border:`1.5px solid ${T.ok}44`,textAlign:"center",padding:"1.1rem"}}>
@@ -157,7 +181,7 @@ export function TabUniverso(){
     {showForm&&<UniversoForm cats={cats} logueado={logueado} onEnviar={enviarEntrada} onCancelar={()=>{setShowForm(false);setErroEnvio("");}}/>}
 
     <div style={{display:"flex",gap:2,background:T.bg3,borderRadius:10,padding:3,marginBottom:"0.7rem",width:"fit-content"}}>
-      {[["lista",t(lang,"universo.fichas")],["mapa","🗺 "+t(lang,"universo.mapa")]].map(([id,lab])=>(
+      {[["lista",t(lang,"universo.fichas")],["mapa",t(lang,"universo.mapa")]].map(([id,lab])=>(
         <button key={id} onClick={()=>setModo(id)} style={{...S.btn(modo===id?T.bg2:"transparent",modo===id?T.text:T.text3),borderRadius:8,padding:"0.32rem 0.8rem",fontSize:"0.78rem"}}>{lab}</button>))}
     </div>
 
@@ -166,7 +190,7 @@ export function TabUniverso(){
       <span style={{color:T.text4,fontSize:"0.75rem",alignSelf:"center",marginLeft:"auto"}}>{cargando?t(lang,"comun.cargando"):t(lang,"universo.entradas",{n:lista.length})}</span>
     </div>
 
-    {modo==="mapa"&&<UniversoMapa entradas={lista} cats={cats} onAbrir={e=>setSel(e)}/>}
+    {modo==="mapa"&&<UniversoMapa entradas={lista} cats={cats} onAbrir={e=>{setSel(e);window.scrollTo?.(0,0);}} eventos={puntosEv} onEvento={()=>window.dispatchEvent(new CustomEvent("impro:ir",{detail:{tab:"axenda"}}))}/>}
 
     {modo==="lista"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(260px,100%),1fr))",gap:"0.6rem"}}>
       {lista.map(item=>(<button key={item.id} onClick={()=>setSel(item)} style={{...S.panel,cursor:"pointer",textAlign:"left",width:"100%",borderStyle:"solid",borderWidth:"3px 1.5px 1.5px 1.5px",borderTopColor:TIPO_COL[item.tipo]||T.accent,borderRightColor:T.border,borderBottomColor:T.border,borderLeftColor:T.border,transition:"all 0.15s"}}>

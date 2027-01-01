@@ -162,7 +162,11 @@ function AppInner({perfil,publico}={}){
   },[]);
   const audio=useAudio();
   useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get("sala"))setTab("qr");},[]);
+  // Ir a outra área desde dentro dunha (Grupos → Axenda, p. ex.).
+  const tabRef=useRef(null);
+  useEffect(()=>{const f=e=>tabRef.current?.(e.detail?.tab);window.addEventListener('impro:ir',f);return()=>window.removeEventListener('impro:ir',f);},[]);
   const changeTab=newTab=>{if(newTab===tab||animating)return;setAnimating(true);setTab(newTab);setTimeout(()=>setAnimating(false),280);};
+  tabRef.current=x=>{if(x){setTab(x);window.scrollTo?.(0,0);}};
   return(<div style={{minHeight:"100vh",background:T.bg,color:T.text,fontFamily:FONT_UI,transition:"background 0.3s,color 0.3s"}}>
     <style>{`
       @keyframes fadeIn{from{opacity:0}to{opacity:1}}

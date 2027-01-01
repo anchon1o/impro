@@ -348,3 +348,6 @@ create policy perfis_update on public.perfis for update
       and email    is not distinct from (select p.email    from public.perfis p where p.id = auth.uid())
     )
   );
+
+-- 01/01/2027 · a compañía do Universo á que corresponde o grupo
+alter table public.grupos add column if not exists universo_id uuid references public.universo(id) on delete set null;
