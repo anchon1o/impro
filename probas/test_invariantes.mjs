@@ -138,6 +138,7 @@ const EXCEPCIONS = {
   'plano/VistaPlanta.jsx': 'o branco de reserva do bordo de contraste: se a paleta é transparente non hai fondo do que tirar',
   'plano/modelo.js': 'as cores dos actores son a súa IDENTIDADE: teñen que ser as mesmas en pantalla, no papel e nos catro temas, ou o mesmo plano dille cousas distintas a dúas persoas',
   'plano/EditorPlano.jsx': 'o gris do selector de cor propia é o valor de reserva do input nativo, non unha cor de interface',
+  'cartel.js': 'un cartel imprímese e publícase fóra da app: as súas paletas non poden depender do tema de quen o fai',
   'bandeiras.jsx': 'unha bandeira que segue o tema deixa de ser unha bandeira: as cores dunha bandeira son a bandeira',
   'tabs/SelectorTemas.jsx': 'é o editor de temas: un `input type="color"` esixe un hexadecimal por definición, e aquí é onde se escollen as cores',
 };

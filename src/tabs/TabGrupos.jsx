@@ -16,7 +16,7 @@
 // «persoas sen conta» (alumnado, por exemplo), que segue sendo útil.
 // ═══════════════════════════════════════════════════════════════════
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useTheme, mkS, useLang, useAuth, t, TYPE, ls } from '../core.jsx';
 import {
   getGrupos, saveGrupo, deleteGrupo, novoIdGrupo, buscarGrupos, unirseGrupo,
@@ -28,6 +28,9 @@ import { cargarUniverso } from '../universo.js';
 import { listarEventos, formatarData, hoxeISO } from '../eventos.js';
 import { eventosDe } from '../rede.js';
 import { Ic } from '../iconosCat.jsx';
+import { datosDeEvento } from '../cartel.js';
+
+const CrearCartel = lazy(() => import('./CrearCartel.jsx'));
 
 const esUuid = (x) => typeof x === 'string'
   && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
@@ -306,6 +309,7 @@ function DetalleGrupo({ T, S, lang, g, userId, activo, onActivar, onVolver, onCa
     onCambio();
   };
 
+  const [cartel, setCartel] = useState(null);
   const nomesSenConta = Array.isArray(g.miembros) ? g.miembros : [];
 
   return (
@@ -322,6 +326,9 @@ function DetalleGrupo({ T, S, lang, g, userId, activo, onActivar, onVolver, onCa
         <Etiquetas T={T} S={S} lang={lang} g={g} />
         {g.descricion && <p style={{ ...TYPE.bodySm, color: T.text3, margin: '0.5rem 0 0' }}>{g.descricion}</p>}
         <p style={{ ...TYPE.caption, color: T.text4, margin: '0.5rem 0 0' }}>{t(lang, 'grupos.queSeComparte')}</p>
+        <button onClick={() => setCartel(datosDeEvento(proximas[0], { compania: compania || { nome: g.nombre } }, lang))}
+          style={{ ...S.btn(T.bg3, T.text), minHeight: 42, marginTop: '0.6rem' }}><Ic n="lapis" size={16} /> {t(lang, 'cartel.titulo')}</button>
+        {cartel && <Suspense fallback={null}><CrearCartel inicial={cartel} onPechar={() => setCartel(null)} /></Suspense>}
       </div>
 
       {/* A compañía: a ficha do Universo e as súas datas */}

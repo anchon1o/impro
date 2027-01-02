@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useTheme, useAuth, mkS, ls, useLang, t} from '../core.jsx';
 import { TIPOS_EVENTO, tipoEvento, listarEventos, gardarEvento, borrarEvento,
          formatarData, agruparPorMes, hoxeISO,
@@ -7,6 +7,9 @@ import { cargarUniverso } from '../universo.js';
 import { UniversoMapa } from './UniversoMapa.jsx';
 import { situarEvento, ics } from '../rede.js';
 import { Ic } from '../iconosCat.jsx';
+import { datosDeEvento } from '../cartel.js';
+
+const CrearCartel = lazy(() => import('./CrearCartel.jsx'));
 
 // Axenda de eventos. Área propia no menú principal.
 //
@@ -98,7 +101,9 @@ export function TabAxenda({ entradas: entradasProp }) {
     const u=URL.createObjectURL(new Blob([ics(e,[lug?.nome,lug?.enderezo||lug?.datos?.enderezo,e.cidade].filter(Boolean).join(', '))],{type:'text/calendar'}));
     const a=document.createElement('a');a.href=u;a.download=`${e.titulo.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'evento'}.ics`;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
   };
-  const botonCal=e=><button onClick={()=>aoCalendario(e)} style={{...S.btn(T.bg3,T.text2),minHeight:38,fontSize:'0.8rem',marginTop:'0.45rem'}}><Ic n="calendario" size={16}/> {t(lang,'axenda.aoCalendario')}</button>;
+  const [cartel,setCartel]=useState(null);
+  const botonCal=e=><div style={{display:'flex',gap:'0.35rem',flexWrap:'wrap'}}><button onClick={()=>aoCalendario(e)} style={{...S.btn(T.bg3,T.text2),minHeight:38,fontSize:'0.8rem',marginTop:'0.45rem'}}><Ic n="calendario" size={16}/> {t(lang,'axenda.aoCalendario')}</button>
+    <button onClick={()=>setCartel(datosDeEvento(e,{compania:ficha(e.organizaId),lugar:ficha(e.lugarId)},lang))} style={{...S.btn(T.bg3,T.text2),minHeight:38,fontSize:'0.8rem',marginTop:'0.45rem'}}><Ic n="lapis" size={16}/> {t(lang,'cartel.boton')}</button></div>;
   // Grupos pode mandar aquí para engadir unha data da compañía.
   useEffect(()=>{const d=ls.get('impro_novo_evento',null);if(!d)return;ls.set('impro_novo_evento',null);if(logueado)setEdit({...BALEIRO,tipo:'show',...d});},[]);
   const podeEditar=e=>esAdmin||(user&&e.userId===user.id);
@@ -364,5 +369,6 @@ export function TabAxenda({ entradas: entradasProp }) {
         })}
       </div>
     </div>))}
+    {cartel&&<Suspense fallback={null}><CrearCartel inicial={cartel} onPechar={()=>setCartel(null)}/></Suspense>}
   </div>);
 }

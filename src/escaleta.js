@@ -103,6 +103,8 @@ const txt = (v, max = 400) => (typeof v === 'string' ? v.slice(0, max) : '');
 const avisosDe = (i) => {
   const o = {};
   AVISOS.forEach((k) => { if (txt(i?.[k]).trim()) o[k] = txt(i[k]); });
+  // O son de Son do xou: o seu id e o nome, para saber cal é sen conexión.
+  if (typeof i?.sonId === 'string' && i.sonId) { o.sonId = i.sonId; o.sonNome = typeof i.sonNome === 'string' ? i.sonNome : ''; }
   if (i?.luzSt && typeof i.luzSt === 'object' && !Array.isArray(i.luzSt)) o.luzSt = i.luzSt;
   return o;
 };

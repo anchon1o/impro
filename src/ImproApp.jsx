@@ -24,6 +24,7 @@ import { LoginModal } from './auth/LoginModal.jsx';
 import { voltaDeCagando, rematarCagando } from './cagando.js';
 import { NovoContrasinal } from './auth/NovoContrasinal.jsx';
 import { LoginGate } from './auth/LoginGate.jsx';
+import { recollerLigazonSon } from './pontes.js';
 import { Inicio } from './Inicio.jsx';
 import { BotonReporte } from './tabs/BotonReporte.jsx';
 import { LimiteErro } from './LimiteErro.jsx';
@@ -162,12 +163,19 @@ function AppInner({perfil,publico}={}){
   },[]);
   const audio=useAudio();
   useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get("sala"))setTab("qr");},[]);
+  // Vense de Son do xou coa ligazón para que os sons salten sós.
+  const [sonNovo,setSonNovo]=useState(false);
+  useEffect(()=>{
+    if(!recollerLigazonSon())return undefined;
+    setSonNovo(true);const r=setTimeout(()=>setSonNovo(false),9000);return()=>clearTimeout(r);
+  },[]);
   // Ir a outra área desde dentro dunha (Grupos → Axenda, p. ex.).
   const tabRef=useRef(null);
   useEffect(()=>{const f=e=>tabRef.current?.(e.detail?.tab);window.addEventListener('impro:ir',f);return()=>window.removeEventListener('impro:ir',f);},[]);
   const changeTab=newTab=>{if(newTab===tab||animating)return;setAnimating(true);setTab(newTab);setTimeout(()=>setAnimating(false),280);};
   tabRef.current=x=>{if(x){setTab(x);window.scrollTo?.(0,0);}};
   return(<div style={{minHeight:"100vh",background:T.bg,color:T.text,fontFamily:FONT_UI,transition:"background 0.3s,color 0.3s"}}>
+    {sonNovo&&<button role="status" onClick={()=>setSonNovo(false)} style={{position:"fixed",left:12,right:12,bottom:"calc(14px + env(safe-area-inset-bottom))",zIndex:950,background:T.ok,color:"#000",border:"none",borderRadius:12,padding:"0.7rem 1rem",fontFamily:"inherit",fontWeight:700,fontSize:"0.9rem",minHeight:48}}>{t(lang,"show.sonEnlazado")}</button>}
     <style>{`
       @keyframes fadeIn{from{opacity:0}to{opacity:1}}
       @keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}

@@ -107,7 +107,7 @@ export function aRundown(plano) {
   for (const x of plano || []) {
     if (x.tipo === 'bloque' && conItens.has(x.id)) continue;
     const a = { id: x.id, nombre: x.nome, activa: false, hecho: false, minutos: x.minutos };
-    ['notas', 'bloqueNome', 'dinamicaId', 'tipoId', 'luzSt', ...AVISOS].forEach((k) => { if (x[k]) a[k] = x[k]; });
+    ['notas', 'bloqueNome', 'dinamicaId', 'tipoId', 'luzSt', 'sonId', 'sonNome', ...AVISOS].forEach((k) => { if (x[k]) a[k] = x[k]; });
     fóra.push(a);
   }
   return fóra;

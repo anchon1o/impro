@@ -49,7 +49,7 @@ export function ModoReto({getList,nomeDe}){
     // ⚠️ Unha categoría do sorteo pode non existir no idioma activo: aí
     // `getList` devolve [] e `pick` daría undefined. Fíltranse en vez de
     // amosar un estímulo baleiro.
-    const estimulos=pick(opts).map(cat=>({cat,word:pick(getList(cat))})).filter(e=>!!e.word).map(e=>({...e,word:e.word.replace("👥","").trim()}));
+    const estimulos=(pick(opts.filter(o=>o.some(c=>getList(c)?.length)))||[]).map(cat=>({cat,word:pick(getList(cat))})).filter(e=>!!e.word).map(e=>({...e,word:e.word.replace("👥","").trim()}));
     setVer(false);
     setReto({din,estimulos});
   };
