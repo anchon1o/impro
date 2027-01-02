@@ -18,7 +18,7 @@ import { SelectorEscaleta, aRundown } from './tabs/SelectorEscaleta.jsx';
 import { SelectorNivel, nivelGardado, estimulosDe, sacarEstimulo } from './tabs/TabGenerar.jsx';
 import { RELOXO0, ordenar, marcar, pasoDe, restante, pasado, paquete, lerDirecto, gardarDirecto, novaSala, abrirAnfitrion } from './directo.js';
 import { Tempo, Avisos, Botons, useTic, useSenApagar, reloxoTexto } from './directoUI.jsx';
-import { conectarGoboteca, codigoGoboteca, gardarCodigoGoboteca, limparGoboteca, APPS } from './pontes.js';
+import { conectarGoboteca, codigoGoboteca, gardarCodigoGoboteca, limparGoboteca, conectarSon, enlaceSon, gardarEnlaceSon, APPS } from './pontes.js';
 import { IconaCat, Ic, corCat } from './iconosCat.jsx';
 import { crearPaso } from './escaleta.js';
 
@@ -97,6 +97,18 @@ export function ModoShow({audio,onClose,onStimulus,onTimer,rundown,setRundown,no
     return()=>{goboRef.current?.pechar();goboRef.current=null;setGoboVivo(false);};
   },[goboOn]);
   useEffect(()=>{if(paso?.luzSt)goboRef.current?.enviar(paso.luzSt);},[reloxo.id]);
+
+  // ── Son do xou ──
+  const [sonEn,setSonEn]=useState(enlaceSon);
+  const [sonVivo,setSonVivo]=useState(false);
+  const sonRef=useRef(null);
+  useEffect(()=>{
+    if(!sonEn?.segredo)return undefined;
+    sonRef.current=conectarSon(sonEn.segredo,setSonVivo);
+    return()=>{sonRef.current?.pechar();sonRef.current=null;setSonVivo(false);};
+  },[sonEn]);
+  useEffect(()=>{if(paso?.sonId)sonRef.current?.poñer(paso.sonId);},[reloxo.id]);
+  const soltarSon=()=>{gardarEnlaceSon(null);setSonEn(null);};
 
   // ── Estímulos ──
   const lanzar=(cat,word,etiqueta)=>{const e={cat,word,category:etiqueta};setEstimulo(e);onStimulus?.({word,category:etiqueta});};
@@ -236,7 +248,7 @@ export function ModoShow({audio,onClose,onStimulus,onTimer,rundown,setRundown,no
     </>}
   </div>);
 
-  const pEquipo=<Equipo {...{T,S,lang,sala,setSala,equipo,rede,caixa,bp,gobo,setGobo,goboOn,setGoboOn,goboVivo}} avisar={texto=>setAviso({id:`${Date.now()}`,texto})}/>;
+  const pEquipo=<Equipo {...{T,S,lang,sala,setSala,equipo,rede,caixa,bp,gobo,setGobo,goboOn,setGoboOn,goboVivo,sonEn,sonVivo,soltarSon}} avisar={texto=>setAviso({id:`${Date.now()}`,texto})}/>;
   const contido={rundown:pEscaleta,estimulos:pEstimulos,publico:pPublico,equipo:pEquipo}[tab];
 
   return(<div style={{position:"fixed",inset:0,zIndex:1500,background:T.bg,color:T.text,display:"flex",flexDirection:"column",fontFamily:FONT_UI,paddingTop:"env(safe-area-inset-top)"}}>
@@ -261,7 +273,7 @@ export function ModoShow({audio,onClose,onStimulus,onTimer,rundown,setRundown,no
   </div>);
 }
 
-function Equipo({T,S,lang,sala,setSala,equipo,rede,caixa,bp,gobo,setGobo,goboOn,setGoboOn,goboVivo,avisar}){
+function Equipo({T,S,lang,sala,setSala,equipo,rede,caixa,bp,gobo,setGobo,goboOn,setGoboOn,goboVivo,sonEn,sonVivo,soltarSon,avisar}){
   const [copiada,setCopiada]=useState(null);
   const [verMando,setVerMando]=useState(false);
   const [texto,setTexto]=useState("");
@@ -309,6 +321,11 @@ function Equipo({T,S,lang,sala,setSala,equipo,rede,caixa,bp,gobo,setGobo,goboOn,
       {goboOn?<div style={{display:"flex",alignItems:"center",gap:"0.6rem"}}><span role="status" style={{flex:1,color:goboVivo?T.ok:T.warn,fontSize:"0.92rem",fontWeight:650}}>{t(lang,goboVivo?"show.gobotecaSi":"show.gobotecaNon")} ({gobo})</span><button onClick={()=>{setGoboOn(false);gardarCodigoGoboteca("");}} style={b}>{t(lang,"show.soltar")}</button></div>
       :<><p style={p}>{t(lang,"show.gobotecaAxuda")}</p>
         <form onSubmit={e=>{e.preventDefault();if(gobo.length<4)return;gardarCodigoGoboteca(gobo);setGoboOn(true);}} style={{display:"flex",gap:"0.4rem"}}><input value={gobo} onChange={e=>setGobo(limparGoboteca(e.target.value))} placeholder={t(lang,"escaleta.codigoGoboteca")} aria-label={t(lang,"escaleta.codigoGoboteca")} autoCapitalize="characters" style={{...S.input,flex:1,letterSpacing:"0.1em"}}/><button type="submit" disabled={gobo.length<4} style={{...S.btn(T.accent),opacity:gobo.length<4?0.4:1}}>{t(lang,"show.conectarBoton")}</button></form></>}
+    </div>
+    <div style={sec}>
+      <h3 style={h}>{t(lang,"show.sonTitulo")}</h3>
+      {sonEn?<div style={{display:"flex",alignItems:"center",gap:"0.6rem"}}><span role="status" style={{flex:1,color:sonVivo?T.ok:T.warn,fontSize:"0.92rem",fontWeight:650}}>{t(lang,sonVivo?"show.sonSi":"show.sonNon")}{sonEn.codigo?` (${sonEn.codigo})`:""}</span><button onClick={soltarSon} style={b}>{t(lang,"show.soltar")}</button></div>
+      :<p style={{...p,margin:0}}>{t(lang,"show.sonAxuda")}</p>}
     </div>
     <div style={sec}>
       <h3 style={h}>{t(lang,"show.outrasApps")}</h3>

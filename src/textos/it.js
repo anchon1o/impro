@@ -1073,4 +1073,12 @@ export default {
   'cartel.ph.prezo': 'Offerta libera',
   'cartel.ph.compania': 'Nome della compagnia',
   'cartel.boton': 'Locandina',
+  'show.sonTitulo': 'Suono con Son do xou',
+  'show.sonAxuda': 'In Son do xou, crea il telecomando e tocca «Collega a ImproApp». Poi, in ogni passo della scaletta puoi scegliere il suono che parte da solo.',
+  'show.sonSi': 'Son do xou risponde',
+  'show.sonNon': 'Son do xou non risponde. Apri lo schermo che suona.',
+  'show.sonEnlazado': 'Son do xou collegato. Scegli il suono di ogni passo nella scaletta.',
+  'escaleta.escollerSon': 'Scegli un suono da Son do xou',
+  'escaleta.soaSo': 'Parte da solo: {n}',
+  'escaleta.quitarSon': 'Togli il suono automatico',
 };

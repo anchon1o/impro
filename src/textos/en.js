@@ -1078,4 +1078,12 @@ export default {
   'cartel.ph.prezo': 'Pay what you want',
   'cartel.ph.compania': 'Company name',
   'cartel.boton': 'Poster',
+  'show.sonTitulo': 'Sound with Son do xou',
+  'show.sonAxuda': 'In Son do xou, create the remote control and tap “Link with ImproApp”. Then each step of the running order can have a sound that plays by itself.',
+  'show.sonSi': 'Son do xou is answering',
+  'show.sonNon': 'Son do xou isn’t answering. Open the screen that plays the sound.',
+  'show.sonEnlazado': 'Son do xou linked. Pick a sound for each step in the running order.',
+  'escaleta.escollerSon': 'Pick a sound from Son do xou',
+  'escaleta.soaSo': 'Plays by itself: {n}',
+  'escaleta.quitarSon': 'Remove the automatic sound',
 };

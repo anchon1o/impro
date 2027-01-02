@@ -1064,4 +1064,12 @@ export default {
   'cartel.ph.prezo': 'Nahi duzuna ordaindu',
   'cartel.ph.compania': 'Konpainiaren izena',
   'cartel.boton': 'Kartela',
+  'show.sonTitulo': 'Soinua Son do xourekin',
+  'show.sonAxuda': 'Son do xoun, sortu urruneko agintea eta sakatu «Lotu ImproApprekin». Gero, gidoiko urrats bakoitzean bere kabuz joko duen soinua aukera dezakezu.',
+  'show.sonSi': 'Son do xouk erantzuten du',
+  'show.sonNon': 'Son do xouk ez du erantzuten. Ireki soinua jotzen duen pantaila.',
+  'show.sonEnlazado': 'Son do xou lotuta. Aukeratu urrats bakoitzaren soinua gidoian.',
+  'escaleta.escollerSon': 'Aukeratu Son do xouko soinu bat',
+  'escaleta.soaSo': 'Bere kabuz: {n}',
+  'escaleta.quitarSon': 'Kendu soinu automatikoa',
 };

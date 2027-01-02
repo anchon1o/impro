@@ -1073,4 +1073,12 @@ export default {
   'cartel.ph.prezo': 'Paga o que quiseres',
   'cartel.ph.compania': 'O nome da companhia',
   'cartel.boton': 'Cartaz',
+  'show.sonTitulo': 'Som com Son do xou',
+  'show.sonAxuda': 'Em Son do xou, cria o comando à distância e toca em «Ligar à ImproApp». Depois, em cada passo do alinhamento podes escolher o som que toca sozinho.',
+  'show.sonSi': 'Son do xou responde',
+  'show.sonNon': 'Son do xou não responde. Abre o ecrã que toca.',
+  'show.sonEnlazado': 'Son do xou ligado. Escolhe o som de cada passo no alinhamento.',
+  'escaleta.escollerSon': 'Escolher um som de Son do xou',
+  'escaleta.soaSo': 'Toca sozinho: {n}',
+  'escaleta.quitarSon': 'Tirar o som automático',
 };

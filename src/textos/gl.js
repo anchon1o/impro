@@ -1078,4 +1078,12 @@ export default {
   'cartel.ph.prezo': 'Billeteira inversa',
   'cartel.ph.compania': 'O nome da compañía',
   'cartel.boton': 'Cartel',
+  'show.sonTitulo': 'Son con Son do xou',
+  'show.sonAxuda': 'En Son do xou, crea o mando a distancia e toca «Enlazar con ImproApp». Despois, en cada paso da escaleta podes escoller o son que salta só.',
+  'show.sonSi': 'Son do xou contesta',
+  'show.sonNon': 'Son do xou non contesta. Abre a pantalla que soa.',
+  'show.sonEnlazado': 'Son do xou enlazado. Escolle o son de cada paso na escaleta.',
+  'escaleta.escollerSon': 'Escoller un son de Son do xou',
+  'escaleta.soaSo': 'Soa só: {n}',
+  'escaleta.quitarSon': 'Quitar o son automático',
 };

@@ -10,7 +10,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTheme, mkS, useLang, t, colorTipo } from '../core.jsx';
 import { AVISOS } from '../escaleta.js';
-import { conectarGoboteca, codigoGoboteca, gardarCodigoGoboteca, limparGoboteca } from '../pontes.js';
+import { conectarGoboteca, codigoGoboteca, gardarCodigoGoboteca, limparGoboteca, conectarSon, enlaceSon, sonsDe } from '../pontes.js';
 import { Ic } from '../iconosCat.jsx';
 
 export const ICONA_AVISO = { notas: 'nota', elenco: 'persoas', son: 'son', luz: 'luz', acordes: 'acordes', estimulo: 'dado' };
@@ -20,7 +20,7 @@ export function PasoEscaleta({ i, n, aberto, onAbrir, onCambiar, onMover, onQuit
   const S = mkS(T);
   const { lang } = useLang() || {};
   const din = i.dinamicaId ? dinamicas.find((d) => String(d.id) === String(i.dinamicaId)) : null;
-  const ten = ['notas', ...AVISOS].filter((k) => i[k] || (k === 'luz' && i.luzSt));
+  const ten = ['notas', ...AVISOS].filter((k) => i[k] || (k === 'luz' && i.luzSt) || (k === 'son' && i.sonId));
   const bot = (cor) => ({ ...S.btn(T.bg3, cor || T.text2), minHeight: 40, minWidth: 44, padding: '0 0.7rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' });
 
   return (
@@ -55,6 +55,7 @@ export function PasoEscaleta({ i, n, aberto, onAbrir, onCambiar, onMover, onQuit
             {['notas', ...AVISOS].map((k) => (
               <Campo key={k} T={T} S={S} icona={ICONA_AVISO[k]} longo={k === 'notas' || k === 'estimulo'} etiqueta={t(lang, `escaleta.${k}`)}
                 ph={t(lang, `escaleta.ph.${k}`)} valor={i[k] || ''} onCambiar={(v) => onCambiar({ [k]: v })}>
+                {k === 'son' && <SonDoXou T={T} S={S} lang={lang} i={i} onCambiar={onCambiar} />}
                 {k === 'luz' && <LuzGoboteca T={T} S={S} lang={lang} i={i} onCambiar={onCambiar} />}
               </Campo>
             ))}
@@ -83,6 +84,37 @@ function Campo({ T, S, etiqueta, valor, onCambiar, ph, icona, longo, children })
         : <input value={valor} placeholder={ph} onChange={(e) => onCambiar(e.target.value)} style={estilo} />}
       {children}
     </label>
+  );
+}
+
+// Elixe un son da mesa que está aberta en Son do xou. Ao chegar ao paso no
+// directo, soa só.
+function SonDoXou({ T, S, lang, i, onCambiar }) {
+  const [enlace] = useState(enlaceSon);
+  const [sons, setSons] = useState(null);     // null = sen pedir, [] = agardando
+  const [erro, setErro] = useState(false);
+  const ref = useRef(null);
+  const fin = () => { clearTimeout(ref.current?.r); ref.current?.g.pechar(); ref.current = null; };
+  useEffect(() => fin, []);
+  const pedir = () => {
+    setSons([]); setErro(false);
+    const g = conectarSon(enlace.segredo, (vivo, st) => { const l = vivo ? sonsDe(st) : []; if (l.length) { setSons(l); fin(); } });
+    ref.current = { g, r: setTimeout(() => { setErro(true); setSons(null); fin(); }, 8000) };
+  };
+  const b = { ...S.btn(T.bg3, T.text2), minHeight: 38, fontSize: '0.8rem', marginTop: '0.3rem', whiteSpace: 'normal', textAlign: 'left' };
+  if (i.sonId) return <span style={{ display: 'block' }}><button type="button" onClick={(e) => { e.preventDefault(); onCambiar({ sonId: null, sonNome: null }); }} aria-label={t(lang, 'escaleta.quitarSon')} style={{ ...b, color: T.ok }}><Ic n="tic" size={15} /> {t(lang, 'escaleta.soaSo', { n: i.sonNome || '…' })} <Ic n="x" size={13} /></button></span>;
+  if (!enlace) return null;
+  return (
+    <span style={{ display: 'block' }}>
+      {sons?.length
+        ? <select defaultValue="" aria-label={t(lang, 'escaleta.escollerSon')} style={{ ...S.input, marginTop: '0.3rem' }}
+            onChange={(e) => { const s = sons.find((x) => x.id === e.target.value); if (s) onCambiar({ sonId: s.id, sonNome: s.nome, ...(i.son ? {} : { son: s.nome }) }); }}>
+            <option value="" disabled>{t(lang, 'escaleta.escollerSon')}</option>
+            {sons.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+          </select>
+        : <button type="button" disabled={!!sons} onClick={(e) => { e.preventDefault(); pedir(); }} style={b}>{sons ? '…' : t(lang, 'escaleta.escollerSon')}</button>}
+      {erro && <span role="status" style={{ display: 'block', color: T.warn, fontSize: '0.8rem', marginTop: '0.25rem' }}>{t(lang, 'show.sonNon')}</span>}
+    </span>
   );
 }
 

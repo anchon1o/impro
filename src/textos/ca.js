@@ -1066,4 +1066,12 @@ export default {
   'cartel.ph.prezo': 'Taquilla inversa',
   'cartel.ph.compania': 'El nom de la companyia',
   'cartel.boton': 'Cartell',
+  'show.sonTitulo': 'So amb Son do xou',
+  'show.sonAxuda': 'A Son do xou, crea el comandament a distància i toca «Enllaça amb ImproApp». Després, a cada pas de l’escaleta pots triar el so que salta sol.',
+  'show.sonSi': 'Son do xou respon',
+  'show.sonNon': 'Son do xou no respon. Obre la pantalla que sona.',
+  'show.sonEnlazado': 'Son do xou enllaçat. Tria el so de cada pas a l’escaleta.',
+  'escaleta.escollerSon': 'Tria un so de Son do xou',
+  'escaleta.soaSo': 'Sona sol: {n}',
+  'escaleta.quitarSon': 'Treu el so automàtic',
 };
